@@ -26,3 +26,43 @@ Engineering decisions made in the session (Yuriy can overrule any of them):
 - Storage keys `renalsim.*`; form `view-feedback`; footer version from `renal-simulator-v0.1`.
 
 Findings for Yuriy (from the sheets and verify): STATUS.md "Findings for Yuriy" — the rib shadow (47 / 59 %, with the measured alternatives), the FAST kidney's turn, the kidney's thickness, the moderate grade's sinus rim, the pelvic depth.
+
+## 13 Sep 2026 (v0.2, the published build)
+
+Decided by Yuriy, project-wide (first applied to the cardiac app at v0.10, then DVT v0.4, gastric v0.3):
+- **The live site serves a generated `dist/`, never the repo root.** `netlify.toml` had
+  `publish = "."`, so every design note, the assistant instructions, the whole of `tools/`, the
+  contact sheets and every annotated source file were on the public URL. The reasoning is a bigger
+  giveaway than the code: the code shows *what*, the comments and specs show *why*.
+- **`dist/` is committed already built.** Yuriy runs no commands, so nothing may run at deploy
+  time; `netlify.toml` has no build command and Netlify only serves files.
+- **Rebuilding `dist/` is the last step before zipping any delivery**, because a stale `dist/`
+  leaves the live site running old code — the main way the setup fails.
+
+Engineering decisions made in the session:
+- **The build reads its file list out of `index.html`**, in real load order, rather than keeping its
+  own list — a hand-kept list is the thing that goes stale. This is also what drops the gastric
+  app's five interface files: the page never loads them, so they are never published.
+- **Only what is provably a local is renamed**: declared somewhere, never used as a property or an
+  object key, never named in a string, the markup or the stylesheet. That is why 969 of 1384 names
+  survive — most of them double as namespace properties, which is the only way these files talk to
+  each other and the way `verify.js` reads the bundle.
+- **The tokenizer refuses rather than guesses.** Template literals throw; every token read as a
+  regex literal must compile, and the count is reported (there is exactly one, in the keyboard
+  handler). A misread `/` is the one way a comment stripper silently corrupts code.
+- **The guards are what make this safe, not the care taken writing it.** Two of them fired on the
+  first run and caught real faults: the JSON locator had anchored on the namespace initialiser
+  `(G.TEE = {})` instead of the data assignment and was packing an empty object — every calibrated
+  state would have been lost — and the string-literal comparison then refused the build. Both are
+  kept exactly as they are.
+- **String literals in hand-written files are compared as a multiset before and after**, which is
+  what actually locks the localStorage key, the structure ids and the user-facing text. The three
+  generated files are exempt because packing folds their JSON into one base64 literal; their
+  content is guaranteed instead by a key-order-aware deep-equality check and a base64 round-trip.
+- **One deliberate data change**: the engine stamp's `since` string named the sibling simulators in
+  plain English. Nothing reads it (`verify.js` and `regress.js` read `ENGINE.version`), so it is
+  blanked and reported on every run; the guard allows that one difference and nothing else.
+- **`RENAL_BUNDLE` runs `verify.js` against the published bundle** inside a no-op DOM, and the
+  namespace is discovered rather than assumed, since the build renames it.
+- **`tools/compare.js` is the only tool that needs Playwright.** Everything else is plain `node`,
+  because a build that cannot be run is a build that silently stops being run.
