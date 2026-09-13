@@ -203,5 +203,21 @@ const p = TTE.pose('ruq', TEE.CANON['rk-long'].state);
   console.log(`raster ${name.padEnd(11)} ${(1000 / n).toFixed(1)} ms/frame`);
 });
 console.log(`${Views.LIST.filter(Views.shown).length}/${Views.LIST.length} views shown to the learner`);
+
+/* Is the PUBLISHED folder current? netlify.toml serves dist/, so a dist/ older than any source is
+   a live site quietly running last week's code — the main way this setup fails. Master run only;
+   the bundle run is the one being checked, so it has nothing to say about its own freshness. */
+if (!process.env.RENAL_BUNDLE) {
+  const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
+  const built = path.join(R, 'dist', 'js', 'sim.js');
+  if (!fs.existsSync(built)) { console.log('STALE PUBLISH: dist/ has not been built — run node tools/build.js'); warn++; }
+  else {
+    const t = fs.statSync(built).mtimeMs;
+    const srcs = ['index.html', 'styles.css', 'tools/build.js'].concat(fs.readdirSync(path.join(R, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f));
+    const newer = srcs.filter(f => fs.existsSync(path.join(R, f)) && fs.statSync(path.join(R, f)).mtimeMs > t);
+    if (newer.length) { console.log('STALE PUBLISH: dist/ is older than ' + newer.join(', ') + ' — run node tools/build.js before zipping'); warn++; }
+    else console.log('dist/ is current');
+  }
+}
 console.log(fail ? `${fail} FAILURES, ${warn} warnings` : `all views pass (${warn} warnings)`);
 process.exit(fail ? 1 : 0);

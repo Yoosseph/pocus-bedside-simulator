@@ -6,7 +6,7 @@ A free, browser-based simulator for learning kidney and bladder point-of-care ul
 
 It is a teaching model, not a diagnostic device. The anatomy is schematic. The low-urine-output algorithm it teaches is a heuristic, not a diagnosis.
 
-## This version (0.1 — engine preview)
+## This version (0.2 — engine preview, published build)
 
 Open `index.html`. Choose a view (right or left kidney in long or short axis, bladder transverse or sagittal) and a case — the kidney's hydronephrosis (none, mild, moderate, severe), size, cortex, echogenicity and an extra finding (cysts, a mass, an extra-renal pelvis, a stone, dilated vessels, prominent pyramids); the bladder's volume (empty to distended), shape (the paper's four shape factors), Foley balloon, contents and wall; female or male — and the calibrated plane of that view is rendered on that case, with labels, the grading rule's answer on the picture, the kidney's rendered length and the bladder's counted volume and formula volume. The sweep buttons slide, rock and fan from the calibrated plane; "Find the bladder" runs the sweep Read will use to bring a small bladder and its balloon into the picture. Keys: 1–6 views, arrows and [ ] sweep, R resets, F finds the bladder.
 
@@ -26,4 +26,8 @@ Six Acquire targets: right kidney long and short axis, left kidney long and shor
 
 ## Publishing
 
-Static files: no build step. Upload the folder's contents to the `renal-simulator` repository on github.com; Netlify publishes the root (`netlify.toml`).
+Static files; nothing runs at deploy time. Upload the folder's contents to the `renal-simulator`
+repository on github.com; Netlify publishes **`dist/`** (`netlify.toml`), the generated folder that
+`tools/build.js` writes and that is committed already built. The repo's notes, specs, tools and
+contact sheets stay in the repository and never reach the live URL. See `PUBLISHING.md` — including
+its account of what this does and does not protect.

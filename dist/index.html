@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Renal-GU POCUS Simulator</title>
+<meta name="description" content="Free browser-based renal and bladder point-of-care ultrasound simulator: kidneys in long and short axis with hydronephrosis by grade, the bladder in transverse and sagittal with a Foley balloon, on a model computed from the case you choose.">
+<meta name="author" content="Yuriy Bronshteyn, MD, FASE">
+<!-- © 2026 Yuriy Bronshteyn, MD, FASE. All rights reserved. -->
+<script>try{var t=localStorage.getItem('renalsim.theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 8 A14 14 0 0 1 26 8 L29 27 A18 18 0 0 1 3 27 Z' fill='%23222'/><ellipse cx='16' cy='19' rx='8' ry='5' fill='none' stroke='%230e7a83' stroke-width='3'/></svg>">
+<style>
+  .preview-stage { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 12px; padding: 12px; align-items: start; }
+  @media (max-width: 860px) { .preview-stage { grid-template-columns: 1fr; } }
+  .field { margin: 8px 0; } .ctl-lbl { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .sweep { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .sweep .btn { white-space: normal; padding: 7px 6px; font-size: 13px; } .sweep .btn.ghost { grid-column: 1 / -1; }
+  .panel { min-width: 0; overflow: hidden; } .ctl-lbl { white-space: normal; } .seg.full button { min-width: 0; padding-left: 2px; padding-right: 2px; }
+  .seg.wrap { flex-wrap: wrap; } .seg.wrap button { flex: 1 1 30%; }
+  #readout p { margin: 6px 0; font-size: 13px; line-height: 1.35; }
+  .status { font-size: 12px; color: var(--muted); min-height: 16px; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<!-- Netlify Forms: detected at deploy time; the feedback module posts to it (v0.2 interface). -->
+<form name="view-feedback" method="POST" data-netlify="true" data-netlify-honeypot="bot-field" hidden>
+  <input type="hidden" name="form-name" value="view-feedback">
+  <input name="viewId"><input name="viewName"><input name="mode"><input name="probeState">
+  <input name="result"><input name="profile"><textarea name="comment"></textarea><input name="bot-field">
+</form>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 7 A14 14 0 0 1 26 7 L29 27 A18 18 0 0 1 3 27 Z" class="logo-a"/><ellipse cx="16" cy="19" rx="8" ry="5" fill="none" class="logo-b"/></svg>
+    <div>
+      <h1>Renal-GU POCUS Simulator</h1>
+      <p class="sub">Engine preview — kidneys and bladder on a case you choose.</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <button class="icon-btn" id="btnTheme" title="Light / dark" aria-label="Toggle light or dark mode">◐</button>
+  </div>
+</header>
+
+<main class="preview-stage" id="stage">
+  <section class="panel" aria-label="Case and view">
+    <div class="panel-head"><h2>View</h2></div>
+    <div class="field">
+      <div class="seg full" id="planeSeg" role="group" aria-label="View">
+        <button type="button" data-plane="rk-long" aria-pressed="true" title="1">R long</button>
+        <button type="button" data-plane="rk-short" aria-pressed="false" title="2">R short</button>
+        <button type="button" data-plane="lk-long" aria-pressed="false" title="3">L long</button>
+        <button type="button" data-plane="lk-short" aria-pressed="false" title="4">L short</button>
+        <button type="button" data-plane="bl-trans" aria-pressed="false" title="5">Bl trans</button>
+        <button type="button" data-plane="bl-sag" aria-pressed="false" title="6">Bl sag</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="ctl-lbl">Sweep from the calibrated plane <span class="muted">(arrows, [ ], R resets, F finds the bladder)</span></div>
+      <div class="sweep">
+        <button class="btn" id="btnUp" title="Slide toward the head (↑)">Slide ↑ head</button>
+        <button class="btn" id="btnDown" title="Slide toward the feet (↓)">Slide ↓ feet</button>
+        <button class="btn" id="btnRockUp" title="Rock the beam one way (←)">Rock ←</button>
+        <button class="btn" id="btnRockDown" title="Rock the beam the other way (→)">Rock →</button>
+        <button class="btn" id="btnFanDown" title="Fan the plane one way ([)">Fan [</button>
+        <button class="btn" id="btnFanUp" title="Fan the plane the other way (])">Fan ]</button>
+        <button class="btn ghost" id="btnCanon" title="Back to the calibrated plane (R)">Calibrated</button>
+        <button class="btn ghost" id="btnFind" title="Bladder views: sweep to the plane that shows the bladder and the balloon (F)">Find the bladder (F)</button>
+      </div>
+    </div>
+
+    <div class="panel-head" style="margin-top:12px"><h2 id="kidneyLabel">Right kidney</h2></div>
+    <div class="field">
+      <div class="ctl-lbl">Hydronephrosis</div>
+      <div class="seg full" id="hydroSeg" role="group" aria-label="Hydronephrosis grade">
+        <button type="button" data-hydro="none" aria-pressed="true">None</button>
+        <button type="button" data-hydro="mild" aria-pressed="false">Mild</button>
+        <button type="button" data-hydro="moderate" aria-pressed="false">Moderate</button>
+        <button type="button" data-hydro="severe" aria-pressed="false">Severe</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="ctl-lbl">Size · cortex · echogenicity</div>
+      <div class="seg full" id="sizeSeg" role="group" aria-label="Kidney size">
+        <button type="button" data-size="normal" aria-pressed="true">110 mm</button>
+        <button type="button" data-size="small" aria-pressed="false">Small 80 mm</button>
+      </div>
+      <div class="seg full" id="cortexSeg" role="group" aria-label="Cortex" style="margin-top:6px">
+        <button type="button" data-cortex="normal" aria-pressed="true">Cortex 8 mm</button>
+        <button type="button" data-cortex="thin" aria-pressed="false">Thin 5 mm</button>
+      </div>
+      <div class="seg full" id="echoSeg" role="group" aria-label="Echogenicity" style="margin-top:6px">
+        <button type="button" data-echo="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-echo="increased" aria-pressed="false">Bright (chronic)</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="ctl-lbl">Extra finding</div>
+      <div class="seg full wrap" id="extraSeg" role="group" aria-label="Extra finding">
+        <button type="button" data-extra="none" aria-pressed="true">None</button>
+        <button type="button" data-extra="cyst" aria-pressed="false">Simple cyst</button>
+        <button type="button" data-extra="complex" aria-pressed="false">Complex cyst</button>
+        <button type="button" data-extra="parapelvic" aria-pressed="false">Parapelvic cyst</button>
+        <button type="button" data-extra="mass" aria-pressed="false">Mass</button>
+        <button type="button" data-extra="erp" aria-pressed="false">Extra-renal pelvis</button>
+        <button type="button" data-extra="stone" aria-pressed="false">Stone</button>
+        <button type="button" data-extra="vessels" aria-pressed="false">Dilated vessels</button>
+        <button type="button" data-extra="prominent" aria-pressed="false">Prominent pyramids</button>
+      </div>
+    </div>
+
+    <div class="panel-head" style="margin-top:12px"><h2>Bladder</h2></div>
+    <div class="field">
+      <div class="ctl-lbl">Volume</div>
+      <div class="seg full" id="volSeg" role="group" aria-label="Bladder volume">
+        <button type="button" data-vol="empty" aria-pressed="false">Empty</button>
+        <button type="button" data-vol="small" aria-pressed="false">Small</button>
+        <button type="button" data-vol="half" aria-pressed="false">Half</button>
+        <button type="button" data-vol="full" aria-pressed="true">Full</button>
+        <button type="button" data-vol="distended" aria-pressed="false">Distended</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="ctl-lbl">Shape (the paper's factor)</div>
+      <div class="seg full" id="shapeSeg" role="group" aria-label="Bladder shape">
+        <button type="button" data-shape="ellipsoid" aria-pressed="true">Ellipsoid 0.81</button>
+        <button type="button" data-shape="cuboid" aria-pressed="false">Cuboid 0.89</button>
+        <button type="button" data-shape="prism" aria-pressed="false">Prism 0.69</button>
+        <button type="button" data-shape="undefined" aria-pressed="false">Undefined 0.72</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="ctl-lbl">Foley · contents · wall · sex</div>
+      <div class="seg full" id="foleySeg" role="group" aria-label="Foley">
+        <button type="button" data-foley="none" aria-pressed="true">No Foley</button>
+        <button type="button" data-foley="balloon" aria-pressed="false">Balloon in place</button>
+      </div>
+      <div class="seg full" id="contentsSeg" role="group" aria-label="Contents" style="margin-top:6px">
+        <button type="button" data-contents="clear" aria-pressed="true">Clear</button>
+        <button type="button" data-contents="clot" aria-pressed="false">Clot or mass</button>
+      </div>
+      <div class="seg full" id="wallSeg" role="group" aria-label="Wall" style="margin-top:6px">
+        <button type="button" data-wall="normal" aria-pressed="true">Wall 3 mm</button>
+        <button type="button" data-wall="thick" aria-pressed="false">Thick 6 mm</button>
+      </div>
+      <div class="seg full" id="sexSeg" role="group" aria-label="Sex" style="margin-top:6px">
+        <button type="button" data-sex="f" aria-pressed="true">Female</button>
+        <button type="button" data-sex="m" aria-pressed="false">Male</button>
+      </div>
+    </div>
+    <p class="note">Version 0.2 is the engine and its calibrated planes. The probe controls, the torso drawing, Acquire scoring, Measure and the Read rounds arrive in the next versions.</p>
+  </section>
+
+  <section class="panel" aria-label="Image">
+    <div class="screen" style="max-height:none"><canvas id="screen" aria-label="Ultrasound image"></canvas></div>
+    <div class="status" id="status"></div>
+    <div id="readout"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p class="disclaimer">A teaching tool. The anatomy is schematic and the images are computed, not recorded. The low-urine-output algorithm is a heuristic, not a diagnosis. Not for clinical decisions.</p>
+  <p class="copyright">© 2026 Yuriy Bronshteyn, MD, FASE <span class="muted" style="font-weight:400">· version 0.2 (engine preview)</span></p>
+</footer>
+
+<script src="js/sim.js"></script>
+</body>
+</html>
