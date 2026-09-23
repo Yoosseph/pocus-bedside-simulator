@@ -1,131 +1,298 @@
-// compare.js — is the PUBLISHED copy pixel-for-pixel the same app as the master?
-// Usage: node tools/compare.js [--shots <dir>]        © 2026 Yuriy Bronshteyn, MD, FASE
+// compare.js — prove dist/ behaves exactly like the master sources, in a real browser.
+// Usage: node tools/compare.js [outDir]          © 2026 Yuriy Bronshteyn, MD, FASE
 //
-// The only tool here that needs Playwright. It opens index.html (master, fourteen script tags)
-// and dist/index.html (published, one mangled bundle) side by side from file://, drives both
-// through the same states — every view, every hydronephrosis grade, every extra finding, every
-// bladder volume, shape, Foley and contents, the sweep buttons, the bladder-finding sweep and the
-// keyboard shortcuts — and after each one compares the ultrasound canvas as a PNG, the readout
-// text and the status line. Then two full-page screenshots, light at 1400 px and dark at 390 px,
-// compared byte for byte. Any console error on either side is a failure.
-'use strict';
-const fs = require('fs'), path = require('path');
-const { chromium } = require(process.env.PLAYWRIGHT || '/home/claude/.npm-global/lib/node_modules/playwright');
+// Ported from the FAST Exam Simulator v0.8 for the renal v0.3 interface (the v0.2 version drove
+// the preview page, which is gone). Opens index.html and dist/index.html side by side from
+// file://, drives both through the same states in all three windows and every case control, and compares the ultrasound canvas, the two body
+// drawings and every readout byte for byte. Also records console errors from each.
+//
+// Unlike tools/build.js this one needs Playwright, so it is a developer convenience rather
+// than part of the build. If it cannot find Playwright it says so and exits 0 — the check
+// that must never be skipped is the pair of verify.js runs, which need nothing but node.
+//
+// The high-detail pass lands asynchronously, so the state-by-state rows run with Detail off
+// and the pass is compared on its own: Detail forced to High then Max, hdLast CLEARED first
+// and then waited on (it is sticky, and waiting without clearing is satisfied by a pass that
+// landed minutes earlier), then the canvases are hashed.
+let chromium;
+try { ({ chromium } = require('playwright')); }
+catch (e) { console.log('Playwright not installed — skipping the browser comparison.'); process.exit(0); }
+const path = require('path'), fs = require('fs'), crypto = require('crypto');
+
 const ROOT = path.join(__dirname, '..');
-const SHOTS = (process.argv.indexOf('--shots') > 0) ? process.argv[process.argv.indexOf('--shots') + 1] : null;
-const MASTER = 'file://' + path.join(ROOT, 'index.html');
-const DIST = 'file://' + path.join(ROOT, 'dist', 'index.html');
+const OUT = process.argv[2] || path.join(ROOT, '.compare');
+const EXEC = process.env.CHROMIUM_PATH || null;
 
-const settle = async page => {
-  await page.waitForFunction(() => {
-    const s = document.getElementById('status'), r = document.getElementById('readout');
-    return s && r && s.textContent === '' && r.textContent.length > 20;
-  }, { timeout: 60000 });
-};
-const snap = page => page.evaluate(() => ({
-  canvas: document.getElementById('screen').toDataURL(),
-  readout: document.getElementById('readout').innerText,
-  pressed: Array.from(document.querySelectorAll('button[aria-pressed="true"]')).map(b => b.textContent.trim()).join('|')
-}));
+// every state is driven through the namespace, whose name build.js changes in the bundle
+const NS = `(window.TEE||Object.keys(window).map(function(k){return window[k]}).filter(function(v){return v&&typeof v==='object'&&v.TTE&&v.Views&&v.Echo})[0])`;
+const DRIVE = `(function(s){
+  var N = ${NS}, a = window.RenalApp, R = N.Renal;
+  if (s.theme) document.documentElement.setAttribute('data-theme', s.theme);
+  if (s.normal) { var K = { hydro: 'none', length: 'normal', cortex: 'normal', echo: 'normal', extra: 'none' }; R.kidneyPreset('right', K); R.kidneyPreset('left', K);
+    R.setCase({ bladder: { volume: 'full', shape: 'ellipsoid', foley: 'none', contents: 'clear', wall: 'normal' }, sex: 'f' }); }
+  if (s.win) a.setWindow(s.win);
+  if (s.view) { var v = N.Views.BY[s.view]; a.setWindow(v.window); a.state = N.TTE.clampState(v.window, N.Views.canon(s.view).state); a.imgDepth = v.scoreDepth; }
+  if (s.probe) { a.state = N.TTE.clampState(a.win, s.probe); }
+  if (s.depth) a.imgDepth = s.depth;
+  if (s.conv) a.setConvention(s.conv);
+  if (s.detail) a.setDetail(s.detail);
+  if (s.labels != null) { if (a.labels !== s.labels) a.toggleLabels(); }
+  a.set({});
+  return true;
+})`;
+/* the case controls are driven by CLICKING them, exactly as a learner does */
+const CLICK = `(function(sel){ var b = document.querySelector(sel); if (!b) throw new Error('no ' + sel); b.click(); return true; })`;
+const GRAB = `(function(){
+  var out = {};
+  var e = document.getElementById('echo'); out.echo = e ? e.toDataURL() : null;
+  var t = document.querySelector('.torso-svg'); out.torso = t ? t.outerHTML : null;
+  var r = document.querySelector('.ring-svg'); out.ring = r ? r.outerHTML : null;
+  out.near = (document.getElementById('nearName') || {}).textContent || '';
+  out.teach = (document.getElementById('nearTeach') || {}).textContent || '';
+  out.img = (document.getElementById('imgLine') || {}).textContent || '';
+  out.caseLine = (document.getElementById('caseLine') || {}).textContent || '';
+  out.pressed = [].slice.call(document.querySelectorAll('.side button[aria-pressed="true"]')).map(function(b){return b.textContent;}).join('|');
+  out.readouts = [].slice.call(document.querySelectorAll('#readouts dd')).map(function(d){return d.textContent;}).join('|');
+  out.scr = (document.getElementById('scrCase') || {}).textContent || '';
+  return out;
+})`;
+const h = s => (s == null ? 'null' : crypto.createHash('sha256').update(String(s)).digest('hex').slice(0, 16));
 
-/* the states both copies are driven through, in order; each is a function of the page */
-const click = sel => async p => { await p.click(sel); };
-const key = k => async p => { await p.keyboard.press(k); };
-const steps = [];
-const add = (name, fn) => steps.push({ name, fn });
-['rk-long', 'rk-short', 'lk-long', 'lk-short', 'bl-trans', 'bl-sag'].forEach(v => add('view ' + v, click(`button[data-plane="${v}"]`)));
-add('view rk-long', click('button[data-plane="rk-long"]'));
-['none', 'mild', 'moderate', 'severe'].forEach(g => add('hydro ' + g, click(`button[data-hydro="${g}"]`)));
-add('chronic: small', click('button[data-size="small"]'));
-add('chronic: thin cortex', click('button[data-cortex="thin"]'));
-add('chronic: bright', click('button[data-echo="increased"]'));
-add('back to normal size', click('button[data-size="normal"]'));
-add('back to normal cortex', click('button[data-cortex="normal"]'));
-add('back to normal echo', click('button[data-echo="normal"]'));
-add('hydro none', click('button[data-hydro="none"]'));
-['cyst', 'complex', 'parapelvic', 'mass', 'erp', 'stone', 'vessels', 'prominent', 'none']
-  .forEach(e => add('extra ' + e, click(`button[data-extra="${e}"]`)));
-add('sweep slide head', click('#btnUp'));
-add('sweep slide head again', click('#btnUp'));
-add('sweep rock', click('#btnRockUp'));
-add('sweep fan', click('#btnFanUp'));
-add('sweep back to calibrated', click('#btnCanon'));
-add('left kidney, severe', async p => { await p.click('button[data-plane="lk-long"]'); await p.click('button[data-hydro="severe"]'); });
-add('left short axis', click('button[data-plane="lk-short"]'));
-add('bladder transverse', click('button[data-plane="bl-trans"]'));
-['empty', 'small', 'half', 'full', 'distended'].forEach(v => add('bladder ' + v, click(`button[data-vol="${v}"]`)));
-['cuboid', 'prism', 'undefined', 'ellipsoid'].forEach(s => add('shape ' + s, click(`button[data-shape="${s}"]`)));
-add('foley balloon', click('button[data-foley="balloon"]'));
-add('bladder small + balloon', click('button[data-vol="small"]'));
-add('find the bladder', click('#btnFind'));
-add('bladder sagittal + balloon', click('button[data-plane="bl-sag"]'));
-add('clot', click('button[data-contents="clot"]'));
-add('thick wall', click('button[data-wall="thick"]'));
-add('male pelvis', click('button[data-sex="m"]'));
-add('male transverse', click('button[data-plane="bl-trans"]'));
-add('back to clear', click('button[data-contents="clear"]'));
-add('no foley', click('button[data-foley="none"]'));
-add('female', click('button[data-sex="f"]'));
-add('key 1 (R long)', key('1'));
-add('key 4 (L short)', key('4'));
-add('key ArrowUp', key('ArrowUp'));
-add('key ArrowLeft', key('ArrowLeft'));
-add('key ] (fan)', key(']'));
-add('key R (reset)', key('r'));
-add('key 5 (bladder T)', key('5'));
-add('key F (find)', key('f'));
+/* count how many pixels differ between two PNG buffers, and by how much. Decoded in the page
+   we already have open — no image library to install. */
+let measurePage = null;
+async function measureDiff(a, b) {
+  const png = buf => 'data:image/png;base64,' + buf.toString('base64');
+  return measurePage.evaluate(async ([A, B]) => {
+    const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+    const [ia, ib] = await Promise.all([load(A), load(B)]);
+    const w = Math.max(ia.width, ib.width), hh = Math.max(ia.height, ib.height);
+    const grab = im => { const c = document.createElement('canvas'); c.width = w; c.height = hh; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, w, hh).data; };
+    const da = grab(ia), db = grab(ib);
+    let n = 0, worst = 0;
+    for (let i = 0; i < da.length; i += 4) {
+      let d = 0;
+      for (let k = 0; k < 3; k++) d = Math.max(d, Math.abs(da[i + k] - db[i + k]));
+      if (d) { n++; if (d > worst) worst = d; }
+    }
+    return { n, worst, frac: n / (w * hh) };
+  }, [png(a), png(b)]);
+}
+
+/* the grid: every view, every case control (clicked), both sexes, the depth control, the
+   screen convention, labels, a rib shadow and a hand-moved probe */
+const STATES = [
+  { name: 'R kidney long · normal case', s: { normal: true, view: 'rk-long', detail: 'off', labels: true } },
+  { name: 'R kidney long · mild', click: '#hydroSeg [data-hydro="mild"]', s: {} },
+  { name: 'R kidney long · moderate', click: '#hydroSeg [data-hydro="moderate"]', s: {} },
+  { name: 'R kidney long · severe', click: '#hydroSeg [data-hydro="severe"]', s: {} },
+  { name: 'R kidney long · severe, small', click: '#sizeSeg [data-size="small"]', s: {} },
+  { name: 'R kidney long · thin cortex', click: '#cortexSeg [data-cortex="thin"]', s: {} },
+  { name: 'R kidney long · bright', click: '#echoSeg [data-echo="increased"]', s: {} },
+  { name: 'R kidney short', s: { view: 'rk-short' } },
+  { name: 'R kidney long · cyst', clicks: ['#sizeSeg [data-size="normal"]', '#cortexSeg [data-cortex="normal"]', '#echoSeg [data-echo="normal"]', '#hydroSeg [data-hydro="none"]', '#extraSeg [data-extra="cyst"]'], s: { view: 'rk-long' } },
+  { name: 'R kidney long · complex cyst', click: '#extraSeg [data-extra="complex"]', s: {} },
+  { name: 'R kidney long · parapelvic', click: '#extraSeg [data-extra="parapelvic"]', s: {} },
+  { name: 'R kidney long · mass', click: '#extraSeg [data-extra="mass"]', s: {} },
+  { name: 'R kidney long · extra-renal pelvis', click: '#extraSeg [data-extra="erp"]', s: {} },
+  { name: 'R kidney long · stone', click: '#extraSeg [data-extra="stone"]', s: {} },
+  { name: 'R kidney long · dilated vessels', click: '#extraSeg [data-extra="vessels"]', s: {} },
+  { name: 'R kidney long · prominent pyramids', click: '#extraSeg [data-extra="prominent"]', s: {} },
+  { name: 'right flank · the home position', click: '#extraSeg [data-extra="none"]', s: { probe: { u: 0, v: -200, rot: 0, fan: 0, rock: 0 } } },
+  { name: 'R kidney long · depth 24 cm', s: { view: 'rk-long', depth: 240 } },
+  { name: 'L kidney long · the left side follows the window', s: { view: 'lk-long' } },
+  { name: 'L kidney long · severe (left buttons)', click: '#hydroSeg [data-hydro="severe"]', s: {} },
+  { name: 'L kidney short', s: { view: 'lk-short' } },
+  { name: 'switch the kidney buttons to the right by hand', click: '#kSideSeg [data-kside="right"]', s: {} },
+  { name: 'bladder transverse · full', s: { view: 'bl-trans' } },
+  { name: 'bladder · empty', click: '#volSeg [data-vol="empty"]', s: {} },
+  { name: 'bladder · small', click: '#volSeg [data-vol="small"]', s: {} },
+  { name: 'bladder · half', click: '#volSeg [data-vol="half"]', s: {} },
+  { name: 'bladder · distended', click: '#volSeg [data-vol="distended"]', s: {} },
+  { name: 'bladder · cuboid', click: '#shapeSeg [data-shape="cuboid"]', s: {} },
+  { name: 'bladder · prism', click: '#shapeSeg [data-shape="prism"]', s: {} },
+  { name: 'bladder · undefined', click: '#shapeSeg [data-shape="undefined"]', s: {} },
+  { name: 'bladder · balloon, small', clicks: ['#shapeSeg [data-shape="ellipsoid"]', '#foleySeg [data-foley="balloon"]', '#volSeg [data-vol="small"]'], s: {} },
+  { name: 'bladder sagittal · balloon', s: { view: 'bl-sag' } },
+  { name: 'bladder sagittal · clot', click: '#contentsSeg [data-contents="clot"]', s: {} },
+  { name: 'bladder sagittal · thick wall', click: '#wallSeg [data-wall="thick"]', s: {} },
+  { name: 'bladder sagittal · male', click: '#sexSeg [data-sex="m"]', s: {} },
+  { name: 'bladder transverse · male, pressed, cardiac', s: { view: 'bl-trans', conv: 'cardiac', probe: { u: -12, v: -370, rot: 90, fan: -20, rock: 0, press: 28 } } },
+  { name: 'abdominal again, labels off', s: { conv: 'abdominal', view: 'bl-trans', labels: false } },
+  { name: 'normal case button', click: '#btnCaseReset', s: { labels: true, view: 'rk-long' } }
+];
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
-    .catch(() => chromium.launch());
-  let same = 0, total = 0, bad = [];
-  const errs = { master: [], dist: [] };
-
-  for (const [w, h, theme] of [[1400, 900, 'light'], [390, 844, 'dark']]) {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: theme, deviceScaleFactor: 1 });
-    const pages = {};
-    for (const [tag, url] of [['master', MASTER], ['dist', DIST]]) {
-      const p = await ctx.newPage();
-      p.on('console', m => { if (m.type() === 'error') errs[tag].push(m.text()); });
-      p.on('pageerror', e => errs[tag].push(String(e)));
-      await p.goto(url); await settle(p);
-      pages[tag] = p;
-    }
-    // the first render, before any interaction
-    {
-      const a = await snap(pages.master), b = await snap(pages.dist);
-      total++; const ok = a.canvas === b.canvas && a.readout === b.readout && a.pressed === b.pressed;
-      if (ok) same++; else bad.push(`${w}px ${theme} · first render · ` + (a.canvas !== b.canvas ? 'CANVAS' : 'readout'));
-    }
-    for (const s of steps) {
-      await s.fn(pages.master); await settle(pages.master);
-      await s.fn(pages.dist); await settle(pages.dist);
-      const a = await snap(pages.master), b = await snap(pages.dist);
-      total++;
-      const ok = a.canvas === b.canvas && a.readout === b.readout && a.pressed === b.pressed;
-      if (ok) same++;
-      else bad.push(`${w}px ${theme} · ${s.name} · ` + (a.canvas !== b.canvas ? 'CANVAS differs' : 'readout differs\n    master: ' + a.readout.slice(0, 200) + '\n    dist:   ' + b.readout.slice(0, 200)));
-    }
-    // full-page screenshots, byte for byte
-    const shots = {};
-    for (const tag of ['master', 'dist']) {
-      await pages[tag].evaluate(() => { document.getElementById('btnCanon').click(); });
-      await settle(pages[tag]);
-      shots[tag] = await pages[tag].screenshot({ fullPage: true });
-      if (SHOTS) fs.writeFileSync(path.join(SHOTS, `${tag}-${w}-${theme}.png`), shots[tag]);
-    }
-    total++;
-    if (Buffer.compare(shots.master, shots.dist) === 0) { same++; console.log(`  ${w} px ${theme}: full-page screenshot identical (${shots.master.length} bytes)`); }
-    else bad.push(`${w}px ${theme} · FULL-PAGE SCREENSHOT differs (${shots.master.length} vs ${shots.dist.length} bytes)`);
-    await ctx.close();
+  fs.mkdirSync(OUT, { recursive: true });
+  const browser = await chromium.launch(EXEC ? { executablePath: EXEC } : {});
+  const copies = [
+    { id: 'master', url: 'file://' + path.join(ROOT, 'index.html') },
+    { id: 'built', url: 'file://' + path.join(ROOT, 'dist', 'index.html') }
+  ];
+  for (const c of copies) {
+    c.ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1, colorScheme: 'light' });
+    c.page = await c.ctx.newPage();
+    c.errors = [];
+    c.page.on('console', m => { if (m.type() === 'error') c.errors.push(m.text()); });
+    c.page.on('pageerror', e => c.errors.push('pageerror: ' + e.message));
+    await c.page.goto(c.url);
+    await c.page.waitForTimeout(1800);
   }
-  await browser.close();
 
-  console.log(`  ${same} of ${total} comparisons identical`);
-  console.log(`  console errors: master ${errs.master.length}, dist ${errs.dist.length}`);
-  errs.master.concat(errs.dist).slice(0, 6).forEach(e => console.log('    ' + e));
-  bad.slice(0, 12).forEach(b => console.log('  DIFF ' + b));
-  const failed = bad.length || errs.master.length || errs.dist.length;
-  console.log(failed ? 'PUBLISHED COPY DIFFERS FROM MASTER' : 'published copy is identical to master');
-  process.exit(failed ? 1 : 0);
-})().catch(e => { console.error('compare failed:', e); process.exit(1); });
+  let diffs = 0, checks = 0;
+  const row = (label, a, b) => {
+    checks++;
+    const same = a === b;
+    if (!same) diffs++;
+    return (same ? '  ok   ' : '  DIFF ') + label;
+  };
+
+  measurePage = copies[0].page;
+  console.log('state-by-state comparison (echo canvas / body drawings / readouts)\n');
+  for (const st of STATES) {
+    const grabs = [];
+    for (const c of copies) {
+      for (const sel of (st.clicks || (st.click ? [st.click] : []))) await c.page.evaluate(CLICK + '(' + JSON.stringify(sel) + ')');
+      await c.page.evaluate(DRIVE + '(' + JSON.stringify(st.s) + ')');
+      await c.page.waitForTimeout(950);                     // let the fine render settle
+      grabs.push(await c.page.evaluate(GRAB + '()'));
+    }
+    const [a, b] = grabs;
+    const lines = [
+      row('echo canvas   ' + h(a.echo), a.echo, b.echo),
+      row('body drawing  ' + h(a.torso), a.torso, b.torso),
+      row('cross-section ' + h(a.ring), a.ring, b.ring),
+      row('readouts      ' + a.readouts, a.readouts, b.readouts),
+      row('nearest view  ' + (a.near || '—'), a.near + '|' + a.teach, b.near + '|' + b.teach),
+      row('in this image ' + (a.img || '—'), a.img, b.img),
+      row('case buttons  ' + (a.pressed || '—'), a.pressed, b.pressed),
+      row('case line     ' + (a.scr || '—'), a.caseLine + '|' + a.scr, b.caseLine + '|' + b.scr)
+    ];
+    const bad = lines.filter(l => l.startsWith('  DIFF'));
+    console.log(st.name);
+    (bad.length ? lines : [lines[0], lines[1], lines[2]]).forEach(l => console.log(l));
+    if (!bad.length) console.log('  ok   readouts, nearest view, image line, case buttons and case line all match');
+  }
+
+  // interactions: the same sequence on both, then compare what came back
+  console.log('\ninteractions');
+  const setUp = `(function(){var N=${NS},a=window.RenalApp,R=N.Renal,K={hydro:'none',length:'normal',cortex:'normal',echo:'normal',extra:'none'};R.kidneyPreset('right',K);R.kidneyPreset('left',K);R.setCase({bladder:{volume:'full',shape:'ellipsoid',foley:'none',contents:'clear',wall:'normal'},sex:'f'});a.setWindow('ruq');a.state=N.TTE.clampState('ruq',N.Views.canon('rk-long').state);a.imgDepth=160;a.setDetail('off');a.set({});})()`;
+  const CLICKS = [
+    ['high-detail pass · High (2×) then Max (4×): canvas + level + size', async p => {
+      await p.evaluate(setUp); await p.waitForTimeout(900);
+      const out = [];
+      for (const d of ['2', '4']) {
+        await p.evaluate('window.RenalApp.hdLast=null;window.RenalApp.setDetail("' + d + '")');
+        await p.waitForFunction('window.RenalApp.hdLast && window.RenalApp.hdLast.F===' + d, null, { timeout: 60000 });
+        await p.waitForTimeout(400);
+        const hl = await p.evaluate('JSON.stringify([window.RenalApp.hdLast.W,window.RenalApp.hdLast.H,window.RenalApp.hdLast.F])');
+        out.push(d + 'x ' + hl + ' ' + (await p.evaluate('document.getElementById("echo").toDataURL()')));
+      }
+      await p.evaluate('window.RenalApp.setDetail("off")'); await p.waitForTimeout(700);
+      return out.join('\n');
+    }],
+    ['freeze · the frozen canvas and the lock', async p => {
+      await p.evaluate(setUp); await p.waitForTimeout(900);
+      await p.evaluate('window.RenalApp.freeze()'); await p.waitForTimeout(600);
+      const frozen = await p.evaluate('document.getElementById("echo").toDataURL()');
+      const locked = await p.evaluate('JSON.stringify([window.RenalApp.locked, document.getElementById("freezeTag").hidden])');
+      await p.evaluate('window.RenalApp.unfreeze()'); await p.waitForTimeout(500);
+      return frozen + '|' + locked;
+    }],
+    // The sweep is an animation over wall-clock time, so a fixed wait lands wherever the
+    // frame timing happened to put it and the two copies legitimately differ. Wait for the
+    // closing caption instead: after that the probe is parked on the last canonical state
+    // and the comparison is of a settled picture.
+    ['guided move · the whole exam, ending state', async p => {
+      await p.evaluate(setUp); await p.waitForTimeout(600);
+      await p.click('[data-sweep="exam"]');
+      await p.waitForFunction('/That is the exam/.test(document.getElementById("sweepCaption").textContent)', null, { timeout: 60000 });
+      await p.waitForFunction('!window.RenalApp.anim', null, { timeout: 20000 });
+      await p.waitForTimeout(1200);
+      return (await p.evaluate('document.getElementById("echo").toDataURL()')) + '|' +
+        (await p.$eval('#readouts', e => e.textContent.replace(/\s+/g, ' ').trim())) + '|' +
+        (await p.$eval('#nearName', e => e.textContent));
+    }],
+    ['help modal', async p => { await p.click('#btnHelp'); await p.waitForTimeout(300); const t = await p.$eval('#helpModal', e => e.textContent.replace(/\s+/g, ' ').trim()); await p.keyboard.press('Escape'); return t; }],
+    ['guided move · sweep to the balloon, ending state', async p => {
+      await p.evaluate(setUp); await p.waitForTimeout(600);
+      await p.click('#foleySeg [data-foley="balloon"]'); await p.click('#volSeg [data-vol="small"]');
+      await p.click('[data-sweep="balloon"]');
+      await p.waitForFunction('/The balloon:/.test(document.getElementById("sweepCaption").textContent)', null, { timeout: 60000 });
+      await p.waitForTimeout(1200);
+      const out = (await p.evaluate('document.getElementById("echo").toDataURL()')) + '|' + (await p.$eval('#imgLine', e => e.textContent));
+      await p.click('#btnCaseReset'); return out;
+    }],
+    ['keyboard: 2 LUQ, arrows slide, W fans, D rocks, L labels, 3 pelvis, X presses', async p => {
+      await p.evaluate(setUp); await p.waitForTimeout(600);
+      for (const k of ['2', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'w', 'w', 'd', 'l', '3', 'x', 'x']) { await p.keyboard.press(k); await p.waitForTimeout(140); }
+      await p.waitForTimeout(1100);
+      return (await p.evaluate('document.getElementById("echo").toDataURL()')) + '|' +
+        (await p.$eval('#readouts', e => e.textContent.replace(/\s+/g, ' ').trim()));
+    }]
+  ];
+  for (const [label, fn] of CLICKS) {
+    const a = await fn(copies[0].page), b = await fn(copies[1].page);
+    console.log(row(label, a, b));
+  }
+
+  // full screenshots, desktop light and phone dark
+  console.log('\nfull-page screenshots');
+  for (const [w, theme] of [[1400, 'light'], [390, 'dark']]) {
+    const shots = [], canvases = [];
+    for (const c of copies) {
+      const pg = await (await browser.newContext({ viewport: { width: w, height: w < 600 ? 844 : 900 }, deviceScaleFactor: 1, colorScheme: theme })).newPage();
+      await pg.goto(c.url); await pg.waitForTimeout(1800);
+      await pg.evaluate(setUp);
+      await pg.waitForTimeout(1300);
+      /* Wait for a SETTLED frame before the shutter. The two copies load a different number
+         of script tags, so their render loops are a few milliseconds out of step, and a
+         screenshot taken mid-repaint once differed by a single antialiased pixel — a race in
+         the check, not a difference in the build. Two identical canvas reads in a row mean
+         the picture has stopped moving. */
+      await pg.waitForFunction(`(function(){
+        var c = document.getElementById('echo'); if (!c) return false;
+        var now = c.toDataURL();
+        var ok = window.__prev === now; window.__prev = now; return ok;
+      })()`, null, { timeout: 20000, polling: 300 });
+      const sw = await pg.evaluate('document.documentElement.scrollWidth');
+      if (w === 390 && sw > 390) { console.log('  DIFF horizontal overflow at 390 px: scrollWidth ' + sw); diffs++; }
+      canvases.push(await pg.evaluate('document.getElementById("echo").toDataURL()'));
+      // the canvas is compared as a canvas, above; hide it so the screenshot is about layout
+      // (visibility, not display: the box keeps its size and nothing reflows)
+      await pg.evaluate('document.getElementById("echo").style.visibility="hidden"');
+      await pg.waitForTimeout(250);
+      const buf = await pg.screenshot({ fullPage: w < 600 });
+      fs.writeFileSync(path.join(OUT, c.id + '-' + theme + '-' + w + '.png'), buf);
+      shots.push(buf); await pg.close();
+    }
+    /* Two questions, two instruments. The ultrasound canvas is compared as a canvas — its
+       own pixels, read with toDataURL, exactly — because a screenshot is the wrong tool for
+       it: Chromium composites the SAME canvas bitmap into two screenshots with slightly
+       different subpixel text handling, and the 10 px depth-scale digits then flip whole
+       pixels (measured: identical canvas hashes, 159 screenshot pixels differing by up to
+       149/255). The screenshot answers the OTHER question — is the page laid out and styled
+       identically — and is therefore taken with the canvas hidden, where a few pixels of
+       antialiasing on a rounded corner are the only noise left. Nothing is weakened: both
+       properties are still checked, each by the instrument that can answer it. */
+    checks++;
+    console.log(row(theme + ' ' + w + 'px · echo canvas ' + h(canvases[0]), canvases[0], canvases[1]).replace('  ok   ', '  ok   ').trimEnd());
+    checks++;
+    const same = shots[0].equals(shots[1]);
+    let verdict = '(byte-identical)', bad = false;
+    if (!same) {
+      const m = await measureDiff(shots[0], shots[1]);
+      bad = m.frac > 0.0001 || m.worst > 24;
+      verdict = m.n + ' px differ (' + (100 * m.frac).toFixed(4) + ' %), worst ' + m.worst + '/255' + (bad ? '' : ' — within the antialiasing bound');
+    }
+    if (bad) diffs++;
+    console.log((bad ? '  DIFF ' : '  ok   ') + theme + ' ' + w + 'px · page without the canvas — ' + shots[0].length + ' B vs ' + shots[1].length + ' B, sha ' + h(shots[0].toString('base64')) + ' ' + verdict);
+  }
+
+  console.log('\nconsole output');
+  for (const c of copies) console.log('  ' + c.id.padEnd(7) + (c.errors.length ? c.errors.length + ' ERRORS: ' + c.errors.join(' | ') : 'no errors'));
+  for (const c of copies) { checks++; if (c.errors.length) diffs++; }
+  console.log('\n' + (diffs ? diffs + ' of ' + checks + ' comparisons DIFFER' : 'all ' + checks + ' comparisons identical'));
+  await browser.close();
+  process.exit(diffs ? 1 : 0);
+})();

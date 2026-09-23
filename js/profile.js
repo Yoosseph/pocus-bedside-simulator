@@ -7,7 +7,7 @@
 (function (G) {
   'use strict';
   var TEE = G.TEE;
-  var KEY = 'fastsim.profiles.v1', CUR = 'fastsim.current.v1', GUEST = 'guest';
+  var KEY = 'renalsim.profiles.v1', CUR = 'renalsim.current.v1', GUEST = 'guest';
   var EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
   var mem = null;   // fallback when storage is unavailable
 
@@ -51,7 +51,7 @@
     },
     signOut: function () { setCurrent(GUEST); },
     exportJSON: function () {
-      return JSON.stringify({ app: 'FAST Exam Simulator', exported: new Date().toISOString(), profile: current(), data: P.data() }, null, 2);
+      return JSON.stringify({ app: 'Renal-GU POCUS Simulator', exported: new Date().toISOString(), profile: current(), data: P.data() }, null, 2);
     },
     erase: function () {
       var all = readAll(), id = current();

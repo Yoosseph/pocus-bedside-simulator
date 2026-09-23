@@ -46,8 +46,9 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
 .chip-btn.signed .dot { background: var(--good); }
 .icon-btn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; font-weight: 700; }
 
-.stage { display: grid; gap: 12px; padding: 12px 16px; grid-template-columns: 300px minmax(0, 1fr) 360px; grid-template-areas: "probe echo side"; align-items: start; max-width: 1600px; margin: 0 auto; }
-.probe-panel { grid-area: probe; position: relative; display: grid; gap: 8px; }
+.stage { display: grid; gap: 12px; padding: 12px 16px; grid-template-columns: 400px minmax(0, 1fr) 340px; grid-template-areas: "probe echo side"; align-items: start; max-width: 1600px; margin: 0 auto; }
+
+.probe-panel { grid-area: probe; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .echo-panel { grid-area: echo; }
 .side { grid-area: side; display: grid; gap: 12px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 10px; min-width: 0; }
@@ -206,26 +207,87 @@ select, input[type="email"], textarea { border: 1px solid var(--line); backgroun
 .foot { max-width: 1600px; margin: 0 auto; padding: 4px 16px 24px; font-size: 12px; color: var(--muted); }
 .foot p { margin: 4px 0; } .copyright { font-weight: 600; }
 
+.torso-pair { display: grid; gap: 10px; min-width: 0; }
+.torso-col { min-width: 0; display: grid; gap: 4px; }
+.torso-col .ctl-lbl { white-space: normal; }
+.ring-host { width: 100%; max-width: 300px; margin: 0 auto; min-width: 0; }
+
+.torso-pair svg { width: 100%; height: auto; max-height: none; display: block; touch-action: none; }
+.ring-svg { font: 600 15px system-ui, sans-serif; }
+.ring-svg .skin { fill: var(--skin); stroke: var(--skin-line); stroke-width: 3; }
+.ring-svg .bone { fill: var(--bone); stroke: var(--bone-line); stroke-width: 2; }
+.ring-svg .tag { fill: var(--muted); font-size: 15px; font-weight: 600; }
+.ring-svg .side-tag { fill: var(--accent); }
+.ring-svg .ring-win { fill: none; stroke: var(--accent); stroke-width: 13; stroke-linecap: round; opacity: .3; cursor: pointer; }
+.ring-svg .organ-lbl { font-size: 13px; }
+
+.organ { stroke-width: 1.2; stroke-dasharray: 3 3; pointer-events: none; }
+.ring-svg .organ { stroke-width: 2.4; stroke-dasharray: 6 5; }
+.organ.liver { fill: rgba(150,70,60,.12); stroke: rgba(150,70,60,.5); }
+.organ.kidney { fill: rgba(96,124,86,.16); stroke: rgba(80,120,70,.65); }
+.organ.spleen { fill: rgba(126,84,140,.16); stroke: rgba(120,70,140,.6); }
+.organ.bladder { fill: rgba(70,130,180,.16); stroke: rgba(60,120,180,.65); }
+.torso-svg .organ-lbl, .ring-svg .organ-lbl { fill: var(--muted); font-weight: 600; pointer-events: none; }
+.ring-svg .ring-win.active { opacity: .85; }
+.ring-svg .ring-win:hover { opacity: .6; }
+.ring-svg .ring-dot { fill: #2f343c; stroke: var(--amber); stroke-width: 3.5; cursor: grab; }
+.ring-svg .aim { stroke: var(--muted); stroke-width: 4; stroke-dasharray: 7 5; fill: none; pointer-events: none; opacity: .75; }
+
+.ring-svg .ind-arm { stroke: var(--amber); stroke-width: 5; fill: none; pointer-events: none; stroke-linecap: round; }
+.ring-svg .ind-head { fill: var(--amber); }
+.ring-svg .ind-lbl { fill: var(--amber); font-size: 14px; font-weight: 700; pointer-events: none; }
+
+.torso-svg .ind-ring { fill: var(--panel); stroke: var(--amber); stroke-width: 2; pointer-events: none; }
+.torso-svg .ind-fill { fill: var(--amber); pointer-events: none; }
+.torso-svg .ind-x { stroke: var(--amber); stroke-width: 2.2; pointer-events: none; stroke-linecap: round; }
+
+.torso-svg .ind-lbl { fill: var(--amber); font-size: 11px; font-weight: 700; pointer-events: none;
+  stroke: var(--panel); stroke-width: 3; paint-order: stroke fill; }
+.torso-svg .ind-note { font-size: 9px; font-weight: 600; }
+.ring-svg .ind-lbl { stroke: var(--panel); stroke-width: 3.5; paint-order: stroke fill; }
+.torso-svg .side-tag { fill: var(--accent); font-size: 10px; }
+.torso-svg .win.flank { stroke-width: 1.2; }
+
+.fluid-line { margin: 2px 0 8px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.fluid-line b { color: var(--amber); }
+
 @media (max-width: 1180px) {
-  .stage { grid-template-columns: 300px minmax(0, 1fr); grid-template-areas: "echo echo" "probe side"; }
+  .stage { grid-template-columns: 400px minmax(0, 1fr); grid-template-areas: "echo echo" "probe side"; }
   .screen { max-height: none; }
 }
 
 @media (max-width: 720px) {
   .topbar { gap: 8px; padding: 8px 12px; }
   .brand .sub { display: none; }
-  .modes { order: 3; width: 100%; margin-left: 0; justify-content: space-between; }
-  .modes button { flex: 1; }
   .top-right { margin-left: auto; }
   .chip-btn { max-width: 130px; }
-  .stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "echo" "probe" "v3d" "task"; padding: 10px 12px; gap: 8px; }
+  .stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "echo" "probe" "task"; padding: 10px 12px; gap: 8px; }
   .side { display: contents; }
-  .view3d-panel { grid-area: v3d; align-self: start; }
   .task-panel { grid-area: task; }
   .panel { padding: 8px; }
-  .torso-svg { max-height: 300px; }
+  .torso-host { max-width: 340px; margin: 0 auto; }
   .probe-row { grid-template-columns: 118px auto minmax(0, 1fr); }
   .readouts { grid-template-columns: 1fr; }
   .legend { display: none; }
-  .bz.store { margin-left: 0; flex: 1 1 100%; }
 }
+
+.organ.ctx { opacity: .45; }
+.organ-lbl.ctx { opacity: .6; }
+
+.organ.balloon { fill: rgba(255,255,255,.55); stroke: #7d848c; stroke-dasharray: none; stroke-width: 1.2; }
+.ring-svg .organ.balloon { stroke-width: 2.4; stroke-dasharray: none; }
+
+.img-line { margin: 2px 0 4px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.img-line b { color: var(--ink); }
+
+.case-grp { display: grid; gap: 6px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.grp-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.grp-h h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink); }
+.grp-h .seg button { padding: 3px 9px; }
+.sub-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; margin: 2px 0 -2px; }
+.side .seg.full button { min-width: 0; white-space: normal; line-height: 1.2; padding: 6px 2px; font-size: 11.5px; }
+#volSeg button { font-size: 11px; letter-spacing: -.01em; }
+.seg.wrap { flex-wrap: wrap; gap: 1px; background: var(--line); }
+.seg.wrap button { flex: 1 1 30%; }
+.seg.wrap button + button { border-left: 0; }
+.case-line { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; }

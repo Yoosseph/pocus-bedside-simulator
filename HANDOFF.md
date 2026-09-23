@@ -1,3 +1,60 @@
+# Handoff: Renal-GU POCUS Simulator — after v0.3 (the interface)
+
+Prepared 23 Sep 2026 by the Claude instance that built v0.3, for the next instance. Read
+`CLAUDE.md`, `STATUS.md` (the v0.3 section first), `SPEC.md`, `DECISIONS.md`, then this. The
+build-session-1 handoff is kept below it for the engine's loop and its mistakes.
+
+## Where things stand
+
+v0.3 is **Explore**: FAST v0.8's interface ported — both body drawings (drawn from renal.js's own
+kidneys and bladder), the right column of grouped case controls, the indicator in words on every
+view, the bezel (depth, labels, Detail, convention, Freeze, Save image), sign-in, feedback, help.
+The ultrasound image did not change by one pixel (STATUS.md, Checks).
+
+## What the next session builds (proposed — ask Yuriy to lock the staging)
+
+SPEC §1 decision 13 had v0.3 = Explore + Acquire + Measure. This session built Explore only, so:
+
+1. **Acquire** (`Views.LIST`, `Views.score`): the six targets; FAST/gastric feedback sentences
+   (`mirrored`, `blockedWindow`, `centreBlocked`, missing/unwanted structures); the case fixed per
+   target (the view's `ref`). The FAST v0.8 package has no Acquire mode yet either — build it here
+   or wait for FAST's, and ask Yuriy which.
+2. **Measure**: freeze → calipers (kidney length vs `Renal.CASE[side].length`, noting rib-shadowed
+   poles; three bladder diameters across the two views + the four shape-factor buttons vs
+   `Renal.bladder().mL`); flag a left–right length difference over 15 mm. `app.frozen` already
+   carries pose, depth, state and the raster; measure from the pose and depth, never from the
+   picture's resolution.
+3. **The phone probe** — deliberately left out of v0.3 (Yuriy, 23 Sep). FAST's `motion.js`,
+   `link.js` (topic prefix per app), `qr.js`, `probepage.js`, `probe.html` and its two-page build
+   are the pattern; this app's `build.js` handles one page and would need the second bundle from the
+   same rename pass. Then the flat-phone start (FAST's `phoneRebase`) and FAST's flank wordings.
+4. The open model items in STATUS.md (the sacrum and shadow tone from FAST v0.7; the rib question;
+   the ⟨tune⟩ numbers) — model sessions, each with verify + regress + contact sheets.
+
+## Before any delivery
+
+`node tools/check.js` — builds `dist/` first, then verify (source), verify (bundle, compared line
+for line), regress against the FAST folder beside this one, compare.js, shot-body.js. It must end
+"all checks pass". Then bump the version (footer), run it again, zip under a new name. Look at
+`.checks/body/*.png` whenever the drawings change.
+
+## Traps met in v0.3
+
+1. **FAST v0.8's echo.js is not display-neutral for this app**: besides the row-band split it
+   carries FAST v0.7's greyer shadow and darker uterus tones. Taking the file whole moved every
+   renal pixel (codes identical, shading not). The two tone lines were set back to renal's; a
+   hash over six views × six cases proved the image identical.
+2. **The "In this image" line was stale by one case change**: updateNearest's timer fired before
+   the next frame was drawn, so it measured the previous raster. It is now refreshed inside
+   `render(fine)`, where the settled raster exists. FAST's fluid line has the same ordering.
+3. **The FAST kidney ellipsoid is not this app's kidney** — drawing `Abdomen.organs().RKID` would
+   show the wrong size and turn. The drawings use `Renal.kidney(side)` and `Renal.classify`.
+4. **`regress.js` against FAST v0.8 is not 0.00 %** and was not before this session (0.75 %,
+   sacrum): the renal engine predates FAST v0.7's model change. Compare against the baseline, not
+   against zero.
+
+---
+
 # Handoff: Renal-GU POCUS Simulator — build session 1 (v0.1, engine)
 
 Prepared 12 Sep 2026 by the Claude instance that built v0.1, for the next instance. Read `CLAUDE.md`, `STATUS.md`, `SPEC.md`, `DECISIONS.md`, then this.

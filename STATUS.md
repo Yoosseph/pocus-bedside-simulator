@@ -1,4 +1,119 @@
-# Status — 13 Sep 2026 (v0.2, engine and calibrated planes, published build)
+# Status — 23 Sep 2026 (v0.3, the interface: Explore)
+
+## What this version is
+
+**The first renal interface, ported from the FAST Exam Simulator v0.8.** This session started from
+**v0.2** (engine + preview page, 13 Sep) — so it was the full Phase-B port, not a move of existing
+controls; Yuriy was told before work began. The preview page is gone. `index.html` is now FAST's
+three-column Explore page:
+
+- **Left — the probe.** Window buttons, then the two body drawings in FAST's order: **"On the
+  body"** (front view: windows, height, rotation, ribs, costal margin, iliac crests, pubis) and
+  **"Around the body"** (the cross-section at the probe's own height, anterior up, the patient's
+  left on the viewer's right, where `u` lives on the flanks). Then the tilt pad, the press gauge
+  (suprapubic only) and the readouts.
+- **Middle — the image** and FAST's bezel: depth 8–24 cm, labels, Detail (the high-detail pass),
+  Abdominal/Cardiac, Freeze, Save image.
+- **Right — the case, grouped.** The nearest-standard-view card; an "In this image" line measured
+  on the settled raster (kidney area and collecting system on a flank; bladder area and, when the
+  case has a Foley, whether the balloon is in this plane; the shadow fraction); then **This
+  kidney** (hydronephrosis, length, cortex, echogenicity, extra finding), **Bladder** (volume,
+  shape, Foley, contents, wall), **Patient** (sex) with a one-sentence case summary and a "Normal
+  case" link; "Go to a view"; three guided moves (the six views in order, right kidney long → short
+  axis, sweep down to the Foley balloon); per-view feedback.
+
+The body drawings are drawn **from this app's model**: the kidneys' front outline is the exact
+silhouette of renal.js's own kidney ellipsoid (centre, eL/eM/eA, semi-axes — the surface
+`kidneyHit()` tests), their cross-section is found by bisecting on **`Renal.classify`** itself;
+the bladder's outlines (front: cut through its own centre; cross-section) likewise come from
+`Renal.classify`, so all four of the paper's shapes draw correctly; the Foley balloon is drawn when
+the case has one; the liver and spleen are faint context. Both drawings are cached against the
+**whole case** (`JSON.stringify(Renal.getCase())`), so every adjuster redraws them.
+
+**The indicator in words on every view.** One function, `TorsoUI.indicatorSay` (ported unchanged),
+words the indicator for the front view, the cross-section and the Indicator readout. On the front
+view it sits under the footprint, never rotates, and adds "(toward you, out of this page)" /
+"(away from you, into this page)" when the indicator leaves the page. Labels are clamped by their
+measured width. What it reads (rendered, not assumed): every window's home — "head"; the quarter
+turn — "posterior" (right flank), "anterior + patient's left" (left flank), "patient's right"
+(suprapubic); the calibrated views — rk-long and lk-long "head", rk-short and lk-short "anterior
+(toward you, out of this page)", bl-trans "patient's right", bl-sag "head + posterior".
+
+**This app has no flat-phone start** (no phone probe yet — Yuriy, 23 Sep 2026), so FAST's flank
+wordings "anterior" / "posterior + patient's right" at the start do not apply: the start here is
+each window's home, indicator to the head.
+
+## Checks (all run this session; `node tools/check.js` runs them in order)
+
+- `node tools/verify.js`: **identical to the v0.2 baseline line for line except the engine-stamp
+  line** (2026-09-12.3 → 2026-09-23.1, bumped on purpose; see echo.js below), still ending **"all
+  views pass (2 warnings)"** (the 80 mm kidney's pole in a rib band). Timing lines excluded.
+- `RENAL_BUNDLE=dist/js/sim.js node tools/verify.js`: equal to the source run line for line.
+- Pixel proof beyond verify: raster codes and the synchronous shaded image hashed for all six views
+  × six cases (normal, severe right, small/thin/bright/cyst left, moderate + mass right, small
+  bladder + balloon, distended prism + clot + thick wall, male) × two resolutions — **byte-identical
+  before and after** (hash f32ada46cca6a557). Not one ultrasound pixel moved.
+- `node tools/regress.js ../fast-simulator-v0.8`: poses identical, FAST healthy, worst difference
+  **0.75 %** — the same as before this session (FAST v0.7 moved its sacrum; renal's body.js has not
+  taken that). The one line that changed is FAST's LUQ diaphragm *area* summary, which now agrees
+  (echo.js is now FAST's), codes unchanged.
+- `node tools/compare.js`: source vs `dist/` in Chromium, 38 states (every view; every case button
+  clicked; left-side kidney buttons; cardiac convention; labels off; depth 24 cm) plus six
+  interactions (HD 2×/4×, freeze, the whole-exam and balloon guided moves, help, keyboard) and
+  full-page screenshots at 1400 px light and 390 px dark: **318 of 318 comparisons identical**, no
+  console errors, no horizontal scroll at 390 px.
+- `node tools/shot-body.js` (new, ported from FAST): 15 states × light/dark — each window's home,
+  the quarter turn, a mid-slide on each flank, the six calibrated views, a pathology case (severe
+  right with a mass, small/thin/bright left, small prism bladder with a balloon, male) — asserts the
+  two drawings agree, both agree with the readout, and no label's box escapes its drawing. Writes
+  the panel screenshots to `.checks/body` (gitignored); **looked at**. **Made to fail on purpose:**
+  flipping the front view's through-the-page sense → 24 failed assertions (6 of 15 states
+  disagree, in each theme); removing the clamp → 16 (8 of 15 states clip a label, in each theme).
+- Build: 17 scripts bundled; 542 of 1822 identifiers renamed; 280 KB source → 194 KB bundle;
+  localStorage keys `renalsim.theme/.detail/.convention/.profiles.v1/.current.v1`.
+
+## What changed in the files
+
+- **Interface (new/adapted):** `js/app.js` (FAST v0.8's, adapted: renal case controls, kidney side,
+  image line, three guided moves; no phone link, no Trendelenburg, no free-fluid line),
+  `js/torsoui.js` (FAST v0.8's with this app's organ list and case signature), `js/profile.js` and
+  `js/feedback.js` (keys → `renalsim.*`, app name), `index.html`, `styles.css` (FAST v0.8's plus a
+  short renal block at the end).
+- **Removed:** `js/preview.js` (superseded), `js/scene3d.js` (the gastric app's 3D inset — meshes the
+  stomach, pancreas, colon; dead here). The gastric app's other four interface copies were
+  replaced by the working files above.
+- **`js/echo.js`** — FAST v0.8's (the row-band split `rasterBegin/rasterRows/shadeRows` +
+  `rasterRefineRows` the high-detail pass needs), **with this app's v0.2 shadow and uterus tones
+  kept**: FAST v0.7 greyed its shadows (0.02 → 0.085) and darkened the uterus (0.36 → 0.30); taking
+  those would have moved renal pixels. Engine stamp 2026-09-23.1.
+- **`js/windows.js`** — `depthRange` 8–24 cm on every window (display only; nothing but the
+  interface reads it). Homes and everything else unchanged; canonical states not regenerated
+  (nothing they depend on changed — verify proves it).
+- **Tools:** `load.js` bundle mode no longer needs a DOM stub (the interface files return early in
+  Node, as in FAST); `compare.js` rewritten for the new page from FAST's; `shot-body.js` and
+  `check.js` new; `.gitignore` new (`.checks/`).
+
+## Findings for Yuriy (v0.3)
+
+1. **The renal engine is one step behind FAST v0.8's**: FAST v0.7 moved the sacrum (0.75 % of its
+   pelvic sagittal pixels) and greyed acoustic shadows so they can be told from fluid. Kept out of
+   this interface-only release on Yuriy's decision (23 Sep); a model session should take both and
+   re-verify renal's bladder views.
+2. **Bladder sagittal reads "indicator → head + posterior"**: at the calibrated state the beam aims
+   caudally behind the pubis, so the indicator also tilts back (i = [0, −0.48, 0.88]; the second
+   axis is named when it passes 0.45). True to the model; if he wants "head" alone there, the
+   threshold is a one-number choice for all apps.
+3. **The balloon sweep** (the same `Views.sweepFor` the v0.2 "Find the bladder" button used) stops
+   at the first plane that catches the balloon on a small bladder — 0.5 cm², its bright rim more
+   than its fluid centre. A Read-time ⟨tune⟩ (ask for more balloon area) if he wants the full ring.
+4. The kidney buttons are **per side** now (the preview reset the other kidney to normal on every
+   render); a bilateral case is possible.
+
+
+---
+
+# Previous status — 13 Sep 2026 (v0.2)
+
 
 ## New in v0.2 — the published build
 

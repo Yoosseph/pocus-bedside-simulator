@@ -66,3 +66,24 @@ Engineering decisions made in the session:
   namespace is discovered rather than assumed, since the build renames it.
 - **`tools/compare.js` is the only tool that needs Playwright.** Everything else is plain `node`,
   because a build that cannot be run is a build that silently stops being run.
+
+## v0.3 — 23 Sep 2026 (the interface)
+
+- **Started from v0.2, so this was the full Phase-B port** (case B of RENAL-INTERFACE-HANDOFF):
+  Yuriy was told before work began.
+- **No phone probe in v0.3** (Yuriy, 23 Sep): it needs a second published page, a pairing topic and
+  field testing; it follows once the renal views have been checked by hand.
+- **Keep the renal engine; do not sync FAST v0.7's model changes in an interface release** (Yuriy,
+  23 Sep): the sacrum and the shadow/uterus tones would move renal pixels. echo.js takes only
+  FAST v0.8's display split, with renal's tones set back; proved byte-identical by hashing.
+- **Kidney controls are per side**, heading and side following the window, switchable by hand.
+  The preview's one-set-applied-to-the-viewed-side-and-reset-the-other was a preview convenience;
+  Measure's left–right length check needs two independent kidneys.
+- **Drawings measure through `Renal.classify`** (FAST rule 6c) and the kidney's own ellipsoid for
+  the front silhouette — not the FAST kidney ellipsoid, which is a different size and turn.
+- **The drawing cache key is the whole case**, so no adjuster can leave a drawing stale.
+- **The shot-body states are each window's home, the quarter turn and a mid-slide (FAST's eight,
+  with home instead of the flat-phone start), the six calibrated views and a pathology case**:
+  the views are where "Go to a view" takes a learner, and the words must be right there too.
+- **Depth range 8–24 cm on every window**, as FAST v0.6 — display only.
+

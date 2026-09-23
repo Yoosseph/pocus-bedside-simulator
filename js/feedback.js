@@ -28,7 +28,7 @@
   }
 
   function asText(p) {
-    return ['FAST Exam Simulator — view feedback', 'View:   ' + p.viewName + ' [' + p.viewId + ']', 'Mode:   ' + p.mode,
+    return ['Renal-GU POCUS Simulator — view feedback', 'View:   ' + p.viewName + ' [' + p.viewId + ']', 'Mode:   ' + p.mode,
       'Probe:  ' + p.probeState, p.result ? 'Result: ' + p.result : '', 'When:   ' + new Date().toISOString(), '', p.comment].filter(Boolean).join('\n');
   }
 

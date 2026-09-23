@@ -8,7 +8,7 @@
      whenever one of them changes, then copy the files to the other apps and re-run their
      verify.js. App-specific files (windows, gastric, abdomen, views, app, ...) are not part
      of the stamp. */
-  TEE.ENGINE = { version: '2026-09-12.3', files: ['vec', 'anatomy', 'body', 'echo', 'tte'], since: 'fast-simulator-v0.1 (gastric-simulator-v0.1 engine + torso-around-the-body, pelvis, flank ribs, lateral diaphragm, liver extension, aorta clearance, posterior enhancement option)' };
+  TEE.ENGINE = { version: '2026-09-23.1', files: ['vec', 'anatomy', 'body', 'echo', 'tte'], since: 'renal-simulator-v0.3 (2026-09-12.3 + the fast-simulator-v0.8 echo.js row-band split for the high-detail pass — rasterBegin/rasterRows/shadeRows/rasterRefineRows — with this app keeping its own v0.2 shadow and uterus tones; raster codes and the synchronous shaded image byte-identical to 2026-09-12.3 on every view and case checked. body.js is still FAST v0.1: FAST v0.7 moved the sacrum, not taken here.)' };
   var V = {
     v: function (x, y, z) { return [x, y, z]; },
     add: function (a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; },
