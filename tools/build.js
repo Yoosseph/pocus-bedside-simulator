@@ -127,8 +127,15 @@ const scriptRe = /[ \t]*<script src="(js\/[^"]+)"><\/script>\n?/g;
 const files = []; let m;
 while ((m = scriptRe.exec(htmlSrc))) files.push(m[1]);
 if (!files.length) throw new Error('index.html loads no js/ scripts — the script-tag pattern must have changed');
+/* v0.4: a SECOND page, probe.html (the phone-as-probe page, as in FAST). Its scripts are bundled
+   into js/probelink.js by the SAME rename pass, so a name the two share is renamed identically. */
+const probeSrc = fs.readFileSync(path.join(ROOT, 'probe.html'), 'utf8');
+const probeFiles = []; scriptRe.lastIndex = 0;
+while ((m = scriptRe.exec(probeSrc))) probeFiles.push(m[1]);
+if (!probeFiles.length) throw new Error('probe.html loads no js/ scripts');
+const allFiles = files.concat(probeFiles.filter(f => files.indexOf(f) < 0));
 const onDisk = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f);
-const unloaded = onDisk.filter(f => files.indexOf(f) < 0);
+const unloaded = onDisk.filter(f => allFiles.indexOf(f) < 0);
 
 /* ======================= 2. repack the generated data files ======================= */
 /* Each generated file has the shape
@@ -175,7 +182,7 @@ function repack(file, src) {
 
 /* ======================= 3–5. strip, rename, renumber the namespace ======================= */
 const raw = {}, toks = {};
-files.forEach(f => {
+allFiles.forEach(f => {
   let src = fs.readFileSync(path.join(ROOT, f), 'utf8');
   if (GENERATED(f)) src = repack(f, src);
   if (f === 'js/' + LINEAGE.file) {
@@ -186,7 +193,7 @@ files.forEach(f => {
   raw[f] = src; toks[f] = tokenize(src, f);
 });
 
-const all = [].concat.apply([], files.map(f => toks[f]));
+const all = [].concat.apply([], allFiles.map(f => toks[f]));
 /* Regex literals are the one place a "/" is ambiguous — read as division, a regex would swallow
    the code after it; read as a regex, a division would corrupt the expression. Every token the
    tokenizer called a regex must therefore compile as one, and the count is reported on every run
@@ -209,6 +216,7 @@ const RESERVED = new Set(('break case catch continue debugger default delete do 
 
 const props = new Set(), keys = new Set(), strWords = new Set(), declared = new Set(), used = new Map();
 wordsIn(htmlSrc).forEach(w => strWords.add(w));
+wordsIn(probeSrc).forEach(w => strWords.add(w));
 wordsIn(cssSrc).forEach(w => strWords.add(w));
 {
   const sig = sigOf(all);
@@ -270,6 +278,8 @@ function emit(f) {
   return out.replace(/\n{2,}/g, '\n').replace(/^[ \n]+/, '');
 }
 const bundle = BANNER + files.map(emit).join('\n;\n') + '\n';
+const PROBE_BUNDLE = 'js/probelink.js';
+const probeBundle = BANNER + probeFiles.map(emit).join('\n;\n') + '\n';
 
 /* ======================= guards ======================= */
 /* Every string literal of every HAND-WRITTEN file must survive untouched — that is what keeps the
@@ -278,7 +288,7 @@ const bundle = BANNER + files.map(emit).join('\n;\n') + '\n';
    (strings and all) into one base64 literal; their content is guaranteed instead by the
    key-order-aware deep-equality check and the base64 round-trip in repack(). The single allowed
    difference anywhere is the engine-lineage string. */
-const handWritten = files.filter(f => !GENERATED(f));
+const handWritten = allFiles.filter(f => !GENERATED(f));
 const before = [], after = [];
 handWritten.forEach(f => {
   tokenize(fs.readFileSync(path.join(ROOT, f), 'utf8'), f).forEach(t => { if (t.t === 'string') before.push(t.v); });
@@ -296,8 +306,8 @@ handWritten.forEach(f => {
   if (diff.length && !allowed) throw new Error('string literals changed in a hand-written file:\n  ' + diff.slice(0, 12).join('\n  '));
 }
 const storageKeys = s => [...new Set((s.match(/'[A-Za-z0-9_.]*sim\.[A-Za-z0-9_.]*'/g) || []))].sort();
-const keysBefore = storageKeys(files.map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('') + htmlSrc);
-const keysAfter = storageKeys(bundle + htmlSrc);
+const keysBefore = storageKeys(allFiles.map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('') + htmlSrc + probeSrc);
+const keysAfter = storageKeys(bundle + probeBundle + htmlSrc + probeSrc);
 if (keysBefore.join('|') !== keysAfter.join('|')) throw new Error('a localStorage key changed: ' + keysBefore + ' → ' + keysAfter);
 
 const formRe = /<form name="view-feedback"[\s\S]*?<\/form>/;
@@ -312,11 +322,19 @@ const html = htmlSrc.slice(0, first) + '<script src="' + BUNDLE + '"></script>' 
 const formOut = html.match(formRe);
 if (!formOut || formOut[0] !== formIn[0]) throw new Error('the hidden view-feedback form did not survive verbatim');
 if (/<script src="js\/(?!sim\.js)/.test(html)) throw new Error('dist/index.html still loads a master script');
+const pFirst = probeSrc.indexOf('<script src="' + probeFiles[0] + '">');
+const pLastTag = '<script src="' + probeFiles[probeFiles.length - 1] + '"></script>';
+const pLast = probeSrc.indexOf(pLastTag);
+if (pFirst < 0 || pLast < 0) throw new Error('could not locate the script block in probe.html');
+const probeHtml = probeSrc.slice(0, pFirst) + '<script src="' + PROBE_BUNDLE + '"></script>' + probeSrc.slice(pLast + pLastTag.length);
+if (/<script src="js\/(?!probelink\.js)/.test(probeHtml)) throw new Error('dist/probe.html still loads a master script');
 
 /* the bundle must parse, hold no comment, and still contain no construct the rename argument excludes */
 try { new Function(bundle); } catch (e) { fs.writeFileSync(path.join(ROOT, 'dist-broken.js'), bundle); throw new Error('the bundle does not parse: ' + e.message + ' (written to dist-broken.js)'); }
+try { new Function(probeBundle); } catch (e) { throw new Error('the probe bundle does not parse: ' + e.message); }
 const outToks = tokenize(bundle.slice(BANNER.length), BUNDLE);
 if (outToks.some(t => t.t === 'comment')) throw new Error('a comment survived into the bundle');
+if (tokenize(probeBundle.slice(BANNER.length), PROBE_BUNDLE).some(t => t.t === 'comment')) throw new Error('a comment survived into the probe bundle');
 if (/\beval\s*\(|\bwith\s*\(|new Function/.test(bundle)) throw new Error('the bundle contains eval/with/new Function — the rename argument no longer holds');
 
 /* ======================= write dist/ ======================= */
@@ -324,6 +342,8 @@ fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(path.join(DIST, 'js'), { recursive: true });
 fs.writeFileSync(path.join(DIST, BUNDLE), bundle);
 fs.writeFileSync(path.join(DIST, 'index.html'), html);
+fs.writeFileSync(path.join(DIST, PROBE_BUNDLE), probeBundle);
+fs.writeFileSync(path.join(DIST, 'probe.html'), probeHtml);
 /* the stylesheet's comments are section labels that sketch the interface still to be built
    ("3D", "case controls (Explore)", "measure", "task panel"), so they go the same way as the
    script comments. CSS comments are inert, but a string-aware scan is still used so that a
@@ -357,5 +377,6 @@ console.log('  strings   ' + after.length + ' literals unchanged; localStorage k
 console.log('  regexes   ' + regexes.length + ' regex literal' + (regexes.length === 1 ? '' : 's') + ', each compiles: ' + regexes.map(t => t.v).join(' '));
 console.log('  form      hidden view-feedback form survives byte for byte');
 console.log('  css       ' + (cssSrc.match(/\/\*/g) || []).length + ' stylesheet comments stripped (section labels naming an interface not yet built)');
-console.log('  wrote     dist/index.html, dist/' + BUNDLE + ', dist/styles.css, dist/LICENSE.txt');
+console.log('  probe     ' + probeFiles.length + ' scripts from probe.html (' + probeFiles.map(f => f.slice(3, -3)).join(' ') + ') → dist/' + PROBE_BUNDLE + ', same rename pass');
+console.log('  wrote     dist/index.html, dist/' + BUNDLE + ', dist/probe.html, dist/' + PROBE_BUNDLE + ', dist/styles.css, dist/LICENSE.txt');
 console.log('  size      ' + Math.round(srcBytes / 1024) + ' KB of source → ' + Math.round(bundle.length / 1024) + ' KB bundle');

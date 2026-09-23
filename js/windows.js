@@ -40,5 +40,5 @@
     }
   };
   TEE.TTE.setWindows(WINDOWS, ['ruq', 'luq', 'pelvis']);
-  TEE.Echo.setOptions({ enhance: true });          // posterior acoustic enhancement behind the bladder and fluid (FAST only)
+  TEE.Echo.setOptions({ enhance: true, spineSlab: 6 });   // posterior acoustic enhancement behind the bladder and fluid; a 6 mm half-thick slice for the vertebral bodies (v0.4)
 })(typeof window !== 'undefined' ? window : globalThis);

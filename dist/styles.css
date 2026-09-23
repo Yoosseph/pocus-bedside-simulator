@@ -251,6 +251,14 @@ select, input[type="email"], textarea { border: 1px solid var(--line); backgroun
 .fluid-line { margin: 2px 0 8px; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .fluid-line b { color: var(--amber); }
 
+.phone-pair { display: flex; gap: 16px; align-items: center; margin: 10px 0 4px; flex-wrap: wrap; }
+#phoneQR { background: #fff; border-radius: 8px; padding: 0; width: 168px; height: 168px; image-rendering: pixelated; flex: none; }
+.phone-code-wrap { flex: 1; min-width: 200px; }
+.phone-code { font: 700 34px/1.15 ui-monospace, Menlo, monospace; letter-spacing: .28em; color: var(--accent); margin: 6px 0; user-select: all; }
+#phoneStatus { color: var(--muted); }
+.big-ok { font-size: 19px; font-weight: 650; margin: 4px 0 8px; }
+#btnPhone.phone-on { color: var(--good); font-weight: 650; }
+
 @media (max-width: 1180px) {
   .stage { grid-template-columns: 400px minmax(0, 1fr); grid-template-areas: "echo echo" "probe side"; }
   .screen { max-height: none; }
@@ -269,6 +277,8 @@ select, input[type="email"], textarea { border: 1px solid var(--line); backgroun
   .probe-row { grid-template-columns: 118px auto minmax(0, 1fr); }
   .readouts { grid-template-columns: 1fr; }
   .legend { display: none; }
+  .phone-code { font-size: 28px; }
+  #phoneQR { width: 140px; height: 140px; }
 }
 
 .organ.ctx { opacity: .45; }
@@ -291,3 +301,7 @@ select, input[type="email"], textarea { border: 1px solid var(--line); backgroun
 .seg.wrap button { flex: 1 1 30%; }
 .seg.wrap button + button { border-left: 0; }
 .case-line { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+.echo-panel .probe-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.echo-panel .readouts { grid-template-columns: 1fr 1fr; }
+@media (max-width: 720px) { .echo-panel .readouts { grid-template-columns: 1fr; } }

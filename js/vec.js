@@ -8,7 +8,7 @@
      whenever one of them changes, then copy the files to the other apps and re-run their
      verify.js. App-specific files (windows, gastric, abdomen, views, app, ...) are not part
      of the stamp. */
-  TEE.ENGINE = { version: '2026-09-23.1', files: ['vec', 'anatomy', 'body', 'echo', 'tte'], since: 'renal-simulator-v0.3 (2026-09-12.3 + the fast-simulator-v0.8 echo.js row-band split for the high-detail pass — rasterBegin/rasterRows/shadeRows/rasterRefineRows — with this app keeping its own v0.2 shadow and uterus tones; raster codes and the synchronous shaded image byte-identical to 2026-09-12.3 on every view and case checked. body.js is still FAST v0.1: FAST v0.7 moved the sacrum, not taken here.)' };
+  TEE.ENGINE = { version: '2026-09-23.2', files: ['vec', 'anatomy', 'body', 'echo', 'tte'], since: 'renal-simulator-v0.4 (2026-09-23.1 + the abdominal aorta moved to the left anterolateral face of the lumbar bodies, 20 mm left of the midline, centre at the level of their anterior apex; rounded lumbar bodies; an opt-in slice thickness for the vertebral bodies (Echo option spineSlab, 0 by default, 6 mm in this app). Yuriy 23 Sep 2026: from the right flank the aorta is just anterior to the spine or partly hidden by it. Not yet in fast-simulator-v0.8 or the gastric and cardiac apps.)' };
   var V = {
     v: function (x, y, z) { return [x, y, z]; },
     add: function (a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; },

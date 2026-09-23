@@ -1,4 +1,19 @@
-# Handoff: Renal-GU POCUS Simulator — after v0.3 (the interface)
+# Handoff: Renal-GU POCUS Simulator — after v0.4
+
+**v0.4 (23 Sep 2026)** added the phone probe, moved tilt + readouts under the image and moved the
+abdominal aorta beside the spine (engine change — see STATUS.md). The v0.3 notes below still hold,
+except that item 3 (phone probe) and the "no pixel moved" claim are superseded.
+
+## Carry this to the other apps
+
+The aorta/spine change is anatomy, so it belongs to every app on this engine: FAST, gastric and
+cardiac should take `anatomy.js`'s lumbar aorta points, `body.js`'s rounded lumbar bodies and the
+opt-in `spineSlab`, each in its own session with verify, regress and a look (FAST's LUQ view gains
+0.85 cm² of aorta). `tools/aorta.js` measures the rule for a window.
+
+---
+
+# Handoff: after v0.3 (the interface)
 
 Prepared 23 Sep 2026 by the Claude instance that built v0.3, for the next instance. Read
 `CLAUDE.md`, `STATUS.md` (the v0.3 section first), `SPEC.md`, `DECISIONS.md`, then this. The

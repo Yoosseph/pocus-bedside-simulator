@@ -1,4 +1,57 @@
-# Status — 23 Sep 2026 (v0.3, the interface: Explore)
+# Status — 23 Sep 2026 (v0.4: aorta beside the spine, phone probe, tilt under the image)
+
+Yuriy's three requests on v0.3, all done:
+
+1. **The aorta no longer shows beyond the spine from the right flank** (his rule: from the RUQ
+   window the abdominal aorta is always just anterior to the spine or partly hidden by it).
+   *Why it happened:* the model's abdominal aorta sat in the midline, wholly in front of a
+   flat-fronted, square-cornered lumbar body. A plane from the right flank could cut its back
+   half ~1 cm in front of the bone with no vertebra in the picture, or pass the square corner and
+   show the aorta 2–4 cm deeper than the vertebra's echo. `tools/aorta.js` (new) counted it:
+   near the kidney views, 2102 states showed ≥ 1 cm² of aorta with no spine at all.
+   *The fix (engine, stamp 2026-09-23.2):* (a) `anatomy.js` — below the crura the aorta lies
+   20 mm LEFT of the midline on the left anterolateral face of the lumbar body, its centre at
+   the level of the body's anterior apex; (b) `body.js` — lumbar bodies rounded in front (an
+   elliptical anterior half); (c) an opt-in **slice thickness for the vertebral bodies**
+   (`Echo.setOptions({spineSlab})`, 0 by default so other apps are unchanged; 6 mm here): a real
+   probe's slice is several millimetres thick, so a vertebral cortex within 6 mm of the plane
+   shows, with its shadow. Over the right-flank grid (6825 states) the frames showing ≥ 1 cm² of
+   aorta fell from 2194 to 654, and those with no spine anywhere in the frame from 582 to 118
+   (the rest are thin slivers at the far edge). Looked at: `renal-v0.4-aorta-before-after.png`
+   — short axis: the aorta now emerges from behind the vertebra; transverse: hidden behind it;
+   near the long axis: a sliver at the far edge instead of a long tube floating below the psoas.
+   *Views:* all six still pass; verify changed only in shadow % on three views by ±1 and the
+   left "dilated vessels" extra (1.80 → 1.56 cm² in plane); robustness unchanged, so the
+   canonical states were NOT recalibrated. `regress.js` vs FAST v0.8: FAST's LUQ view would now
+   show 0.85 cm² of aorta (2.49 % of its pixels) — FAST should take this change in its own
+   session, with its own look.
+2. **The phone probe**, ported from FAST v0.8 unchanged: `motion.js`, `link.js` (topic prefix
+   `renal1/`), `qr.js`, `probepage.js`, `probe.html`, the pairing modal, `app.phoneRebase` with
+   FAST's (and the lung app's) flat start — transverse cut, indicator to the patient's front on
+   the right flank, back on the left, patient's left over the pubis; one +90° turn to the long
+   axis in every window. `build.js` now publishes a second page (`dist/probe.html` +
+   `dist/js/probelink.js`) from the same rename pass. One test adapted: FAST checks the flat
+   start's ROTATION is ≥ 25° from every view; renal's right-kidney short axis IS a transverse
+   cut with the indicator anterior (rot −90°), so the check is now the one the rule means — at
+   each window's home and at every view's footprint the flat phone is named by no standard view
+   (true in all 9 cases).
+3. **Tilt pad, press gauge and readouts moved under the image** (bottom of the middle panel;
+   readouts in two columns there). On a phone they follow the image.
+
+Checks: `node tools/check.js` — all ten steps pass: build; verify source ("all views pass (2
+warnings)") and bundle equal line for line; regress vs FAST v0.8 (healthy, 2.49 % worst, the
+LUQ aorta); test-motion; test-link (offline broker, failover); test-qr (real decoder);
+compare.js 318/318 identical source vs dist; test-phone on the built pages over http (pairing,
+relay→direct, flat start per window, the sign set, pad slide, press, Zero, freeze drops frames,
+Detail, save, depth 8–24, no overflow at 390 px, no errors); shot-body 23 states × 2 themes,
+agreeing, nothing clipped — the flat starts read "anterior (toward you, out of this page)" on
+the right flank, "posterior + patient's right (away from you, into this page)" on the left,
+"patient's left" suprapubic, and "head" after the quarter turn, exactly as the handoff
+predicted. Looked at 1400 px light and 390 px dark.
+
+---
+
+# Previous status — 23 Sep 2026 (v0.3, the interface: Explore)
 
 ## What this version is
 

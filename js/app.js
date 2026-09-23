@@ -15,14 +15,15 @@
    display-only: the scoring rasters keep their own fixed resolution and are never taken from
    the picture.
 
-   Not ported from FAST: the phone-as-probe link (a later version, Yuriy 23 Sep 2026), the
-   Trendelenburg control (this app is supine only until the decubitus positions of v1.1) and
-   the free-fluid readout (this app's cases carry no free fluid). */
+   v0.4 adds FAST's phone-as-probe link (Yuriy, 23 Sep 2026), ported with its flat-phone start
+   unchanged — this app has FAST's three windows. Not ported from FAST: the Trendelenburg
+   control (supine only until the decubitus positions of v1.1) and the free-fluid readout (this
+   app's cases carry no free fluid). */
 (function (G) {
   'use strict';
   if (!G.document) return;                     // browser page only — skipped headless
   var TEE = G.TEE, Views = TEE.Views, TTE = TEE.TTE, Echo = TEE.Echo, R = TEE.Renal,
-    Profile = TEE.Profile, Feedback = TEE.Feedback;
+    Profile = TEE.Profile, Feedback = TEE.Feedback, V = TEE.V;
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function starStr(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
@@ -265,13 +266,17 @@
     changed();
     if (settle) app.settleSoon();
   };
+  /* Switching window moves the probe to another PLACE ON THE BODY, so the phone re-zeroes.
+     Changing the case does not — the probe has not moved. */
   app.setWindow = function (w, partial) {
     if (app.locked || !TTE.WINDOWS[w]) return;
+    var changedWin = w !== app.win;
     app.win = w;
     if (partial) app.states[w] = TTE.clampState(w, Object.assign({}, app.states[w], partial));
     app.imgDepth = TTE.WINDOWS[w].depth;
     windowButtons();
     followSide();
+    if (changedWin && phone.session) phoneSendWin();
     changed(); app.settleSoon();
   };
   function windowButtons() {
@@ -323,7 +328,7 @@
   function goToView(id, ms, done) {
     var v = Views.BY[id], c = Views.canon(id); if (!c) return;
     if (app.frozen) unfreeze();
-    if (v.window !== app.win) { app.win = v.window; windowButtons(); followSide(); }
+    if (v.window !== app.win) { app.win = v.window; windowButtons(); followSide(); if (phone.session) phoneSendWin(); }
     app.imgDepth = v.scoreDepth;
     animateTo(c.state, ms || 1500, done);
   }
@@ -651,6 +656,142 @@
   $('btnErase').onclick = function () { $('eraseWho').textContent = Profile.isGuest() ? 'the guest profile' : Profile.id(); $('eraseConfirm').hidden = false; };
   $('btnEraseNo').onclick = function () { $('eraseConfirm').hidden = true; };
   $('btnEraseYes').onclick = function () { Profile.erase(); renderUser(); userChip(); };
+
+  /* ================= phone as probe (renal v0.4, ported unchanged from FAST v0.8) ========
+     The phone streams {t:'p', rot, fan, rock, du, dv, press, m} (js/probepage.js). Angles are
+     RELATIVE to the phone's zeroed grip and land on top of a flat-aligned base, so "phone
+     lying flat" = the probe lying flat on the skin at that window. Slide arrives as mm
+     increments. Scoring is untouched: frames go through the same TTE.clampState + app.set
+     path as the keyboard, and are dropped while the image is frozen (app.locked). */
+  var phone = { session: null, base: null, unseen: true };
+  /* Flat-aligned start (locked by Yuriy's POCUS field tests, v0.19–v0.20): when the phone
+     links or zeroes, the PROBE starts in the same flat stance as the phone lying flat — no
+     fan, no rock, and the indicator turned to match the phone's amber right edge, which is
+     the direction that reads "right" on the drawing of the surface the probe is on.
+
+     THE REFERENCE DIRECTION IS PER SURFACE, AND THIS APP NEEDED TWO MORE. On a window that
+     faces forward it is patient-left ([1,0,0]) projected onto the skin, exactly as in POCUS
+     and gastric. On a FLANK window that projection is useless: the skin there faces almost
+     exactly sideways, so patient-left IS the surface normal, its tangential part falls to
+     zero at the widest point of the flank, and the indicator flips 180° as the learner
+     slides across the mid-axillary line — which is precisely where the right flank window's
+     home sits. A flank needs a direction that lies along its skin, and the two flanks need
+     MIRRORED ones:
+
+       right flank → patient-ANTERIOR  [0, 1, 0]
+       left  flank → patient-POSTERIOR [0,-1, 0]
+
+     Yuriy's rule, 22 Sep 2026, and it is an ergonomic one. `rot` is measured about the beam,
+     and the two flanks' beams point in opposite directions, so the same turn of the hand
+     runs opposite ways round the body on the two sides. Starting the indicator anteriorly on
+     the right and posteriorly on the left cancels that: from the flat start, the SAME
+     quarter turn — counter-clockwise for a right-handed operator — carries the indicator to
+     the head, and the transverse cut to the coronal one, in EVERY window. With anterior on
+     both flanks (as this first shipped) the left flank needed the opposite turn.
+     tools/test-motion.js test 4 asserts that the required turn has the same sign everywhere;
+     if a window is added later, it is covered. If a reference degenerates, the base is rot 0.
+
+     (The renal app uses FAST's three windows, so all of the above carries over as written;
+     tools/test-motion.js test 4 re-asserts it against THIS app's windows.)
+
+     WHAT THE FLAT PHONE SHOWS IN FAST (measured there; renal's words: tools/shot-body.js):
+       · right flank  — a TRANSVERSE (axial) cut, indicator toward the patient's FRONT
+       · left flank   — a TRANSVERSE (axial) cut, indicator toward the patient's BACK
+       · suprapubic   — a TRANSVERSE cut, indicator to the patient's LEFT
+     All three at rotFlat ≈ −90°, and all three a +90° turn from indicator-cranial. The views
+     themselves sit at rot −5° (RUQ), −12° (LUQ) and 0° (pelvic sagittal), so that one turn
+     lands on them; the pelvic TRANSVERSE view is a further half turn. Never snap to the
+     window's rot 0 or to a clinical home: a flat phone must never show a view it is not
+     physically holding (POCUS rejected that in the field), and on the flanks rot 0 is within
+     a few degrees of the target. */
+  function phoneRebase(snap) {
+    var st = app.state, W = TTE.WINDOWS[app.win];
+    var p0 = TTE.pose(app.win, { u: st.u, v: st.v, rot: 0, fan: 0, rock: 0, press: st.press || 0 });
+    var rotFlat = 0;
+    if (p0) {
+      var flank = !!(W.side && W.side !== 'front');
+      var X = flank ? [0, W.side === 'left' ? -1 : 1, 0] : [1, 0, 0], n = p0.n;
+      var raw = V.sub(X, V.mul(n, V.dot(X, n)));          // the reference, projected onto the skin
+      if (Math.hypot(raw[0], raw[1], raw[2]) > 0.15) {
+        var T = V.norm(raw);
+        rotFlat = Math.atan2(V.dot(V.cross(p0.i, T), n), V.dot(p0.i, T)) / V.DEG;
+      }
+    }
+    phone.base = { rot: rotFlat, fan: 0, rock: 0 };
+    if (snap !== false) app.set({ rot: rotFlat, fan: 0, rock: 0 }, true);
+  }
+  app.phoneRebase = phoneRebase;                            // exposed for the browser tests
+  function phoneLinked() { return phone.session && (phone.session.state === 'direct' || phone.session.state === 'relay'); }
+  function phoneSendWin() {
+    if (!phone.session) return;
+    phoneRebase();
+    phone.session.send({ t: 'win', name: WIN_LABEL[app.win] || 'Right flank', press: !!TTE.WINDOWS[app.win].press });
+  }
+  function phoneStatusText(s, d) {
+    var map = {
+      connecting: 'Reaching a pairing server…', waiting: 'Waiting for the phone… enter the code there.',
+      relay: 'Linked (via relay).', direct: 'Linked (direct).',
+      failed: d || 'No pairing server reachable — check the internet connection.', closed: 'Stopped.'
+    };
+    $('phoneStatus').textContent = map[s] || s;
+    var linked = s === 'direct' || s === 'relay';
+    $('phonePairing').hidden = linked;
+    $('phoneLinked').hidden = !linked;
+    $('phoneKind').textContent = s === 'direct' ? ' · direct' : s === 'relay' ? ' · via relay' : '';
+    $('btnPhone').classList.toggle('phone-on', linked);
+  }
+  function phoneStart() {
+    if (phone.session && phone.session.state !== 'failed' && phone.session.state !== 'closed') return;
+    var brokers;
+    try { var m = location.search.match(/[?&]relay=([^&]+)/); if (m) brokers = [decodeURIComponent(m[1])]; } catch (e) { }
+    phone.unseen = true;                                   // a fresh session snaps flat once, on first link
+    var s = phone.session = TEE.Link.host({ brokers: brokers });
+    $('phoneCode').textContent = s.code;
+    var isHttp = /^https?:$/.test(location.protocol);
+    $('phoneWhere').innerHTML = isHttp
+      ? 'On the phone, scan the code or open <b>' + esc(location.host) + '/probe.html</b> and enter:'
+      : 'This offline copy can still pair: on the phone, open the <b>online simulator</b>, add <b>/probe.html</b>, and enter:';
+    var qc = $('phoneQR');
+    if (isHttp && TEE.QR) {
+      var url = new URL('probe.html#' + s.code, location.href).toString();
+      TEE.QR.draw(qc, url, 4); qc.hidden = false;
+    } else qc.hidden = true;
+    s.onstatus = function (st, d) {
+      phoneStatusText(st, d);
+      // the flat snap goes out on the FIRST link only: the relay→direct upgrade a few
+      // seconds later fires this status again, and re-sending 'win' then made the phone
+      // silently re-zero at whatever attitude it had drifted to (POCUS v0.20 fix).
+      if (st === 'relay' || st === 'direct') { if (phone.unseen) { phone.unseen = false; phoneSendWin(); } }
+    };
+    s.onmessage = function (m) {
+      if (m.t === 'z') { phoneRebase(); return; }
+      if (m.t !== 'p' || app.locked) return;
+      if (!phone.base) phoneRebase();
+      var st = app.state, o = {};
+      if (m.m) {                                            // motion sensor present
+        o.rot = wrap180(phone.base.rot + m.rot);
+        o.fan = phone.base.fan + m.fan;
+        o.rock = phone.base.rock + m.rock;
+      }
+      if (m.du) o.u = st.u + m.du;
+      if (m.dv) o.v = st.v + m.dv;
+      if (m.press != null && TTE.WINDOWS[app.win].press) o.press = m.press * TTE.WINDOWS[app.win].press[1];
+      app.set(o, true);
+    };
+    phoneStatusText(s.state);
+  }
+  $('btnPhone').onclick = function () {
+    openModal('phoneModal');
+    if (!TEE.Link) return;
+    if (phoneLinked()) phoneStatusText(phone.session.state);
+    else phoneStart();
+  };
+  $('btnPhoneUnlink').onclick = function () {
+    if (phone.session) { phone.session.close(); phone.session = null; }
+    phoneStatusText('closed');
+    $('phonePairing').hidden = false; $('phoneLinked').hidden = true;
+    closeModals();
+  };
 
   /* ================= theme ================= */
   $('btnTheme').onclick = function () {

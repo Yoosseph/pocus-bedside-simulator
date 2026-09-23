@@ -12,9 +12,9 @@
 // and it writes a PNG of the probe panel for each state to a gitignored folder (.checks/body)
 // so the drawings can be looked at — the part that actually found FAST's bug.
 //
-// The renal states: each window's HOME (this app has no phone probe yet, so the start is the
-// window's home: rot 0, indicator toward the head), the quarter turn from it, a mid-slide on
-// each flank (8 states, as in FAST), PLUS the six calibrated views — the states a learner is
+// The renal states: the FLAT-PHONE start of each window (v0.4, through app.phoneRebase), the
+// quarter turn from it and a mid-slide on each flank (FAST's eight); each window's HOME (rot 0,
+// indicator toward the head) with the same turn and slide; PLUS the six calibrated views — the states a learner is
 // taken to by "Go to a view" — and a pathology case, so the organ drawings follow the case.
 //
 // --flip / --noclamp (proof that the check can fail) patch the page IN THE BROWSER before the
@@ -34,6 +34,15 @@ fs.mkdirSync(OUT, { recursive: true });
 const NS = `(window.TEE||Object.keys(window).map(function(k){return window[k]}).filter(function(v){return v&&typeof v==='object'&&v.TTE&&v.Views&&v.Echo})[0])`;
 
 const STATES = [
+  /* v0.4: the FLAT-PHONE starts, driven through the app's own phoneRebase (FAST's eight) */
+  { id: 'flat-ruq', win: 'ruq', flat: true },
+  { id: 'flat-ruq-turned', win: 'ruq', flat: true, turn: 90 },
+  { id: 'flat-ruq-slid', win: 'ruq', flat: true, du: 40 },
+  { id: 'flat-luq', win: 'luq', flat: true },
+  { id: 'flat-luq-turned', win: 'luq', flat: true, turn: 90 },
+  { id: 'flat-luq-slid', win: 'luq', flat: true, du: -40 },
+  { id: 'flat-pelvis', win: 'pelvis', flat: true },
+  { id: 'flat-pelvis-turned', win: 'pelvis', flat: true, turn: 90 },
   { id: 'ruq-home', win: 'ruq', home: true },
   { id: 'ruq-turned', win: 'ruq', home: true, turn: 90 },
   { id: 'ruq-slid', win: 'ruq', home: true, du: 40 },
@@ -104,6 +113,12 @@ const STATES = [
           const v = N.Views.BY[s.view];
           a.setWindow(v.window);
           a.state = N.TTE.clampState(v.window, N.Views.canon(s.view).state);
+        } else if (s.flat) {
+          a.setWindow(s.win);
+          const W = N.TTE.WINDOWS[s.win];
+          a.state = N.TTE.clampState(s.win, { u: (s.du || 0), v: (W.v[0] + W.v[1]) / 2, rot: 0, fan: 0, rock: 0, press: 0 });
+          a.phoneRebase();                          // the flat start through the app's OWN path
+          if (s.turn) a.set({ rot: a.state.rot + s.turn }, true);
         } else {
           a.setWindow(s.win);
           const W = N.TTE.WINDOWS[s.win];
