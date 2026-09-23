@@ -6,7 +6,7 @@ A free, browser-based simulator for learning kidney and bladder point-of-care ul
 
 It is a teaching model, not a diagnostic device. The anatomy is schematic. The low-urine-output algorithm it teaches is a heuristic, not a diagnosis.
 
-## This version (0.3 — Explore)
+## This version (0.4 — Explore, phone probe)
 
 Open `index.html`. Drive a curvilinear probe over the right flank, the left flank and the
 suprapubic window: drag the footprint on the front view of the body to slide and rotate, drag
@@ -19,7 +19,9 @@ paper's four factors), Foley balloon, contents and wall; the sex. Freeze and sav
 set its depth, switch the screen convention. Keys: arrows slide, Q/E rotate, W/S fan, A/D rock,
 Z/X press, 1–3 windows, F freeze, [ ] depth, R reset, L labels.
 
-Acquire scoring, Measure, the Read rounds and the phone probe are the next versions.
+**Phone probe:** 📱 in the Probe panel shows a code and a QR; open `probe.html` on a phone and it becomes the probe (tilt, twist, heel; drag to slide). The tilt pad and the readouts sit under the image.
+
+Acquire scoring, Measure and the Read rounds are the next versions.
 
 ## The model
 

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!--! Renal-GU POCUS Simulator (c) 2026 Yuriy Bronshteyn, MD, FASE. All rights reserved. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Renal-GU Probe — phone as probe</title>
+<meta name="description" content="Use your phone as the hand-held curvilinear probe for the Renal-GU POCUS Simulator: pair with the code on the simulator screen, then tilt, twist and slide.">
+<meta name="author" content="Yuriy Bronshteyn, MD, FASE">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 8 A14 14 0 0 1 26 8 L29 27 A18 18 0 0 1 3 27 Z' fill='%23222'/><ellipse cx='16' cy='19' rx='8' ry='5' fill='none' stroke='%230e7a83' stroke-width='3'/></svg>">
+<style>
+/* The probe page is deliberately self-contained: one small dark screen the learner mostly
+   feels rather than reads, so it never shares styles.css with the app. */
+:root { --bg:#0d1117; --card:#161d27; --ink:#e8edf3; --muted:#8a939e; --accent:#14a4b0; --line:#28303b; --amber:#f2ae2e; --bad:#e5604c; --good:#38b26a; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body { margin:0; font: 16px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink);
+  display:flex; flex-direction:column; touch-action:manipulation; overscroll-behavior:none; }
+header { display:flex; align-items:center; gap:10px; padding:12px 16px 8px; }
+header svg { width:26px; height:26px; }
+header h1 { font-size:17px; margin:0; font-weight:650; }
+#status { margin-left:auto; font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px; }
+#statusDot { width:9px; height:9px; border-radius:50%; background:var(--muted); }
+#statusDot.relay { background:var(--amber); } #statusDot.direct { background:var(--good); } #statusDot.bad { background:var(--bad); }
+main { flex:1; display:flex; flex-direction:column; padding:0 14px 10px; gap:10px; min-height:0; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+.center { text-align:center; }
+p.help { color:var(--muted); font-size:14px; margin:6px 0 12px; }
+#codeIn { width:100%; font:700 30px/1.1 ui-monospace, Menlo, monospace; letter-spacing:.35em; text-align:center;
+  color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:12px 0 12px .35em; text-transform:uppercase; }
+button.big { width:100%; margin-top:12px; padding:14px; font-size:17px; font-weight:650; color:#fff; background:var(--accent);
+  border:0; border-radius:10px; }
+button.big:disabled { opacity:.5; }
+#connectMsg { min-height:1.2em; font-size:14px; color:var(--amber); margin:8px 0 0; }
+#probeUI { flex:1; display:none; flex-direction:column; gap:10px; min-height:0; }
+#probeUI.on { display:flex; }
+#winName { font-weight:650; }
+#pad { flex:1; min-height:180px; border:1px dashed var(--line); border-radius:14px; position:relative;
+  display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:15px; text-align:center;
+  touch-action:none; user-select:none; -webkit-user-select:none; background:radial-gradient(circle at 50% 45%, #1a2230 0%, var(--card) 70%); }
+#pad.touching { border-color: var(--accent); color:var(--accent); }
+#pad > span { padding: 0 46px; }
+#indMark { position:absolute; right:0; top:16%; bottom:16%; width:7px; border-radius:6px 0 0 6px; background:var(--amber); }
+#indLbl { position:absolute; right:13px; top:50%; transform:translateY(-50%); writing-mode:vertical-rl;
+  font:600 11px system-ui, sans-serif; letter-spacing:.14em; color:var(--amber); text-transform:uppercase; white-space:nowrap; }
+.slideHint { color: var(--accent); font-weight: 650; }
+#angles { display:flex; gap:0; justify-content:space-between; font:13px ui-monospace, Menlo, monospace; color:var(--muted); }
+#angles b { color:var(--ink); font-weight:600; }
+.rowBtns { display:flex; gap:10px; }
+.rowBtns button { flex:1; padding:12px; font-size:15px; font-weight:600; color:var(--ink); background:var(--bg);
+  border:1px solid var(--line); border-radius:10px; }
+.rowBtns button:active { border-color:var(--accent); color:var(--accent); }
+#pressWrap { display:none; align-items:center; gap:10px; font-size:14px; color:var(--muted); }
+#pressWrap.on { display:flex; }
+#press { flex:1; accent-color: var(--accent); }
+footer { padding:6px 16px 12px; font-size:11px; color:var(--muted); text-align:center; }
+footer p { margin:2px 0; }
+</style>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 7 A14 14 0 0 1 26 7 L29 27 A18 18 0 0 1 3 27 Z" fill="#222"/><ellipse cx="16" cy="19" rx="8" ry="5" fill="none" stroke="#2bb3bd" stroke-width="3"/></svg>
+<h1>Phone probe · Renal-GU</h1>
+<div id="status"><span id="statusDot"></span><span id="statusTxt">not linked</span></div>
+</header>
+<main>
+<div class="card center" id="connectCard">
+<p class="help">On the simulator, open <b>Phone probe</b> and enter the 5-character code shown there. Start with the phone lying <b>FLAT, screen up</b> — bottom edge toward you, top edge pointing at the computer screen. The <span style="color:var(--amber);font-weight:650">amber mark on the right edge</span> is the probe indicator.</p>
+<label class="help" for="codeIn" style="display:block;margin-bottom:4px">Pairing code</label>
+<input id="codeIn" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="•••••">
+<button class="big" id="btnConnect">Link to the simulator</button>
+<p id="connectMsg"></p>
+</div>
+<div id="probeUI">
+<div class="card" style="padding:10px 14px;display:flex;align-items:center;gap:8px">
+<span style="color:var(--muted);font-size:14px">Window</span><span id="winName">—</span>
+<span style="margin-left:auto;color:var(--muted);font-size:13px" id="linkKind"></span>
+</div>
+<div id="pad"><span>Tilt and twist the phone to aim the plane<br><b class="slideHint">SLIDE the probe by dragging a finger HERE, on this screen</b></span><i id="indMark" aria-hidden="true"></i><b id="indLbl">probe indicator ▸</b></div>
+<div id="pressWrap" class="card"><span>Press</span><input type="range" id="press" min="0" max="100" value="0"></div>
+<div class="card" id="angles"><span>rot <b id="aRot">0°</b></span><span>fan <b id="aFan">0°</b></span><span>rock <b id="aRock">0°</b></span></div>
+<div class="rowBtns">
+<button id="btnZero">Zero — lay the phone flat first</button>
+<button id="btnUnlink">Unlink</button>
+</div>
+</div>
+</main>
+<footer>
+<p><strong>Teaching model only</strong> — not a diagnostic device or clinical decision tool.</p>
+<p>Yuriy Bronshteyn, MD, FASE · © 2026 · version 0.4</p>
+</footer>
+<script src="js/probelink.js"></script>
+</body>
+</html>

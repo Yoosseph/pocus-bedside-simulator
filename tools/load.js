@@ -15,7 +15,11 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const DEFAULT = ['vec', 'anatomy', 'body', 'gastric', 'abdomen', 'echo', 'tte', 'windows', 'renal', 'bladder', 'views', 'canonical', 'fluid'];
 
 module.exports = function load(files, dir) {
-  const ctx = { console, Math, Float64Array, Float32Array, Uint16Array, Uint8Array, Uint8ClampedArray, Date, JSON, Object, Array, String, Number, Boolean, atob, btoa, isNaN, isFinite, parseInt, parseFloat };
+  /* v0.4: the pairing layer (link.js) and its offline test need real timers, a WebSocket client
+     and crypto (as in FAST). The engine files never touch them. */
+  const ctx = { console, Math, Float64Array, Float32Array, Uint16Array, Uint8Array, Uint8ClampedArray, Date, JSON, Object, Array, String, Number, Boolean, atob, btoa, isNaN, isFinite, parseInt, parseFloat,
+    setTimeout, clearTimeout, setInterval, clearInterval, performance, crypto, URLSearchParams, TextEncoder, TextDecoder, Buffer,
+    WebSocket: typeof WebSocket !== 'undefined' ? WebSocket : undefined };
   const bundle = process.env.RENAL_BUNDLE;
   if (bundle) {
     ctx.globalThis = ctx; vm.createContext(ctx);

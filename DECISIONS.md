@@ -87,3 +87,17 @@ Engineering decisions made in the session:
   the views are where "Go to a view" takes a learner, and the words must be right there too.
 - **Depth range 8–24 cm on every window**, as FAST v0.6 — display only.
 
+## v0.4 — 23 Sep 2026
+
+- **Aorta (Yuriy): from the right flank it is always just anterior to the spine or partly hidden
+  by it.** Implemented as anatomy, not as a display rule: aorta 20 mm left of the midline on the
+  left anterolateral face of the lumbar body, centre at the level of the body's anterior apex;
+  lumbar bodies rounded in front; an opt-in 6 mm vertebral slice thickness. Chosen over a
+  display-only fix because the rule is about where the organs are. Engine stamp 2026-09-23.2;
+  other apps to follow. Canonical states not recalibrated (all views pass, robustness unchanged).
+- **Phone probe added (Yuriy)**, FAST v0.8's verbatim, topic prefix `renal1/`, the same flat
+  start as FAST and the lung app. The flat-start test checks the nearest-view readout rather
+  than rotation distance, because the right-kidney short axis shares the flat rotation.
+- **Tilt pad + press + readouts under the image (Yuriy)**, so fanning and rocking can be done
+  while the image and both drawings are in view.
+

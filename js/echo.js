@@ -55,6 +55,7 @@
     opt = opt || {};
     var D = depthMM, g = geom(pose, D), R = g.R, half = g.half;
     var W = Math.ceil(2 * g.xMax / px) + 1, Hh = Math.ceil((g.yBot - g.yTop) / px) + 1;
+    if (TEE.Body && TEE.Body.setSlab) TEE.Body.setSlab(pose.N, OPT.spineSlab);
     var blk = opt.noBlock ? null : blockScan(pose, D, opt.bins || 161, opt.step || 1, g);
     if (SKIN_CODE == null) SKIN_CODE = MAT.SOFT * 256 + (A.SIDX.SKIN || 0);
     var codes = new Uint16Array(W * Hh), inS = new Uint8Array(W * Hh);
@@ -64,6 +65,7 @@
       act: act, apex: g.apex, yBot: g.yBot, binIdx: opt.keepBins && blk ? new Uint16Array(W * Hh) : null };
   }
   function rasterRows(r, j0, j1) {
+    if (TEE.Body && TEE.Body.setSlab) TEE.Body.setSlab(r.pose.N, OPT.spineSlab);
     var SHAD = MAT.SHADOW * 256 + A.SIDX.SHADOW, SURF = 2.5;
     var W = r.W, px = r.px, R = r.R, half = r.half, blk = r.blk, codes = r.codes, inS = r.inS, cnt = r.cnt, sx = r.sx, sy = r.sy;
     var pose = r.pose, o = r.apex, n = pose.n, L = pose.L, act = r.act;
@@ -115,6 +117,7 @@
     return ATAN;
   }
   function rasterRefineRows(r, r2, j0, j1) {
+    if (TEE.Body && TEE.Body.setSlab) TEE.Body.setSlab(r.pose.N, OPT.spineSlab);
     var SHAD = MAT.SHADOW * 256 + A.SIDX.SHADOW, SURF = 2.5;
     var W = r.W, px = r.px, R = r.R, half = r.half, blk = r.blk, codes = r.codes, inS = r.inS, cnt = r.cnt, sxA = r.sx, syA = r.sy;
     var pose = r.pose, o = r.apex, n = pose.n, L = pose.L, act = r.act;
@@ -252,7 +255,7 @@
 
   /* options shared by all apps; an app switches them on in its own files, so the default
      picture of the other apps is unchanged */
-  var OPT = { enhance: false, enhanceGain: 0.55, enhanceLen: 40 };   // posterior acoustic enhancement behind fluid
+  var OPT = { spineSlab: 0, enhance: false, enhanceGain: 0.55, enhanceLen: 40 };   // posterior acoustic enhancement behind fluid
   function setOptions(o) { for (var k in o) if (o[k] !== undefined) OPT[k] = o[k]; }
 
   function hash3(x, y, z) {

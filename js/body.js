@@ -224,15 +224,30 @@
     }
     return P.ribZ0 - k * P.ribPitch - P.ribSlope * P.AX + P.ribTilt * (aphi - 90);   // lower ribs: height at the flank ± the tilt
   }
+  /* Elevational beam thickness for the VERTEBRAL BODIES only (opt-in, off by default: the
+     other apps' images are unchanged). A real probe's slice is several millimetres thick, and
+     a vertebral cortex within it shows — so a plane just in front of the spine still shows its
+     bright edge and shadow. echo.js sets the plane's normal per raster. */
+  var SLAB = { t: 0, n: [0, 0, 0] };
+  function setSlab(n, t) { SLAB.t = t || 0; if (n) SLAB.n = n; }
+  function spineHit(x, y, z, dx) {
+    var sf = spineFront(z), hwS = spineHalfAt(z), dS = P.spineFront - P.spineBack;
+    if (!(Math.abs(dx) <= hwS && y <= sf && y >= sf - dS && ((z % P.spinePitch) + P.spinePitch) % P.spinePitch > P.spineDisc)) return false;
+    var ey = (y - (sf - dS / 2)) / (dS / 2), ex = dx / hwS;
+    return z > P.lumbarZ[0] || ey < 0 || ex * ex + ey * ey <= 1;
+  }
   function boneAt(x, y, z, dx, depth) {
     // vertebral bodies, posterior: the landmark behind the aorta; the sacrum below the promontory
     if (z < P.sacrumTop) {
       var sf2 = sacrumFront(z), hw = P.sacrumHalf + (z > P.sacrumTop - 40 ? 15 * (1 - (P.sacrumTop - z) / 40) : 0);   // alae at the top
       if (Math.abs(dx) <= hw && y <= sf2 && y >= sf2 - P.sacrumThick) return MAT.BONE * 256 + I_SACRUM;
     } else {
-      var sf = spineFront(z);
-      if (Math.abs(dx) <= spineHalfAt(z) && y <= sf && y >= sf - (P.spineFront - P.spineBack) &&
-        ((z % P.spinePitch) + P.spinePitch) % P.spinePitch > P.spineDisc) return MAT.BONE * 256 + I_SPINE;
+      if (spineHit(x, y, z, dx)) return MAT.BONE * 256 + I_SPINE;
+      if (SLAB.t > 0 && z < P.lumbarZ[0] && Math.abs(dx) < 40 && y > -100 && y < -20) {
+        var nn = SLAB.n;
+        for (var sI = -2; sI <= 2; sI++) { if (!sI) continue; var o2 = SLAB.t * sI / 2;
+          if (spineHit(x + nn[0] * o2, y + nn[1] * o2, z + nn[2] * o2, dx + nn[0] * o2)) return MAT.BONE * 256 + I_SPINE; }
+      }
     }
     var dy = y - P.YC, phiDeg = phiOf(dx, dy, z) / V.DEG, aphi = Math.abs(phiDeg);
     // pelvis: pubic symphysis and superior rami in front, iliac wings at the sides and back
@@ -327,7 +342,7 @@
   TEE.Body = {
     P: P, classify: classify, foreground: foreground, boneAt: boneAt, surface: surface, surfaceAt: surfaceAt, skinY: skinY, inwardN: inwardN, by: by, phiOf: phiOf,
     costalMargin: costalMargin, diaZ: diaZ, diaZ2: diaZ2, spineFront: spineFront, sacrumFront: sacrumFront, depthOf: depthOf, insideLiver: insideLiver, isLiverTip: isLiverTip, liverTopZ: liverTopZ, inEll: inEll, nearAorta: nearAorta, ribAt: ribAt,
-    setPosition: setPosition, position: position, setAbdomen: setAbdomen, setDomeTop: setDomeTop, floorZ: floorZ,
+    setPosition: setPosition, position: position, setAbdomen: setAbdomen, setSlab: setSlab, setDomeTop: setDomeTop, floorZ: floorZ,
     offset: function () { return OFF; },
     SID: { RIB: I_RIB, STERNUM: I_STER, LUNG: I_LUNG, DIAPHRAGM: I_DIA, HEPV: I_HEPV, SHADOW: I_SHAD, LIVER: I_LIVER, SPINE: I_SPINE, RFAT: I_RFAT, LTIP: I_LTIP, PUBIS: I_PUBIS, ILIUM: I_ILIUM, SACRUM: I_SACRUM }
   };

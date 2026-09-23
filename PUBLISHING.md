@@ -173,3 +173,13 @@ What remains recoverable by a reader who works at it:
 
 Two things matter more than the build, and both are already true: the GitHub repo is private, and
 `LICENSE.txt` reserves all rights.
+
+## v0.4 — the second page
+
+`probe.html` (the phone-as-probe page) is published too: `build.js` reads its script list
+(`motion`, `link`, `probepage`), bundles it into `dist/js/probelink.js` from the SAME rename pass
+as `js/sim.js` (a name the two share is renamed identically), and writes `dist/probe.html` with
+one script tag and every other byte verbatim. At v0.4: 628 of 2030 identifiers renamed; 317 KB
+of source → a 216 KB main bundle; eleven regex literals, each compiled. `tools/test-phone.js`
+serves `dist/` over http with the offline mini broker and pairs the two built pages.
+

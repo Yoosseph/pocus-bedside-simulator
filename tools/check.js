@@ -12,8 +12,12 @@
 //                                                  (bar the timings and the freshness line)
 //   3  node tools/regress.js <FAST folder>         the shared engine must leave FAST's images as
 //                                                  they were (skipped if no FAST folder is found)
-//   4  node tools/compare.js                       source vs dist in a real browser
-//   5  node tools/shot-body.js                     the indicator words agree across both body
+//   4  node tools/test-motion.js                   phone motion maths + the flat-phone start (v0.4)
+//   5  node tools/test-link.js                     pairing end to end, offline, via mini-broker
+//   6  node tools/test-qr.js                       the QR code round-trips through a real decoder
+//   7  node tools/compare.js                       source vs dist in a real browser
+//   8  node tools/test-phone.js                    pairing, flat start, HD, freeze/save/depth on dist/
+//   9  node tools/shot-body.js                     the indicator words agree across both body
 //                                                  drawings and the readout, and every label fits
 //
 // Screenshots land in .checks/ — look at them. That folder is gitignored and never published.
@@ -48,13 +52,17 @@ const v2 = run('2. verify.js — the PUBLISHED bundle', ['tools/verify.js'], { R
 results.push(v2);
 if (FAST_APP) results.push(run('3. regress.js — the shared engine against ' + path.basename(FAST_APP), ['tools/regress.js', FAST_APP]));
 else { process.stdout.write('\nSKIPPED 3: no FAST folder beside this one\n'); results.push({ label: '3. regress.js (no FAST folder found)', code: 0, secs: '0', skipped: true }); }
+results.push(run('4. test-motion.js — phone motion maths and the flat-phone start', ['tools/test-motion.js']));
+results.push(run('5. test-link.js — pairing end to end, offline', ['tools/test-link.js']));
+results.push(run('6. test-qr.js — QR round-trip through a real decoder', ['tools/test-qr.js', '.checks/qr']));
 if (!fast) {
-  results.push(run('4. compare.js — source vs dist in a browser', ['tools/compare.js', '.checks/compare']));
+  results.push(run('7. compare.js — source vs dist in a browser', ['tools/compare.js', '.checks/compare']));
   /* the v0.7 fault in FAST was a picture that passed every assertion and still told Yuriy the
      opposite of the truth: this step fails on a disagreement, and the images it writes are
      there to be LOOKED AT. */
-  results.push(run('5. shot-body.js — the indicator words agree across both body drawings', ['tools/shot-body.js', '.checks/body']));
-} else process.stdout.write('\n(--fast: skipped compare.js and shot-body.js, the two browser runs)\n');
+  results.push(run('8. test-phone.js — pairing, flat start, HD, freeze, save and depth on the BUILT pages', ['tools/test-phone.js', '.checks/phone']));
+  results.push(run('9. shot-body.js — the indicator words agree across both body drawings', ['tools/shot-body.js', '.checks/body']));
+} else process.stdout.write('\n(--fast: skipped compare.js, test-phone.js and shot-body.js, the browser runs)\n');
 
 process.stdout.write('\n' + '='.repeat(78) + '\nSUMMARY\n' + '='.repeat(78) + '\n');
 let bad = 0, skipped = 0;

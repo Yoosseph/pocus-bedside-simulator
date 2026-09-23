@@ -38,7 +38,7 @@
 <main class="stage" id="stage">
 
   <section class="panel probe-panel" aria-label="Probe">
-    <div class="panel-head"><h2>Probe</h2><div class="row"><button class="link-btn" id="btnResetProbe" title="Put the probe back at the starting position (R)">Reset</button></div></div>
+    <div class="panel-head"><h2>Probe</h2><div class="row"><button class="link-btn" id="btnPhone" title="Use a phone in your hand as the probe — tilt and twist it to aim the plane">📱 Phone probe</button><button class="link-btn" id="btnResetProbe" title="Put the probe back at the starting position (R)">Reset</button></div></div>
 
     <div class="field compact">
       <div class="seg full" id="winSeg" role="group" aria-label="Window">
@@ -60,23 +60,6 @@
       </div>
     </div>
 
-    <div class="probe-row">
-      <div class="pad-wrap">
-        <div class="ctl-lbl">Tilt <span class="muted">— drag the dot</span></div>
-        <div id="padHost" class="pad-host"></div>
-      </div>
-      <div class="gauge-wrap" id="gaugeHost">
-        <div class="ctl-lbl">Press</div>
-      </div>
-      <dl class="readouts" id="readouts">
-        <div><dt>Footprint</dt><dd id="roPos">—</dd></div>
-        <div><dt>Indicator</dt><dd id="roInd">—</dd></div>
-        <div><dt>Rotate</dt><dd id="roRot">—</dd></div>
-        <div><dt>Fan</dt><dd id="roFan">—</dd></div>
-        <div><dt>Rock</dt><dd id="roRock">—</dd></div>
-        <div id="roPressWrap"><dt>Press</dt><dd id="roPress">—</dd></div>
-      </dl>
-    </div>
   </section>
 
   <section class="panel echo-panel" aria-label="Ultrasound image">
@@ -101,6 +84,25 @@
       </div>
       <button class="bz toggle" id="btnFreezeAny" aria-pressed="false" title="Freeze the picture (F) — the probe stays put until you unfreeze">Freeze</button>
       <button class="bz" id="btnSave" title="Save the picture on the screen as a PNG file">Save image</button>
+    </div>
+    <!-- v0.4 (Yuriy): the tilt pad, the press gauge and the readouts sit under the image, so the
+         pad can be used while the image and both body drawings stay in view -->
+    <div class="probe-row" aria-label="Tilt, press and the probe readouts">
+      <div class="pad-wrap">
+        <div class="ctl-lbl">Tilt <span class="muted">— drag the dot</span></div>
+        <div id="padHost" class="pad-host"></div>
+      </div>
+      <div class="gauge-wrap" id="gaugeHost">
+        <div class="ctl-lbl">Press</div>
+      </div>
+      <dl class="readouts" id="readouts">
+        <div><dt>Footprint</dt><dd id="roPos">—</dd></div>
+        <div><dt>Indicator</dt><dd id="roInd">—</dd></div>
+        <div><dt>Rotate</dt><dd id="roRot">—</dd></div>
+        <div><dt>Fan</dt><dd id="roFan">—</dd></div>
+        <div><dt>Rock</dt><dd id="roRock">—</dd></div>
+        <div id="roPressWrap"><dt>Press</dt><dd id="roPress">—</dd></div>
+      </dl>
     </div>
   </section>
 
@@ -221,7 +223,7 @@
 
 <footer class="foot">
   <p><strong>Teaching model only</strong> — not a diagnostic device or clinical decision tool. The anatomy is schematic and the images are computed, not recorded; tissue appearance, sizes and depths are approximations. The low-urine-output algorithm this app will teach is a heuristic, not a diagnosis.</p>
-  <p class="copyright">© 2026 Yuriy Bronshteyn, MD, FASE <span class="muted" style="font-weight:400">· version 0.3 (Explore · the two body drawings · case controls)</span></p>
+  <p class="copyright">© 2026 Yuriy Bronshteyn, MD, FASE <span class="muted" style="font-weight:400">· version 0.4 (Explore · phone probe · tilt under the image · aorta beside the spine)</span></p>
 </footer>
 
 <!-- dialogs -->
@@ -246,6 +248,28 @@
   </div>
 </div>
 
+<div class="modal" id="phoneModal" role="dialog" aria-modal="true" aria-labelledby="phoneTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="phoneTitle">Use your phone as the probe</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
+    <div id="phonePairing">
+      <p class="muted small">Start with the phone lying <b>FLAT, screen up</b> — bottom edge toward you, top edge pointing at this screen. The amber mark on its right edge is the <b>probe indicator</b>. Tilting <b>fans</b>, turning it <b>rotates</b>, heeling it sideways <b>rocks</b>, and dragging a finger on its screen <b>slides</b>; a slider on the phone <b>presses</b>. Both devices need an internet connection; nothing personal is sent.</p>
+      <div class="phone-pair">
+        <canvas id="phoneQR" width="200" height="200" aria-label="QR code that opens the probe page on a phone"></canvas>
+        <div class="phone-code-wrap">
+          <p class="small muted" id="phoneWhere">On the phone, scan the code or open <b>this site/probe.html</b> and enter:</p>
+          <div class="phone-code" id="phoneCode" aria-live="polite">·····</div>
+          <p class="small" id="phoneStatus" role="status">Starting…</p>
+        </div>
+      </div>
+    </div>
+    <div id="phoneLinked" hidden>
+      <p class="big-ok">📱 Phone linked<span id="phoneKind" class="muted small"></span></p>
+      <p class="muted small">The probe starts lying <b>flat on the skin of the window you are in</b>, with its indicator where the phone's amber edge points. In every window that is a <b>transverse cut</b>: over the pubis the indicator points to the patient's left, on the <b>right flank</b> toward the patient's front, and on the <b>left flank</b> toward the patient's back. From there <b>one quarter turn, the same way round in every window</b> (counter-clockwise for a right-handed operator) brings the indicator to the head and the transverse cut to the coronal one — that turn is the exercise. Tap <b>Zero</b> on the phone (lying flat, top edge toward this screen) whenever you want to re-centre. Changing window re-zeroes the phone, because the probe has moved to a new place on the body; changing the case or rolling the patient does not. The keyboard and on-screen controls still work.</p>
+      <div class="row end"><button class="btn" id="btnPhoneUnlink">Unlink phone</button></div>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
   <div class="modal-card">
     <div class="modal-head"><h2 id="helpTitle">How to drive the probe</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
@@ -258,6 +282,8 @@
           <li><b>Rotate</b> — drag the knob on the ring. The amber dot on the footprint is the indicator, and it matches the amber dot on the image. Under the footprint, in words, is where the indicator points; when it points straight toward you or away from you, the second line says so.</li>
           <li><b>Fan / rock</b> — drag the dot on the tilt pad. Up/down <b>fans</b> the plane sideways through the tissue; left/right <b>rocks</b> the beam within the plane, toward the feet (◀) or the head (▶). Double-tap the pad to level the probe.</li>
           <li><b>Press</b> — on the suprapubic window only, the gauge pushes the probe in above the pubis.</li>
+          <li><b>Tilt pad and readouts</b> sit under the image, so you can fan and rock while watching the image and both drawings.</li>
+          <li><b>Phone probe</b> — 📱 in the Probe panel shows a code and a QR. Open <b>probe.html</b> on a phone, enter the code, and the phone in your hand becomes the probe: lay it flat with the top edge toward this screen (amber right edge = indicator), then tilt, twist and heel it; drag a finger on its screen to slide. The probe starts flat on the skin, giving a transverse cut — indicator toward the patient's front on the right flank, toward the back on the left, to the patient's left over the pubis — and <b>one quarter turn the same way round in every window</b> brings it to the long axis with the indicator at the head.</li>
         </ul></div>
       <div><h3>Keyboard</h3>
         <table class="keys">
@@ -309,6 +335,9 @@
 <script src="js/torsoui.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/feedback.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/link.js"></script>
+<script src="js/qr.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

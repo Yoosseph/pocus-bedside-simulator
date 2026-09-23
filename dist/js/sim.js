@@ -1,8 +1,8 @@
 /* Renal-GU POCUS Simulator — © 2026 Yuriy Bronshteyn, MD, FASE. All rights reserved. */
-(function (_h) {
+(function (_e) {
 'use strict';
-var Z$ = _h.Z$ || (_h.Z$ = {});
-Z$.ENGINE = { version: '2026-09-23.1', files: ['vec', 'anatomy', 'body', 'echo', 'tte'], since: '' };
+var Z$ = _e.Z$ || (_e.Z$ = {});
+Z$.ENGINE = { version: '2026-09-23.2', files: ['vec', 'anatomy', 'body', 'echo', 'tte'], since: '' };
 var V = {
 v: function (x, y, z) { return [x, y, z]; },
 add: function (a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; },
@@ -32,8 +32,8 @@ return Math.acos(Math.max(-1, Math.min(1, d)));
 },
  
 frame: function (a, hint) {
-var e1 = V.norm(a), e2 = V.perp(hint, e1), _fX = V.cross(e1, e2);
-return [e1, e2, _fX];
+var e1 = V.norm(a), e2 = V.perp(hint, e1), _hc = V.cross(e1, e2);
+return [e1, e2, _hc];
 },
 DEG: Math.PI / 180
 };
@@ -41,9 +41,9 @@ Z$.V = V;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) {
+(function (_e) {
 'use strict';
-var Z$ = _h.Z$, V = Z$.V;
+var Z$ = _e.Z$, V = Z$.V;
  
 var U = V.norm([0.576, 0.754, -0.314]);  
 var LH = V.norm(V.cross([0, 0, -1], U));  
@@ -51,70 +51,70 @@ var TH = V.cross(LH, U);
 function H(a, l, h) { return [a * U[0] + l * LH[0] + h * TH[0], a * U[1] + l * LH[1] + h * TH[1], a * U[2] + l * LH[2] + h * TH[2]]; }
 function Hd(a, l, h) { return V.norm(H(a, l, h)); }
  
-function ell(c, _fW, e1, r) {  
-var a0 = V.norm(_fW), _ai = V.perp(e1, a0), _bz = V.cross(a0, _ai);
-return { t: 'E', c: c, ax: [a0, _ai, _bz], r: r, br: Math.max(r[0], r[1], r[2]) };
+function ell(c, _ha, e1, r) {  
+var a0 = V.norm(_ha), _as = V.perp(e1, a0), _aN = V.cross(a0, _as);
+return { t: 'E', c: c, ax: [a0, _as, _aN], r: r, br: Math.max(r[0], r[1], r[2]) };
 }
-function _a6(E, w) { return ell(E.c, E.ax[0], E.ax[1], [E.r[0] + w, E.r[1] + w, E.r[2] + w]); }
-function _O(pts, rads) {  
-var segs = [], i, _j = [1e9, 1e9, 1e9], _i = [-1e9, -1e9, -1e9];
+function _bt(E, w) { return ell(E.c, E.ax[0], E.ax[1], [E.r[0] + w, E.r[1] + w, E.r[2] + w]); }
+function _Y(pts, rads) {  
+var segs = [], i, _i = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
 for (i = 0; i < pts.length - 1; i++) {
 var a = pts[i], b = pts[i + 1], d = V.sub(b, a), L2 = V.dot(d, d);
-var mid = V.lerp(a, b, 0.5), _r = Math.max(rads[i], rads[i + 1]);
-segs.push({ a: a, d: d, L2: L2, r0: rads[i], r1: rads[i + 1], m: mid, br: Math.sqrt(L2) / 2 + _r });
+var mid = V.lerp(a, b, 0.5), _x = Math.max(rads[i], rads[i + 1]);
+segs.push({ a: a, d: d, L2: L2, r0: rads[i], r1: rads[i + 1], m: mid, br: Math.sqrt(L2) / 2 + _x });
 }
-pts.forEach(function (p, k) { for (var j = 0; j < 3; j++) { _j[j] = Math.min(_j[j], p[j] - rads[k]); _i[j] = Math.max(_i[j], p[j] + rads[k]); } });
-var c = V.lerp(_j, _i, 0.5);
-return { t: 'T', pts: pts, rads: rads, segs: segs, c: c, br: V.len(V.sub(_i, _j)) / 2 };
+pts.forEach(function (p, k) { for (var j = 0; j < 3; j++) { _i[j] = Math.min(_i[j], p[j] - rads[k]); hi[j] = Math.max(hi[j], p[j] + rads[k]); } });
+var c = V.lerp(_i, hi, 0.5);
+return { t: 'T', pts: pts, rads: rads, segs: segs, c: c, br: V.len(V.sub(hi, _i)) / 2 };
 }
-function _hL(T, w) { return _O(T.pts, T.rads.map(function (r) { return r + w; })); }
+function _jb(T, w) { return _Y(T.pts, T.rads.map(function (r) { return r + w; })); }
  
-function spline(_R, n) {
+function spline(_0, n) {
 var out = [], i, k;
-for (i = 0; i < _R.length - 1; i++) {
-var _I = _R[Math.max(0, i - 1)], _c1 = _R[i], _c2 = _R[i + 1], _bl = _R[Math.min(_R.length - 1, i + 2)];
+for (i = 0; i < _0.length - 1; i++) {
+var _F = _0[Math.max(0, i - 1)], _dL = _0[i], _dM = _0[i + 1], _bI = _0[Math.min(_0.length - 1, i + 2)];
 for (k = 0; k < n; k++) {
-var t = k / n, _aY = t * t, _dl = _aY * t, _b = [];
+var t = k / n, _bl = t * t, _eb = _bl * t, _b = [];
 for (var j = 0; j < 3; j++) {
-_b[j] = 0.5 * ((2 * _c1[j]) + (-_I[j] + _c2[j]) * t + (2 * _I[j] - 5 * _c1[j] + 4 * _c2[j] - _bl[j]) * _aY + (-_I[j] + 3 * _c1[j] - 3 * _c2[j] + _bl[j]) * _dl);
+_b[j] = 0.5 * ((2 * _dL[j]) + (-_F[j] + _dM[j]) * t + (2 * _F[j] - 5 * _dL[j] + 4 * _dM[j] - _bI[j]) * _bl + (-_F[j] + 3 * _dL[j] - 3 * _dM[j] + _bI[j]) * _eb);
 }
 out.push(_b);
 }
 }
-out.push(_R[_R.length - 1]);
+out.push(_0[_0.length - 1]);
 return out;
 }
-function _aS(E, x, y, z) {
-var _c = x - E.c[0], dy = y - E.c[1], _g = z - E.c[2], a = E.ax;
-var _U = (_c * a[0][0] + dy * a[0][1] + _g * a[0][2]) / E.r[0];
-var _V = (_c * a[1][0] + dy * a[1][1] + _g * a[1][2]) / E.r[1];
-var _F = (_c * a[2][0] + dy * a[2][1] + _g * a[2][2]) / E.r[2];
-return _U * _U + _V * _V + _F * _F <= 1;
+function _be(E, x, y, z) {
+var _c = x - E.c[0], dy = y - E.c[1], _h = z - E.c[2], a = E.ax;
+var _3 = (_c * a[0][0] + dy * a[0][1] + _h * a[0][2]) / E.r[0];
+var _4 = (_c * a[1][0] + dy * a[1][1] + _h * a[1][2]) / E.r[1];
+var _N = (_c * a[2][0] + dy * a[2][1] + _h * a[2][2]) / E.r[2];
+return _3 * _3 + _4 * _4 + _N * _N <= 1;
 }
-function _gs(T, x, y, z) {
+function _hI(T, x, y, z) {
 var s = T.segs;
 for (var i = 0; i < s.length; i++) {
-var g = s[i], _ap = x - g.m[0], _aq = y - g.m[1], _ar = z - g.m[2];
-if (_ap * _ap + _aq * _aq + _ar * _ar > g.br * g.br) continue;
-var px = x - g.a[0], _f = y - g.a[1], _v = z - g.a[2];
-var t = (px * g.d[0] + _f * g.d[1] + _v * g.d[2]) / g.L2;
+var g = s[i], _aA = x - g.m[0], _aB = y - g.m[1], _aC = z - g.m[2];
+if (_aA * _aA + _aB * _aB + _aC * _aC > g.br * g.br) continue;
+var px = x - g.a[0], _g = y - g.a[1], _A = z - g.a[2];
+var t = (px * g.d[0] + _g * g.d[1] + _A * g.d[2]) / g.L2;
 t = t < 0 ? 0 : t > 1 ? 1 : t;
-var _n = px - g.d[0] * t, _t = _f - g.d[1] * t, _u = _v - g.d[2] * t, r = g.r0 + (g.r1 - g.r0) * t;
-if (_n * _n + _t * _t + _u * _u <= r * r) return true;
+var _l = px - g.d[0] * t, _p = _g - g.d[1] * t, _z = _A - g.d[2] * t, r = g.r0 + (g.r1 - g.r0) * t;
+if (_l * _l + _p * _p + _z * _z <= r * r) return true;
 }
 return false;
 }
-function inside(S, x, y, z) { return S.t === 'E' ? _aS(S, x, y, z) : _gs(S, x, y, z); }
-function _hK(T, x, y, z) {
+function inside(S, x, y, z) { return S.t === 'E' ? _be(S, x, y, z) : _hI(S, x, y, z); }
+function _ja(T, x, y, z) {
 var s = T.segs, best = 1e9;
 for (var i = 0; i < s.length; i++) {
-var g = s[i], _ap = x - g.m[0], _aq = y - g.m[1], _ar = z - g.m[2];
-if (_ap * _ap + _aq * _aq + _ar * _ar > g.br * g.br) continue;
-var px = x - g.a[0], _f = y - g.a[1], _v = z - g.a[2];
-var t = (px * g.d[0] + _f * g.d[1] + _v * g.d[2]) / g.L2;
+var g = s[i], _aA = x - g.m[0], _aB = y - g.m[1], _aC = z - g.m[2];
+if (_aA * _aA + _aB * _aB + _aC * _aC > g.br * g.br) continue;
+var px = x - g.a[0], _g = y - g.a[1], _A = z - g.a[2];
+var t = (px * g.d[0] + _g * g.d[1] + _A * g.d[2]) / g.L2;
 t = t < 0 ? 0 : t > 1 ? 1 : t;
-var _n = px - g.d[0] * t, _t = _f - g.d[1] * t, _u = _v - g.d[2] * t, r = g.r0 + (g.r1 - g.r0) * t;
-var d = Math.sqrt(_n * _n + _t * _t + _u * _u) - r;
+var _l = px - g.d[0] * t, _p = _g - g.d[1] * t, _z = _A - g.d[2] * t, r = g.r0 + (g.r1 - g.r0) * t;
+var d = Math.sqrt(_l * _l + _p * _p + _z * _z) - r;
 if (d < best) best = d;
 }
 return best;
@@ -128,78 +128,78 @@ var AR = Hd(-0.196, -0.63, 0.75);
 var TVC = H(6, -46, -2);  
 var PVC = H(11, -2, 43);  
 var LA_C = H(-26, -2, 14), RA_C = H(-8, -26, -2);
-var SVC_J = H(-11, -28, 15), SVC_U = V.add(SVC_J, [-4, -5, 40]), _hV = V.add(SVC_J, [-6, -8, 80]);
-var IVC_J = H(-8, -27, -19), IVC_D = V.add(IVC_J, [0, -14, -30]), _gu = V.add(IVC_J, [2, -30, -70]);
-var _bm = V.norm([0.3, -0.55, 0.78]);
-var PA_BIF = V.add(PVC, V.mul(_bm, 34));
+var SVC_J = H(-11, -28, 15), SVC_U = V.add(SVC_J, [-4, -5, 40]), _jl = V.add(SVC_J, [-6, -8, 80]);
+var IVC_J = H(-8, -27, -19), IVC_D = V.add(IVC_J, [0, -14, -30]), _hK = V.add(IVC_J, [2, -30, -70]);
+var _bJ = V.norm([0.3, -0.55, 0.78]);
+var PA_BIF = V.add(PVC, V.mul(_bJ, 34));
  
 var parts = [];
-function _l(_b) { _b.i = parts.length; parts.push(_b); return _b; }
+function _k(_b) { _b.i = parts.length; parts.push(_b); return _b; }
  
  
-var _fN = V.lerp(TVC, IVC_J, 0.38);
-_l({ sid: 'CS', cav: _O([H(4, 24, -4), H(1, 14, -14), H(-1, 2, -18), _fN], [4, 4.2, 4.2, 4.5]), w: 1.3, conn: ['RA'] });
+var _g0 = V.lerp(TVC, IVC_J, 0.38);
+_k({ sid: 'CS', cav: _Y([H(4, 24, -4), H(1, 14, -14), H(-1, 2, -18), _g0], [4, 4.2, 4.2, 4.5]), w: 1.3, conn: ['RA'] });
  
-var _cp = [V.add(A0, V.mul(AR, -6)), A0, V.add(A0, V.mul(AR, 10)), V.add(A0, V.mul(AR, 23)),
+var _cZ = [V.add(A0, V.mul(AR, -6)), A0, V.add(A0, V.mul(AR, 10)), V.add(A0, V.mul(AR, 23)),
 [-27, 28, 62], [-22, 20, 86], [-8, 0, 99], [5, -25, 101], [7, -45, 88], [-1, -56, 64],
-[-7, -58, 20], [-6, -57, -40], [-4, -46, -95], [-10, -29, -130], [-12, -28, -165], [-12, -28, -215]];
-var _bC = [9.5, 11.5, 15.5, 12.8, 14, 13.5, 13, 12.5, 12, 11.5, 11, 11, 11, 10.5, 10, 9.5];
-var _aB = spline(_cp, 6), _aN = [];
+[-7, -58, 20], [-6, -57, -40], [-4, -46, -95], [2, -40, -130], [8, -41, -165], [8, -41, -215]];
+var _b1 = [9.5, 11.5, 15.5, 12.8, 14, 13.5, 13, 12.5, 12, 11.5, 11, 11, 11, 10.5, 10, 9.5];
+var _aP = spline(_cZ, 6), _a5 = [];
 (function () {  
 var n = 6;
-for (var i = 0; i < _aB.length; i++) { var k = Math.min(_cp.length - 1, Math.floor(i / n)), f = (i % n) / n; _aN.push(k >= _cp.length - 1 ? _bC[k] : _bC[k] + (_bC[k + 1] - _bC[k]) * f); }
+for (var i = 0; i < _aP.length; i++) { var k = Math.min(_cZ.length - 1, Math.floor(i / n)), f = (i % n) / n; _a5.push(k >= _cZ.length - 1 ? _b1[k] : _b1[k] + (_b1[k + 1] - _b1[k]) * f); }
 })();
  
-function sub(pts, r, i0, _ee) { return _O(pts.slice(i0, _ee + 1), r.slice(i0, _ee + 1)); }
-var _fw = sub(_aB, _aN, 0, 18), _fu = sub(_aB, _aN, 18, 30), _ft = sub(_aB, _aN, 30, 54), _fv = sub(_aB, _aN, 54, _aB.length - 1);
-_l({ sid: 'AOROOT', cav: _fw, w: 2.2, conn: ['LVOT', 'AOASC'] });
-_l({ sid: 'AOASC', cav: _fu, w: 2.2, conn: ['AOROOT', 'ARCH'] });
-_l({ sid: 'ARCH', cav: _ft, w: 2.2, conn: ['AOASC', 'DAO'] });
-_l({ sid: 'DAO', cav: _fv, w: 2.4, conn: ['ARCH'] });
+function sub(pts, r, i0, _bc) { return _Y(pts.slice(i0, _bc + 1), r.slice(i0, _bc + 1)); }
+var _gD = sub(_aP, _a5, 0, 18), _gB = sub(_aP, _a5, 18, 30), _gA = sub(_aP, _a5, 30, 54), _gC = sub(_aP, _a5, 54, _aP.length - 1);
+_k({ sid: 'AOROOT', cav: _gD, w: 2.2, conn: ['LVOT', 'AOASC'] });
+_k({ sid: 'AOASC', cav: _gB, w: 2.2, conn: ['AOROOT', 'ARCH'] });
+_k({ sid: 'ARCH', cav: _gA, w: 2.2, conn: ['AOASC', 'DAO'] });
+_k({ sid: 'DAO', cav: _gC, w: 2.4, conn: ['ARCH'] });
  
-var _hU = H(20, -24, 18);
-_l({ sid: 'MPA', cav: _O([V.add(PVC, V.mul(_bm, -4)), PVC, V.add(PVC, V.mul(_bm, 18)), PA_BIF], [10.5, 11, 12.5, 12]), w: 2, conn: ['RVOT', 'RPA', 'LPA'] });
-_l({ sid: 'RPA', cav: _O(spline([PA_BIF, [-4, -12, 64], [-28, -17, 61], [-52, -16, 57]], 4), [9, 8.5, 8, 7.5, 7.5, 7.5, 7.5, 7, 7, 7, 7, 7, 7]), w: 1.8, conn: ['MPA'] });
-_l({ sid: 'LPA', cav: _O(spline([PA_BIF, [38, -12, 62], [52, -28, 52]], 4), [9, 8.5, 8, 8, 7.5, 7.5, 7, 7, 7]), w: 1.8, conn: ['MPA'] });
+var _jk = H(20, -24, 18);
+_k({ sid: 'MPA', cav: _Y([V.add(PVC, V.mul(_bJ, -4)), PVC, V.add(PVC, V.mul(_bJ, 18)), PA_BIF], [10.5, 11, 12.5, 12]), w: 2, conn: ['RVOT', 'RPA', 'LPA'] });
+_k({ sid: 'RPA', cav: _Y(spline([PA_BIF, [-4, -12, 64], [-28, -17, 61], [-52, -16, 57]], 4), [9, 8.5, 8, 7.5, 7.5, 7.5, 7.5, 7, 7, 7, 7, 7, 7]), w: 1.8, conn: ['MPA'] });
+_k({ sid: 'LPA', cav: _Y(spline([PA_BIF, [38, -12, 62], [52, -28, 52]], 4), [9, 8.5, 8, 8, 7.5, 7.5, 7, 7, 7]), w: 1.8, conn: ['MPA'] });
  
  
-_l({ sid: 'IVC', cav: _O([V.add(IVC_J, [0, 0, 4]), IVC_J, IVC_D, _gu, [-36, -20, -120], [-38, -18, -165], [-38, -18, -215]], [9.5, 10, 10, 9.5, 9.5, 9, 9]), w: 1.6, conn: ['RA'] });
+_k({ sid: 'IVC', cav: _Y([V.add(IVC_J, [0, 0, 4]), IVC_J, IVC_D, _hK, [-36, -20, -120], [-38, -18, -165], [-38, -18, -215]], [9.5, 10, 10, 9.5, 9.5, 9, 9]), w: 1.6, conn: ['RA'] });
  
 function vein(sid, a, l, h, d, len) {
 var dir = V.norm(d), _b = V.add(H(a, l, h), V.mul(dir, 11)), e = V.add(_b, V.mul(dir, len));
-return _l({ sid: sid, cav: _O([_b, V.add(_b, V.mul(dir, len * 0.5)), e], [7, 6.5, 6]), w: 1.4, conn: ['LA'] });
+return _k({ sid: sid, cav: _Y([_b, V.add(_b, V.mul(dir, len * 0.5)), e], [7, 6.5, 6]), w: 1.4, conn: ['LA'] });
 }
 vein('LUPV', -30, 19, 16, V.add(V.mul(U, -0.3), V.add(V.mul(LH, 0.8), V.mul(TH, 0.5))), 32);
 vein('LLPV', -32, 20, -6, V.add(V.mul(U, -0.35), V.add(V.mul(LH, 0.85), V.mul(TH, -0.3))), 30);
 vein('RUPV', -34, -12, 16, V.add(V.mul(U, -0.7), V.add(V.mul(LH, -0.55), V.mul(TH, 0.35))), 32);
 vein('RLPV', -36, -10, -6, V.add(V.mul(U, -0.75), V.add(V.mul(LH, -0.5), V.mul(TH, -0.3))), 30);
-var _eu = Hd(0.8, 0.12, 0.6), _gw = V.add(H(-12, 6, 20), V.mul(_eu, 10));
+var _fs = Hd(0.8, 0.12, 0.6), _hN = V.add(H(-12, 6, 20), V.mul(_fs, 10));
  
  
  
-var _e4 = ell(H(28, -33, 6), U, LH, [46, 31, 29]);
+var _f7 = ell(H(28, -33, 6), U, LH, [46, 31, 29]);
  
-_l({ sid: 'LVOT', cav: _O([H(15, -8, 10), H(7, -10, 14), V.add(A0, V.mul(AR, -5))], [9, 10, 10]), w: 2.5, conn: ['LV', 'AOROOT'] });
-_l({ sid: 'RVOT', cav: _O(spline([H(18, -28, 10), H(16, -24, 20), H(14, -17, 30), V.add(PVC, V.mul(_bm, -4))], 5),
+_k({ sid: 'LVOT', cav: _Y([H(15, -8, 10), H(7, -10, 14), V.add(A0, V.mul(AR, -5))], [9, 10, 10]), w: 2.5, conn: ['LV', 'AOROOT'] });
+_k({ sid: 'RVOT', cav: _Y(spline([H(18, -28, 10), H(16, -24, 20), H(14, -17, 30), V.add(PVC, V.mul(_bJ, -4))], 5),
 [30, 28, 26, 24, 22, 20.5, 19, 18, 17, 16, 15, 14.4, 13.8, 13.2, 12.6, 12]), w: 4.5, conn: ['RV', 'MPA'] });
  
-_l({ sid: 'LAFUN', cav: _O([LA_C, H(-2, 1, 0)], [16, 14]), w: 2.5, conn: ['LA', 'LV'], clip: { p: [0, 0, 0], n: V.mul(U, -1) } });
-_l({ sid: 'RAFUN', cav: _O([RA_C, TVC], [15, 14]), w: 2.5, conn: ['RA', 'RV'], clip: { p: TVC, n: V.mul(U, -1) } });
+_k({ sid: 'LAFUN', cav: _Y([LA_C, H(-2, 1, 0)], [16, 14]), w: 2.5, conn: ['LA', 'LV'], clip: { p: [0, 0, 0], n: V.mul(U, -1) } });
+_k({ sid: 'RAFUN', cav: _Y([RA_C, TVC], [15, 14]), w: 2.5, conn: ['RA', 'RV'], clip: { p: TVC, n: V.mul(U, -1) } });
  
-var _ey = ell(H(30, 0, 0), U, LH, [52, 24, 24]);
-var _cU = ell(H(30, 0, 0), U, LH, [61, 33, 33]);
-_l({ sid: 'LV', cav: _ey, out: _cU, conn: ['LAFUN', 'LVOT'], clip: { p: [0, 0, 0], n: U }, wallSid: 'LVMYO' });
-_l({ sid: 'RV', cav: _e4, out: _a6(_e4, 4.5), conn: ['RAFUN', 'RVOT'], clip: { p: TVC, n: U }, wallSid: 'RVMYO' });
+var _fy = ell(H(30, 0, 0), U, LH, [52, 24, 24]);
+var _dD = ell(H(30, 0, 0), U, LH, [61, 33, 33]);
+_k({ sid: 'LV', cav: _fy, out: _dD, conn: ['LAFUN', 'LVOT'], clip: { p: [0, 0, 0], n: U }, wallSid: 'LVMYO' });
+_k({ sid: 'RV', cav: _f7, out: _bt(_f7, 4.5), conn: ['RAFUN', 'RVOT'], clip: { p: TVC, n: U }, wallSid: 'RVMYO' });
  
-var _gv = ell(LA_C, U, LH, [17, 22, 22]);
-_l({ sid: 'LA', cav: _gv, w: 2.5, conn: ['LAFUN', 'LAA', 'LUPV', 'LLPV', 'RUPV', 'RLPV'] });
-var _g8 = ell(RA_C, U, LH, [14, 15, 19]);
-_l({ sid: 'RA', cav: _g8, w: 2.5, conn: ['RAFUN', 'SVC', 'IVC'] });
+var _hM = ell(LA_C, U, LH, [17, 22, 22]);
+_k({ sid: 'LA', cav: _hM, w: 2.5, conn: ['LAFUN', 'LAA', 'LUPV', 'LLPV', 'RUPV', 'RLPV'] });
+var _ix = ell(RA_C, U, LH, [14, 15, 19]);
+_k({ sid: 'RA', cav: _ix, w: 2.5, conn: ['RAFUN', 'SVC', 'IVC'] });
  
 var bySid = {};
 parts.forEach(function (p) { bySid[p.sid] = p; });
 parts.forEach(function (p) {
-if (!p.out) { p.out = p.cav.t === 'E' ? _a6(p.cav, p.w) : _hL(p.cav, p.w); if (p.cav.t === 'T') p.tubeW = p.w; }
+if (!p.out) { p.out = p.cav.t === 'E' ? _bt(p.cav, p.w) : _jb(p.cav, p.w); if (p.cav.t === 'T') p.tubeW = p.w; }
 p.connMask = 0;
 p.conn.forEach(function (s) { if (bySid[s]) p.connMask |= (1 << bySid[s].i); });
 p.connMask |= (1 << p.i);
@@ -211,38 +211,38 @@ var paps = [
 { sid: 'PAPPM', e: ell(H(50, -6, -14), U, LH, [13, 6.5, 6.5]) }  
 ];
  
-function av(sid, c, ax, R, _fP) {  
-var a = V.norm(ax), e1 = V.perp(_fP, a), e2 = V.cross(a, e1);
+function av(sid, c, ax, R, _g2) {  
+var a = V.norm(ax), e1 = V.perp(_g2, a), e2 = V.cross(a, e1);
 return { sid: sid, kind: 'semi', c: c, a: a, e1: e1, e2: e2, R: R, br: R + 8 };
 }
-function _dy(sid, c, n, _hd, Rv, Rw, dome) {  
-var a = V.norm(n), e1 = V.perp(_hd, a), e2 = V.cross(a, e1);
+function _eo(sid, c, n, _iD, Rv, Rw, dome) {  
+var a = V.norm(n), e1 = V.perp(_iD, a), e2 = V.cross(a, e1);
 return { sid: sid, kind: 'av', c: c, a: a, e1: e1, e2: e2, Rv: Rv, Rw: Rw, dome: dome, br: Math.max(Rv, Rw) + 8 };
 }
 var valves = [
-_dy('MV', [0, 0, 0], U, MV_RIDGE, 17, 13, 9),
-_dy('TV', TVC, Hd(1, 0.15, -0.1), Hd(0, 0.2, 1), 14, 12, 5),
+_eo('MV', [0, 0, 0], U, MV_RIDGE, 17, 13, 9),
+_eo('TV', TVC, Hd(1, 0.15, -0.1), Hd(0, 0.2, 1), 14, 12, 5),
 av('AV', A0, AR, 11.5, Hd(0.8, -0.4, 0)),  
-av('PV', PVC, _bm, 11, V.mul(U, -1))
+av('PV', PVC, _bJ, 11, V.mul(U, -1))
 ];
  
-var _hf = { RV: 1, RA: 1, RAFUN: 1, MPA: 1 };
-var _he = { RVOT: 1 };
+var _iF = { RV: 1, RA: 1, RAFUN: 1, MPA: 1 };
+var _iE = { RVOT: 1 };
 var MAT = { BG: 0, BLOOD: 1, MYO: 2, WALL: 3, VALVE: 4, PERI: 5, PAP: 6, LIVER: 7 };
-var _gG = _a6(_ey, 6);
-parts.forEach(function (p) { p.rs = !!_hf[p.sid]; p.ro = !!_he[p.sid]; });
+var _hX = _bt(_fy, 6);
+parts.forEach(function (p) { p.rs = !!_iF[p.sid]; p.ro = !!_iE[p.sid]; });
 var LIVER = ell([-55, 15, -115], [1, 0, 0], [0, 1, 0], [85, 70, 55]);
-var _gX = _a6(_cU, 3.5), _gY = _a6(parts[bySid.RV.i].out, 1.5);
-function _hN(v, x, y, z) {
-var _c = x - v.c[0], dy = y - v.c[1], _g = z - v.c[2];
-var ax = _c * v.a[0] + dy * v.a[1] + _g * v.a[2];
+var _ik = _bt(_dD, 3.5), _il = _bt(parts[bySid.RV.i].out, 1.5);
+function _jd(v, x, y, z) {
+var _c = x - v.c[0], dy = y - v.c[1], _h = z - v.c[2];
+var ax = _c * v.a[0] + dy * v.a[1] + _h * v.a[2];
 if (ax < -4 || ax > 9) return false;
-var p = _c * v.e1[0] + dy * v.e1[1] + _g * v.e1[2], q = _c * v.e2[0] + dy * v.e2[1] + _g * v.e2[2];
+var p = _c * v.e1[0] + dy * v.e1[1] + _h * v.e1[2], q = _c * v.e2[0] + dy * v.e2[1] + _h * v.e2[2];
 if (v.kind === 'av') {
-var _r = (p / v.Rv) * (p / v.Rv) + (q / v.Rw) * (q / v.Rw);
-if (_r > 1.12) return false;
-if (_r > 0.86 && ax > -2.5 && ax < 2.5) return true;  
-if (_r > 1) return false;
+var _x = (p / v.Rv) * (p / v.Rv) + (q / v.Rw) * (q / v.Rw);
+if (_x > 1.12) return false;
+if (_x > 0.86 && ax > -2.5 && ax < 2.5) return true;  
+if (_x > 1) return false;
 var s = v.dome * (1 - Math.abs(q) / v.Rw * 1.0);  
 return Math.abs(ax - s * Math.sqrt(Math.max(0, 1 - (p / v.Rv) * (p / v.Rv)))) < 1.3;
 }
@@ -255,72 +255,72 @@ if (Math.abs(ax - surf) < 1.0) return true;
 if (ax >= -2.2 && ax <= 2.2) {  
 var ang = Math.atan2(q, p), k;
 for (k = 0; k < 3; k++) {
-var th = Math.PI / 3 + k * 2 * Math.PI / 3, _2 = Math.abs(-Math.sin(th) * p + Math.cos(th) * q);
-if (_2 < 1.1 && (Math.cos(th) * p + Math.sin(th) * q) > 0) return true;
+var th = Math.PI / 3 + k * 2 * Math.PI / 3, _aa = Math.abs(-Math.sin(th) * p + Math.cos(th) * q);
+if (_aa < 1.1 && (Math.cos(th) * p + Math.sin(th) * q) > 0) return true;
 }
 }
 return false;
 }
 var SIDS = [], SIDX = {};
-function _N(s) { if (!(s in SIDX)) { SIDX[s] = SIDS.length; SIDS.push(s); } return SIDX[s]; }
-_N('BG');
-parts.forEach(function (p) { p.sidI = _N(p.sid); p.wallI = _N(p.wallSid || 'WALL'); });
-_N('IVS'); paps.forEach(function (p) { p.sidI = _N(p.sid); });
-valves.forEach(function (v) { v.sidI = _N(v.sid); });
-_N('PERI'); _N('LIVER');
-var IVS_I = SIDX.IVS, _hj = parts[bySid.RV.i].out;
-function near(_b, x, y, z) { var _c = x - _b.c[0], dy = y - _b.c[1], _g = z - _b.c[2]; return _c * _c + dy * dy + _g * _g <= _b.br * _b.br; }
-function _dI(p, x, y, z) { var c = p.clip; return !c || ((x - c.p[0]) * c.n[0] + (y - c.p[1]) * c.n[1] + (z - c.p[2]) * c.n[2]) >= 0; }
+function _X(s) { if (!(s in SIDX)) { SIDX[s] = SIDS.length; SIDS.push(s); } return SIDX[s]; }
+_X('BG');
+parts.forEach(function (p) { p.sidI = _X(p.sid); p.wallI = _X(p.wallSid || 'WALL'); });
+_X('IVS'); paps.forEach(function (p) { p.sidI = _X(p.sid); });
+valves.forEach(function (v) { v.sidI = _X(v.sid); });
+_X('PERI'); _X('LIVER');
+var IVS_I = SIDX.IVS, _iI = parts[bySid.RV.i].out;
+function near(_b, x, y, z) { var _c = x - _b.c[0], dy = y - _b.c[1], _h = z - _b.c[2]; return _c * _c + dy * dy + _h * _h <= _b.br * _b.br; }
+function _eB(p, x, y, z) { var c = p.clip; return !c || ((x - c.p[0]) * c.n[0] + (y - c.p[1]) * c.n[1] + (z - c.p[2]) * c.n[2]) >= 0; }
 function classify(x, y, z, act) {
 var i, n, v, p;
-if (_bc) { var _bb = _bc(x, y, z); if (_bb) return _bb; }  
-var _fj = act ? act.valves : valves;
-for (i = 0; i < _fj.length; i++) { v = _fj[i]; if (near(v, x, y, z) && _hN(v, x, y, z)) return MAT.VALVE * 256 + v.sidI; }
-var _c6 = act ? act.parts : parts, _ca = 0, firstShell = -1;
-for (i = 0, n = _c6.length; i < n; i++) {
-p = _c6[i];
-if (!near(p, x, y, z) || !_dI(p, x, y, z)) continue;  
-if (p.rs && _aS(_cU, x, y, z)) continue;
-if (p.ro && _aS(_gG, x, y, z)) continue;
-var _cN;
-if (p.cav.t === 'T' && p.tubeW != null) { var td = _hK(p.cav, x, y, z); if (td > p.tubeW) continue; _cN = td <= 0; }
-else { if (!inside(p.out, x, y, z)) continue; _cN = inside(p.cav, x, y, z); }
-if (_cN) {
-if ((_ca & ~p.connMask) === 0) {
-if (p.sid === 'LV') { for (var k = 0; k < paps.length; k++) if (_aS(paps[k].e, x, y, z)) return MAT.PAP * 256 + paps[k].sidI; }
+if (_bz) { var _by = _bz(x, y, z); if (_by) return _by; }  
+var _gq = act ? act.valves : valves;
+for (i = 0; i < _gq.length; i++) { v = _gq[i]; if (near(v, x, y, z) && _jd(v, x, y, z)) return MAT.VALVE * 256 + v.sidI; }
+var _dS = act ? act.parts : parts, _cI = 0, firstShell = -1;
+for (i = 0, n = _dS.length; i < n; i++) {
+p = _dS[i];
+if (!near(p, x, y, z) || !_eB(p, x, y, z)) continue;  
+if (p.rs && _be(_dD, x, y, z)) continue;
+if (p.ro && _be(_hX, x, y, z)) continue;
+var _dv;
+if (p.cav.t === 'T' && p.tubeW != null) { var td = _ja(p.cav, x, y, z); if (td > p.tubeW) continue; _dv = td <= 0; }
+else { if (!inside(p.out, x, y, z)) continue; _dv = inside(p.cav, x, y, z); }
+if (_dv) {
+if ((_cI & ~p.connMask) === 0) {
+if (p.sid === 'LV') { for (var k = 0; k < paps.length; k++) if (_be(paps[k].e, x, y, z)) return MAT.PAP * 256 + paps[k].sidI; }
 return MAT.BLOOD * 256 + p.sidI;
 }
 break;
 }
-_ca |= (1 << p.i);
+_cI |= (1 << p.i);
 if (firstShell < 0) firstShell = i;
 }
 if (firstShell >= 0 || i < n) {
-var _bk = _c6[firstShell >= 0 ? firstShell : i];
-if (_bk.sid === 'LV') return MAT.MYO * 256 + (inside(_hj, x, y, z) ? IVS_I : _bk.wallI);
-if (_bk.sid === 'RV') return MAT.MYO * 256 + _bk.wallI;
-return MAT.WALL * 256 + _bk.wallI;
+var _bH = _dS[firstShell >= 0 ? firstShell : i];
+if (_bH.sid === 'LV') return MAT.MYO * 256 + (inside(_iI, x, y, z) ? IVS_I : _bH.wallI);
+if (_bH.sid === 'RV') return MAT.MYO * 256 + _bH.wallI;
+return MAT.WALL * 256 + _bH.wallI;
 }
-if (_aS(_gX, x, y, z) && ((x) * U[0] + y * U[1] + z * U[2]) > -2) return MAT.PERI * 256 + SIDX.PERI;
-if (inside(_gY, x, y, z) && _dI(parts[bySid.RV.i], x, y, z)) return MAT.PERI * 256 + SIDX.PERI;
-if (_a4) return _a4(x, y, z, true);  
-if (_aS(LIVER, x, y, z)) return MAT.LIVER * 256 + SIDX.LIVER;
+if (_be(_ik, x, y, z) && ((x) * U[0] + y * U[1] + z * U[2]) > -2) return MAT.PERI * 256 + SIDX.PERI;
+if (inside(_il, x, y, z) && _eB(parts[bySid.RV.i], x, y, z)) return MAT.PERI * 256 + SIDX.PERI;
+if (_bq) return _bq(x, y, z, true);  
+if (_be(LIVER, x, y, z)) return MAT.LIVER * 256 + SIDX.LIVER;
 return 0;
 }
-var _a4 = null, _bc = null;
-function setBackground(_y) { _a4 = _y; }
-function setForeground(_y) { _bc = _y; }
-var _gd = -72;  
+var _bq = null, _bz = null;
+function setBackground(_E) { _bq = _E; }
+function setForeground(_E) { _bz = _E; }
+var _ht = -72;  
 function blocking(x, y, z) {
-if (_bc) { var _bb = _bc(x, y, z); if (_bb) return _bb >> 8; }
-var m = z > _gd ? classify(x, y, z) >> 8 : (_a4 ? _a4(x, y, z, true) >> 8 : 0);
+if (_bz) { var _by = _bz(x, y, z); if (_by) return _by >> 8; }
+var m = z > _ht ? classify(x, y, z) >> 8 : (_bq ? _bq(x, y, z, true) >> 8 : 0);
 return m === MAT.AIR || m === MAT.BONE ? m : 0;
 }
  
-function cull(_b, _cY, pad) {
+function cull(_b, _dH, pad) {
 pad = pad || 0;
-function _d3(s) { return Math.abs((s.c[0] - _b[0]) * _cY[0] + (s.c[1] - _b[1]) * _cY[1] + (s.c[2] - _b[2]) * _cY[2]) <= s.br + pad; }
-return { parts: parts.filter(_d3), valves: valves.filter(_d3) };
+function _e2(s) { return Math.abs((s.c[0] - _b[0]) * _dH[0] + (s.c[1] - _b[1]) * _dH[1] + (s.c[2] - _b[2]) * _dH[2]) <= s.br + pad; }
+return { parts: parts.filter(_e2), valves: valves.filter(_e2) };
 }
 var NAMES = {
 AOROOT: 'Ao root', AOASC: 'Asc Ao', ARCH: 'Arch', DAO: 'Desc Ao', MPA: 'MPA', RPA: 'RPA', LPA: 'LPA',
@@ -333,15 +333,15 @@ U: U, LH: LH, TH: TH, H: H, Hd: Hd, MAT: MAT, SIDS: SIDS, SIDX: SIDX, NAMES: NAM
 parts: parts, bySid: bySid, valves: valves, paps: paps, classify: classify, blocking: blocking, cull: cull, inside: inside, setBackground: setBackground, setForeground: setForeground,
 spline: spline,
 L: { M: M, APEX: APEX, A0: A0, AR: AR, TVC: TVC, PVC: PVC, LA_C: LA_C, RA_C: RA_C, PA_BIF: PA_BIF,
-SVC_J: SVC_J, SVC_U: SVC_U, IVC_J: IVC_J, IVC_D: IVC_D, LAA: V.add(_gw, V.mul(_eu, 14)), MV_RIDGE: MV_RIDGE },
-aorta: { pts: _aB, r: _aN }
+SVC_J: SVC_J, SVC_U: SVC_U, IVC_J: IVC_J, IVC_D: IVC_D, LAA: V.add(_hN, V.mul(_fs, 14)), MV_RIDGE: MV_RIDGE },
+aorta: { pts: _aP, r: _a5 }
 };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) {
+(function (_e) {
 'use strict';
-var Z$ = _h.Z$, V = Z$.V, A = Z$.Anatomy, MAT = A.MAT, SIDS = A.SIDS, SIDX = A.SIDX;
+var Z$ = _e.Z$, V = Z$.V, A = Z$.Anatomy, MAT = A.MAT, SIDS = A.SIDS, SIDX = A.SIDX;
  
 MAT.AIR = 8; MAT.BONE = 9; MAT.SOFT = 10; MAT.DIAPH = 11; MAT.SHADOW = 12;
 MAT.FLUID = 13; MAT.FLUIDB = 14; MAT.SOLID = 15; MAT.PANC = 16; MAT.GBRIGHT = 17; MAT.GDARK = 18;
@@ -349,11 +349,11 @@ MAT.FATR = 19; MAT.MUSCLE = 20; MAT.FAT = 21;
 MAT.RFAT = 22;  
 MAT.KCORTEX = 23; MAT.KSINUS = 24; MAT.SPLEEN = 25; MAT.PFAT = 26; MAT.UTERUS = 27; MAT.PROST = 28;  
 function sid(s) { if (!(s in SIDX)) { SIDX[s] = SIDS.length; SIDS.push(s); } return SIDX[s]; }
-var _gl = sid('SKIN'), _gi = sid('FAT'), _gj = sid('MUSCLE'), _bT = sid('RIB'),
-_ed = sid('STERNUM'), _ea = sid('LUNG'), _d6 = sid('DIAPHRAGM'), _d7 = sid('HEPV'),
-_gk = sid('SHADOW'), _cL = sid('SOFT'), _ec = sid('SPINE'),
-_cK = sid('RFAT'), I_LTIP = sid('LTIP'), _cJ = sid('PUBIS'), _d8 = sid('ILIUM'), _eb = sid('SACRUM');
-var _d9 = SIDX.LIVER;
+var _hB = sid('SKIN'), _hy = sid('FAT'), _hz = sid('MUSCLE'), _cm = sid('RIB'),
+_fc = sid('STERNUM'), _fa = sid('LUNG'), _e6 = sid('DIAPHRAGM'), _e7 = sid('HEPV'),
+_hA = sid('SHADOW'), _ds = sid('SOFT'), _dt = sid('SPINE'),
+_dr = sid('RFAT'), I_LTIP = sid('LTIP'), _dq = sid('PUBIS'), _e8 = sid('ILIUM'), _fb = sid('SACRUM');
+var _e9 = SIDX.LIVER;
  
 var P = {
 X0: -12, YC: -12, AX: 160, BY: 118,  
@@ -384,42 +384,42 @@ pubis: { z: [-412, -378], halfW: 70, d0: 9, d1: 34, ramiDeg: [35, 80], ramiZ: [-
 ilium: { z: [-400, -270], deg: [80, 170], d0: 17, d1: 51 },  
 decub: [0, 0]  
 };
-var _4 = [0, 0], _eR = 'supine';
-function setPosition(p) { _eR = p || 'supine'; _4 = [0, 0]; }
-function position() { return _eR; }
+var _ad = [0, 0], _fT = 'supine';
+function setPosition(p) { _fT = p || 'supine'; _ad = [0, 0]; }
+function position() { return _fT; }
  
 function by(z) {  
 if (z >= P.taperZ[0]) return P.BY;
 if (z <= P.taperZ[1]) return P.taperBY;
 return P.BY + (P.taperBY - P.BY) * (P.taperZ[0] - z) / (P.taperZ[0] - P.taperZ[1]);
 }
-function _fJ(z) { return (z < P.taperZ[0] && z > P.taperZ[1]) ? (P.BY - P.taperBY) / (P.taperZ[0] - P.taperZ[1]) : 0; }
+function _gT(z) { return (z < P.taperZ[0] && z > P.taperZ[1]) ? (P.BY - P.taperBY) / (P.taperZ[0] - P.taperZ[1]) : 0; }
 function skinY(x, z) {  
 var q = (x - P.X0) / P.AX; if (Math.abs(q) >= 0.995) return null;
 return P.YC + by(z == null ? 0 : z) * Math.sqrt(1 - q * q);
 }
  
-function _cO(_c, dy, z) {
-var b = by(z), _ab = 2 * _c / (P.AX * P.AX), _ac = 2 * dy / (b * b), _bR = -2 * dy * dy / (b * b * b) * _fJ(z);
-return V.norm([-_ab, -_ac, -_bR]);
+function _dw(_c, dy, z) {
+var b = by(z), _ai = 2 * _c / (P.AX * P.AX), _aj = 2 * dy / (b * b), _ck = -2 * dy * dy / (b * b * b) * _gT(z);
+return V.norm([-_ai, -_aj, -_ck]);
 }
-function inwardN(x) { return _cO(x - P.X0, skinY(x, 0) - P.YC, 0); }
+function inwardN(x) { return _dw(x - P.X0, skinY(x, 0) - P.YC, 0); }
 function phiOf(_c, dy, z) { return Math.atan2(_c / P.AX, dy / by(z)); }  
 function surfaceAt(phi, z) {  
 var b = by(z), _c = P.AX * Math.sin(phi), dy = b * Math.cos(phi);
-return { p: [P.X0 + _c - _4[0], P.YC + dy - _4[1], z], n: _cO(_c, dy, z), t: [0, 0, 1], phi: phi };
+return { p: [P.X0 + _c - _ad[0], P.YC + dy - _ad[1], z], n: _dw(_c, dy, z), t: [0, 0, 1], phi: phi };
 }
 function surface(u, v, W) {
 if (v < P.zPubis) return null;
 if (!W || !W.side || W.side === 'front') {
 var y = skinY(u, v); if (y == null) return null;
-return { p: [u - _4[0], y - _4[1], v], n: _cO(u - P.X0, y - P.YC, v), t: [0, 0, 1], phi: phiOf(u - P.X0, y - P.YC, v) };
+return { p: [u - _ad[0], y - _ad[1], v], n: _dw(u - P.X0, y - P.YC, v), t: [0, 0, 1], phi: phiOf(u - P.X0, y - P.YC, v) };
 }
-var phi = W.phi0 * V.DEG, _hp = W.side === 'left' ? -1 : 1, s = 0, step = 1, b = by(v);
-var arc = Math.abs(u), dir = (u >= 0 ? 1 : -1) * _hp;
+var phi = W.phi0 * V.DEG, _iO = W.side === 'left' ? -1 : 1, s = 0, step = 1, b = by(v);
+var arc = Math.abs(u), dir = (u >= 0 ? 1 : -1) * _iO;
 while (s < arc) {  
-var r = Math.hypot(P.AX * Math.cos(phi), b * Math.sin(phi)), _dP = Math.min(step, arc - s);
-phi += dir * _dP / r; s += _dP;
+var r = Math.hypot(P.AX * Math.cos(phi), b * Math.sin(phi)), _eK = Math.min(step, arc - s);
+phi += dir * _eK / r; s += _eK;
 }
 return surfaceAt(phi, v);
 }
@@ -432,28 +432,28 @@ return P.diaBase + P.diaRise * Math.exp(-t * t / P.diaWidth);
  
 function diaZ2(_c, dy) {
 var lat = (Math.abs(_c) - P.diaLatFrom) / (P.AX - P.diaLatFrom);
-var _g0 = (-dy / P.BY - P.diaPostFrom) / (1 - P.diaPostFrom);
-var _fU = Math.max(P.diaLatDrop * smooth(lat), P.diaPostDrop * smooth(_g0));
-return diaZ(_c) - _fU;
+var _io = (-dy / P.BY - P.diaPostFrom) / (1 - P.diaPostFrom);
+var _g8 = Math.max(P.diaLatDrop * smooth(lat), P.diaPostDrop * smooth(_io));
+return diaZ(_c) - _g8;
 }
  
 function spineFront(z) {
-var z0 = P.lumbarZ[0], _fo = P.lumbarZ[1];
-if (z >= z0) return P.spineFront; if (z <= _fo) return P.lumbarFront;
-return P.spineFront + (P.lumbarFront - P.spineFront) * (z0 - z) / (z0 - _fo);
+var z0 = P.lumbarZ[0], _gw = P.lumbarZ[1];
+if (z >= z0) return P.spineFront; if (z <= _gw) return P.lumbarFront;
+return P.spineFront + (P.lumbarFront - P.spineFront) * (z0 - z) / (z0 - _gw);
 }
-function _hw(z) { return z < P.lumbarZ[1] ? P.lumbarHalf : z > P.lumbarZ[0] ? P.spineHalf : P.spineHalf + (P.lumbarHalf - P.spineHalf) * (P.lumbarZ[0] - z) / (P.lumbarZ[0] - P.lumbarZ[1]); }
+function _iW(z) { return z < P.lumbarZ[1] ? P.lumbarHalf : z > P.lumbarZ[0] ? P.spineHalf : P.spineHalf + (P.lumbarHalf - P.spineHalf) * (P.lumbarZ[0] - z) / (P.lumbarZ[0] - P.lumbarZ[1]); }
 function sacrumFront(z) {  
 var f = (P.sacrumTop - z) / (P.sacrumTop - P.zPubis); f = f < 0 ? 0 : f > 1 ? 1 : f;
 return P.lumbarFront - P.sacrumDrop * Math.pow(f, 1.5);
 }
-function _eg(b, x, y, z) { return x >= b.x[0] && x <= b.x[1] && z >= b.z[0] && z <= b.z[1] && y >= b.y; }
-function _dR(E, x, y) {
+function _fd(b, x, y, z) { return x >= b.x[0] && x <= b.x[1] && z >= b.z[0] && z <= b.z[1] && y >= b.y; }
+function _eN(E, x, y) {
 var c = E.c, r = E.r;
 var t = 1 - ((x - c[0]) / r[0]) * ((x - c[0]) / r[0]) - ((y - c[1]) / r[1]) * ((y - c[1]) / r[1]);
 return t <= 0 ? -1e9 : c[2] + r[2] * Math.sqrt(t);
 }
-function liverTopZ(x, y) { return Math.max(_dR(P.liver, x, y), _dR(P.liverR2, x, y)); }  
+function liverTopZ(x, y) { return Math.max(_eN(P.liver, x, y), _eN(P.liverR2, x, y)); }  
 function inEll(E, x, y, z) {
 var c = E.c, r = E.r, a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2];
 return a * a + b * b + d * d <= 1;
@@ -465,154 +465,165 @@ if (!inEll(P.liver, x, y, z)) return false;
 return z >= P.liverSplitZ || x <= P.liverSplitX;
 }
 function isLiverTip(x, y, z) { return z < P.liverR2.c[2] - P.liverR2.r[2] + P.liverTipZ && inEll(P.liverR2, x, y, z); }
-var _em = A.L.IVC_J, _el = A.L.IVC_D, _bS = V.lerp(_em, _el, 0.6);
-var _d4 = V.norm(V.sub(_el, _em));
-var _d5 = V.perp([1, 0, 0], _d4);  
-var _gg = V.norm(V.cross(_d4, _d5));  
-function _cH(a, b, len) {
-return V.add(_bS, V.mul(V.norm(V.add(V.mul(_d5, a), V.mul(_gg, b))), len));
+var _fk = A.L.IVC_J, _fj = A.L.IVC_D, _cl = V.lerp(_fk, _fj, 0.6);
+var _e3 = V.norm(V.sub(_fj, _fk));
+var _e4 = V.perp([1, 0, 0], _e3);  
+var _hw = V.norm(V.cross(_e3, _e4));  
+function _do(a, b, len) {
+return V.add(_cl, V.mul(V.norm(V.add(V.mul(_e4, a), V.mul(_hw, b))), len));
 }
-var _cI = [[_bS, _cH(-1, 0.3, 66)],  
-[_bS, _cH(-0.4, -0.92, 58)],  
-[_bS, _cH(0.88, -0.45, 52)]];  
-function _gr(x, y, z) {
-for (var i = 0; i < _cI.length; i++) {
-var a = _cI[i][0], b = _cI[i][1];
-var _c = b[0] - a[0], dy = b[1] - a[1], _g = b[2] - a[2];
-var px = x - a[0], _f = y - a[1], _v = z - a[2];
-var t = (px * _c + _f * dy + _v * _g) / (_c * _c + dy * dy + _g * _g);
+var _dp = [[_cl, _do(-1, 0.3, 66)],  
+[_cl, _do(-0.4, -0.92, 58)],  
+[_cl, _do(0.88, -0.45, 52)]];  
+function _hH(x, y, z) {
+for (var i = 0; i < _dp.length; i++) {
+var a = _dp[i][0], b = _dp[i][1];
+var _c = b[0] - a[0], dy = b[1] - a[1], _h = b[2] - a[2];
+var px = x - a[0], _g = y - a[1], _A = z - a[2];
+var t = (px * _c + _g * dy + _A * _h) / (_c * _c + dy * dy + _h * _h);
 t = t < 0 ? 0 : t > 1 ? 1 : t;
-var _n = px - _c * t, _t = _f - dy * t, _u = _v - _g * t;
+var _l = px - _c * t, _p = _g - dy * t, _z = _A - _h * t;
 var r = 7.0 - 3.2 * t;
-if (_n * _n + _t * _t + _u * _u <= r * r) return true;
+if (_l * _l + _p * _p + _z * _z <= r * r) return true;
 }
 return false;
 }
-var _aA = A.aorta, _co = [];
+var _aO = A.aorta, _cY = [];
 (function () {
-for (var i = 0; i < _aA.pts.length - 1; i++) {
-if (_aA.pts[i][2] > P.aoClearZmax && _aA.pts[i + 1][2] > P.aoClearZmax) continue;
-var a = _aA.pts[i], b = _aA.pts[i + 1], d = V.sub(b, a);
-_co.push({ a: a, d: d, L2: V.dot(d, d) || 1e-6, r: Math.max(_aA.r[i], _aA.r[i + 1]) + 2.4 + P.aoClear });
+for (var i = 0; i < _aO.pts.length - 1; i++) {
+if (_aO.pts[i][2] > P.aoClearZmax && _aO.pts[i + 1][2] > P.aoClearZmax) continue;
+var a = _aO.pts[i], b = _aO.pts[i + 1], d = V.sub(b, a);
+_cY.push({ a: a, d: d, L2: V.dot(d, d) || 1e-6, r: Math.max(_aO.r[i], _aO.r[i + 1]) + 2.4 + P.aoClear });
 }
 })();
 function nearAorta(x, y, z) {
 if (z > P.aoClearZmax + 30 || Math.abs(x + 10) > 60 || y > 20) return false;  
-for (var i = 0; i < _co.length; i++) {
-var g = _co[i], px = x - g.a[0], _f = y - g.a[1], _v = z - g.a[2];
-var t = (px * g.d[0] + _f * g.d[1] + _v * g.d[2]) / g.L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
-var _n = px - g.d[0] * t, _t = _f - g.d[1] * t, _u = _v - g.d[2] * t;
-if (_n * _n + _t * _t + _u * _u <= g.r * g.r) return true;
+for (var i = 0; i < _cY.length; i++) {
+var g = _cY[i], px = x - g.a[0], _g = y - g.a[1], _A = z - g.a[2];
+var t = (px * g.d[0] + _g * g.d[1] + _A * g.d[2]) / g.L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+var _l = px - g.d[0] * t, _p = _g - g.d[1] * t, _z = _A - g.d[2] * t;
+if (_l * _l + _p * _p + _z * _z <= g.r * g.r) return true;
 }
 return false;
 }
-var _eQ = Math.acos(-30 / P.BY) / V.DEG;  
-function ribAt(k, _c, _bq) {
-var _X = Math.abs(_bq);
+var _fS = Math.acos(-30 / P.BY) / V.DEG;  
+function ribAt(k, _c, _bN) {
+var _5 = Math.abs(_bN);
 if (k < P.ribN) {  
-var _fV = P.AX * Math.sin(_eQ * V.DEG);
-return P.ribZ0 - k * P.ribPitch - P.ribSlope * _fV + P.ribTilt * (_X - _eQ);
+var _g9 = P.AX * Math.sin(_fS * V.DEG);
+return P.ribZ0 - k * P.ribPitch - P.ribSlope * _g9 + P.ribTilt * (_5 - _fS);
 }
-return P.ribZ0 - k * P.ribPitch - P.ribSlope * P.AX + P.ribTilt * (_X - 90);  
+return P.ribZ0 - k * P.ribPitch - P.ribSlope * P.AX + P.ribTilt * (_5 - 90);  
+}
+var _bU = { t: 0, n: [0, 0, 0] };
+function setSlab(n, t) { _bU.t = t || 0; if (n) _bU.n = n; }
+function _gf(x, y, z, _c) {
+var _J = spineFront(z), _e5 = _iW(z), _dg = P.spineFront - P.spineBack;
+if (!(Math.abs(_c) <= _e5 && y <= _J && y >= _J - _dg && ((z % P.spinePitch) + P.spinePitch) % P.spinePitch > P.spineDisc)) return false;
+var _p = (y - (_J - _dg / 2)) / (_dg / 2), _l = _c / _e5;
+return z > P.lumbarZ[0] || _p < 0 || _l * _l + _p * _p <= 1;
 }
 function boneAt(x, y, z, _c, depth) {
  
 if (z < P.sacrumTop) {
-var _e9 = sacrumFront(z), _gh = P.sacrumHalf + (z > P.sacrumTop - 40 ? 15 * (1 - (P.sacrumTop - z) / 40) : 0);  
-if (Math.abs(_c) <= _gh && y <= _e9 && y >= _e9 - P.sacrumThick) return MAT.BONE * 256 + _eb;
+var _gc = sacrumFront(z), _hx = P.sacrumHalf + (z > P.sacrumTop - 40 ? 15 * (1 - (P.sacrumTop - z) / 40) : 0);  
+if (Math.abs(_c) <= _hx && y <= _gc && y >= _gc - P.sacrumThick) return MAT.BONE * 256 + _fb;
 } else {
-var _M = spineFront(z);
-if (Math.abs(_c) <= _hw(z) && y <= _M && y >= _M - (P.spineFront - P.spineBack) &&
-((z % P.spinePitch) + P.spinePitch) % P.spinePitch > P.spineDisc) return MAT.BONE * 256 + _ec;
+if (_gf(x, y, z, _c)) return MAT.BONE * 256 + _dt;
+if (_bU.t > 0 && z < P.lumbarZ[0] && Math.abs(_c) < 40 && y > -100 && y < -20) {
+var _aE = _bU.n;
+for (var _cJ = -2; _cJ <= 2; _cJ++) { if (!_cJ) continue; var _cv = _bU.t * _cJ / 2;
+if (_gf(x + _aE[0] * _cv, y + _aE[1] * _cv, z + _aE[2] * _cv, _c + _aE[0] * _cv)) return MAT.BONE * 256 + _dt; }
 }
-var dy = y - P.YC, _bq = phiOf(_c, dy, z) / V.DEG, _X = Math.abs(_bq);
+}
+var dy = y - P.YC, _bN = phiOf(_c, dy, z) / V.DEG, _5 = Math.abs(_bN);
  
 if (z <= P.pubis.z[1] && z >= P.pubis.z[0]) {
-if (dy > 0 && Math.abs(_c) <= P.pubis.halfW && depth >= P.pubis.d0 && depth <= P.pubis.d1) return MAT.BONE * 256 + _cJ;
-if (_X >= P.pubis.ramiDeg[0] && _X <= P.pubis.ramiDeg[1] && z >= P.pubis.ramiZ[0] && z <= P.pubis.ramiZ[1] && depth >= P.dMusc && depth <= P.dMusc + 20) return MAT.BONE * 256 + _cJ;
+if (dy > 0 && Math.abs(_c) <= P.pubis.halfW && depth >= P.pubis.d0 && depth <= P.pubis.d1) return MAT.BONE * 256 + _dq;
+if (_5 >= P.pubis.ramiDeg[0] && _5 <= P.pubis.ramiDeg[1] && z >= P.pubis.ramiZ[0] && z <= P.pubis.ramiZ[1] && depth >= P.dMusc && depth <= P.dMusc + 20) return MAT.BONE * 256 + _dq;
 }
-if (z <= P.ilium.z[1] && z >= P.ilium.z[0] && _X >= P.ilium.deg[0] && _X <= P.ilium.deg[1] && depth >= P.ilium.d0 && depth <= P.ilium.d1) return MAT.BONE * 256 + _d8;
+if (z <= P.ilium.z[1] && z >= P.ilium.z[0] && _5 >= P.ilium.deg[0] && _5 <= P.ilium.deg[1] && depth >= P.ilium.d0 && depth <= P.ilium.d1) return MAT.BONE * 256 + _e8;
 if (depth >= P.dFat && depth <= P.sternDeep && Math.abs(_c) <= P.sternHalf && dy > -30 &&
-z >= P.xiphoid && z <= P.sternTop) return MAT.BONE * 256 + _ed;
+z >= P.xiphoid && z <= P.sternTop) return MAT.BONE * 256 + _fc;
 if (depth < P.dFat || depth > P.ribDeep) return 0;
 var k;
 if (dy > -30) {  
 if (Math.abs(_c) > P.sternHalf && z >= costalMargin(_c)) {
-var _hv = P.ribSlope * Math.abs(_c);
+var _iU = P.ribSlope * Math.abs(_c);
 for (k = 0; k < P.ribN; k++) {
-if (Math.abs(z - (P.ribZ0 - k * P.ribPitch - _hv)) <= P.ribHalf) return MAT.BONE * 256 + _bT;
+if (Math.abs(z - (P.ribZ0 - k * P.ribPitch - _iU)) <= P.ribHalf) return MAT.BONE * 256 + _cm;
 }
 }
-} else if (_X <= 165) {  
-for (k = 0; k < P.ribN; k++) if (Math.abs(z - ribAt(k, _c, _bq)) <= P.ribHalf) return MAT.BONE * 256 + _bT;
+} else if (_5 <= 165) {  
+for (k = 0; k < P.ribN; k++) if (Math.abs(z - ribAt(k, _c, _bN)) <= P.ribHalf) return MAT.BONE * 256 + _cm;
 }
  
-if (_X <= 165) {
+if (_5 <= 165) {
 for (k = 0; k < P.ribLowN; k++) {
-if (_X < P.ribEndDeg[k]) continue;
-if (Math.abs(z - ribAt(P.ribN + k, _c, _bq)) <= P.ribHalf) return MAT.BONE * 256 + _bT;
+if (_5 < P.ribEndDeg[k]) continue;
+if (Math.abs(z - ribAt(P.ribN + k, _c, _bN)) <= P.ribHalf) return MAT.BONE * 256 + _cm;
 }
 }
 return 0;
 }
  
 function depthOf(_c, dy, z) {
-var b = by(z == null ? 0 : z), _eX = _c / P.AX, _eY = dy / b, _F = _eX * _eX + _eY * _eY;
-if (_F >= 1) return -1;
-var q = Math.sqrt(_F);
+var b = by(z == null ? 0 : z), _fY = _c / P.AX, _fZ = dy / b, _N = _fY * _fY + _fZ * _fZ;
+if (_N >= 1) return -1;
+var q = Math.sqrt(_N);
 if (q < 1e-3) return b;
 return (1 / q - 1) * Math.hypot(_c, dy);
 }
-function foreground(_ak, _bG, bz) {
-var x = _ak + _4[0], y = _bG + _4[1], z = bz;
+function foreground(_au, _b6, bz) {
+var x = _au + _ad[0], y = _b6 + _ad[1], z = bz;
 if (z < P.zPubis) return 0;
 var _c = x - P.X0, dy = y - P.YC, depth = depthOf(_c, dy, z);
 if (depth < 0) return 0;
 return boneAt(x, y, z, _c, depth);
 }
  
-var _cm = null;
-function setAbdomen(_y) { _cm = _y; }
+var _cV = null;
+function setAbdomen(_E) { _cV = _E; }
  
-var _cC = null;
-function setDomeTop(_y) { _cC = _y; }
+var _df = null;
+function setDomeTop(_E) { _df = _E; }
 function floorZ(x, y) {  
 var f = Math.max(diaZ2(x - P.X0, y - P.YC), liverTopZ(x, y));
-if (_cC) { var d = _cC(x, y); if (d > f) f = d; }
+if (_df) { var d = _df(x, y); if (d > f) f = d; }
 return f;
 }
  
-function classify(_ak, _bG, bz, _fI) {
-var x = _ak + _4[0], y = _bG + _4[1], z = bz;
+function classify(_au, _b6, bz, _gQ) {
+var x = _au + _ad[0], y = _b6 + _ad[1], z = bz;
 if (z < P.zPubis) return 0;  
 var _c = x - P.X0, dy = y - P.YC, depth = depthOf(_c, dy, z);
 if (depth < 0) return 0;  
-if (!_fI) { var _dA = boneAt(x, y, z, _c, depth); if (_dA) return _dA; }
-if (depth <= P.dSkin) return MAT.SOFT * 256 + _gl;
-if (depth <= P.dFat) return MAT.FAT * 256 + _gi;
-if (depth <= P.dMusc) return MAT.MUSCLE * 256 + _gj;
-var _am = floorZ(x, y);  
-if (Math.abs(z - _am) <= P.diaHalf) return MAT.DIAPH * 256 + _d6;
-if (z > _am) {  
-var _cV = Math.abs(_c) <= P.medHalf && z >= P.medZmin;
-if (z < diaZ(_c) - P.lungRecess) return MAT.SOFT * 256 + _cL;  
-if (!_cV && z < P.lungTop && !_eg(P.notchPS, x, y, z) && !_eg(P.notchAP, x, y, z))
-return MAT.AIR * 256 + _ea;
-if (nearAorta(x, y, z)) return MAT.RFAT * 256 + _cK;
-return MAT.SOFT * 256 + _cL;
+if (!_gQ) { var _et = boneAt(x, y, z, _c, depth); if (_et) return _et; }
+if (depth <= P.dSkin) return MAT.SOFT * 256 + _hB;
+if (depth <= P.dFat) return MAT.FAT * 256 + _hy;
+if (depth <= P.dMusc) return MAT.MUSCLE * 256 + _hz;
+var _ax = floorZ(x, y);  
+if (Math.abs(z - _ax) <= P.diaHalf) return MAT.DIAPH * 256 + _e6;
+if (z > _ax) {  
+var _dE = Math.abs(_c) <= P.medHalf && z >= P.medZmin;
+if (z < diaZ(_c) - P.lungRecess) return MAT.SOFT * 256 + _ds;  
+if (!_dE && z < P.lungTop && !_fd(P.notchPS, x, y, z) && !_fd(P.notchAP, x, y, z))
+return MAT.AIR * 256 + _fa;
+if (nearAorta(x, y, z)) return MAT.RFAT * 256 + _dr;
+return MAT.SOFT * 256 + _ds;
 }
-if (_cm) { var g = _cm(x, y, z); if (g) return g; }  
-if (_gr(_ak, _bG, bz)) return MAT.BLOOD * 256 + _d7;  
-if (nearAorta(x, y, z)) return MAT.RFAT * 256 + _cK;  
-if (insideLiver(x, y, z)) return MAT.LIVER * 256 + (isLiverTip(x, y, z) ? I_LTIP : _d9);
-return MAT.SOFT * 256 + _cL;
+if (_cV) { var g = _cV(x, y, z); if (g) return g; }  
+if (_hH(_au, _b6, bz)) return MAT.BLOOD * 256 + _e7;  
+if (nearAorta(x, y, z)) return MAT.RFAT * 256 + _dr;  
+if (insideLiver(x, y, z)) return MAT.LIVER * 256 + (isLiverTip(x, y, z) ? I_LTIP : _e9);
+return MAT.SOFT * 256 + _ds;
 }
 Z$.Body = {
 P: P, classify: classify, foreground: foreground, boneAt: boneAt, surface: surface, surfaceAt: surfaceAt, skinY: skinY, inwardN: inwardN, by: by, phiOf: phiOf,
 costalMargin: costalMargin, diaZ: diaZ, diaZ2: diaZ2, spineFront: spineFront, sacrumFront: sacrumFront, depthOf: depthOf, insideLiver: insideLiver, isLiverTip: isLiverTip, liverTopZ: liverTopZ, inEll: inEll, nearAorta: nearAorta, ribAt: ribAt,
-setPosition: setPosition, position: position, setAbdomen: setAbdomen, setDomeTop: setDomeTop, floorZ: floorZ,
-offset: function () { return _4; },
-SID: { RIB: _bT, STERNUM: _ed, LUNG: _ea, DIAPHRAGM: _d6, HEPV: _d7, SHADOW: _gk, LIVER: _d9, SPINE: _ec, RFAT: _cK, LTIP: I_LTIP, PUBIS: _cJ, ILIUM: _d8, SACRUM: _eb }
+setPosition: setPosition, position: position, setAbdomen: setAbdomen, setSlab: setSlab, setDomeTop: setDomeTop, floorZ: floorZ,
+offset: function () { return _ad; },
+SID: { RIB: _cm, STERNUM: _fc, LUNG: _fa, DIAPHRAGM: _e6, HEPV: _e7, SHADOW: _hA, LIVER: _e9, SPINE: _dt, RFAT: _dr, LTIP: I_LTIP, PUBIS: _dq, ILIUM: _e8, SACRUM: _fb }
 };
  
 A.NAMES.LUNG = 'Lung'; A.NAMES.RIB = 'Rib'; A.NAMES.STERNUM = 'Sternum';
@@ -622,20 +633,20 @@ A.NAMES.SHADOW = 'Shadow'; A.NAMES.SPINE = 'Vertebra'; A.NAMES.RFAT = 'Retroperi
 A.NAMES.PUBIS = 'Pubis'; A.NAMES.ILIUM = 'Iliac bone'; A.NAMES.SACRUM = 'Sacrum';
 })(typeof window !== 'undefined' ? window : globalThis);
  
-(function (_h) { _h.Z$.Anatomy.setBackground(_h.Z$.Body.classify); _h.Z$.Anatomy.setForeground(_h.Z$.Body.foreground); })(typeof window !== 'undefined' ? window : globalThis);
+(function (_e) { _e.Z$.Anatomy.setBackground(_e.Z$.Body.classify); _e.Z$.Anatomy.setForeground(_e.Z$.Body.foreground); })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) {
+(function (_e) {
 'use strict';
-var Z$ = _h.Z$, V = Z$.V, A = Z$.Anatomy, B = Z$.Body, MAT = A.MAT, SIDS = A.SIDS, SIDX = A.SIDX;
+var Z$ = _e.Z$, V = Z$.V, A = Z$.Anatomy, B = Z$.Body, MAT = A.MAT, SIDS = A.SIDS, SIDX = A.SIDX;
 function sid(s) { if (!(s in SIDX)) { SIDX[s] = SIDS.length; SIDS.push(s); } return SIDX[s]; }
 var S = {};
 ['ANTRUM', 'ANTRUM_W', 'GBODY', 'GBODY_W', 'FUNDUS', 'FUNDUS_W', 'PYLORUS', 'PYLORUS_W', 'DUOD', 'DUOD_W',
 'PANC', 'SMA', 'FATRING', 'CELIAC', 'SPLV', 'GB', 'GB_W', 'COLON', 'COLON_W'].forEach(function (s) { S[s] = sid(s); });
-var _e = A.NAMES;
-_e.ANTRUM = 'Antrum'; _e.GBODY = 'Gastric body'; _e.FUNDUS = 'Fundus'; _e.PYLORUS = 'Pylorus'; _e.DUOD = 'Duodenum';
-_e.PANC = 'Pancreas'; _e.SMA = 'SMA'; _e.CELIAC = 'Celiac'; _e.SPLV = 'Splenic v'; _e.GB = 'Gallbladder'; _e.COLON = 'Colon';
-_e.DAO = 'Aorta'; _e.IVC = 'IVC';
+var _f = A.NAMES;
+_f.ANTRUM = 'Antrum'; _f.GBODY = 'Gastric body'; _f.FUNDUS = 'Fundus'; _f.PYLORUS = 'Pylorus'; _f.DUOD = 'Duodenum';
+_f.PANC = 'Pancreas'; _f.SMA = 'SMA'; _f.CELIAC = 'Celiac'; _f.SPLV = 'Splenic v'; _f.GB = 'Gallbladder'; _f.COLON = 'Colon';
+_f.DAO = 'Aorta'; _f.IVC = 'IVC';
  
 var K = {
 FLOOR: 3.0,  
@@ -651,7 +662,7 @@ AIR_CAP: { supine: 0.35, rld: 0.0 },
 ANT_AIR_SOLID: { supine: 0.35, rld: 0.12 }  
 };
 function csaFromVolume(vol, age) { var f = K.FORMULA; return Math.max(K.FLOOR, (vol - f.a + f.c * age) / f.b); }
-function volumeFromCSA(_8, age) { var f = K.FORMULA; return f.a + f.b * _8 - f.c * age; }
+function volumeFromCSA(_af, age) { var f = K.FORMULA; return f.a + f.b * _af - f.c * age; }
  
 var CASE = { contents: 'fluid', volume: 100, size: 'moderate', age: 40, weight: 70, bubbles: false };
 function getCase() { return Object.assign({}, CASE); }
@@ -661,8 +672,8 @@ var t = { contents: c.contents, age: c.age, weight: c.weight };
 if (c.contents === 'empty' || (c.contents === 'fluid' && !(c.volume > 0))) {
 t.volume = 0; t.csaRLD = K.FLOOR; t.csaSup = K.FLOOR; t.grade = 0; t.floor = true;
 } else if (c.contents === 'solid') {
-var _eC = K.SOLID_ML[c.size] || K.SOLID_ML.moderate;
-t.volume = null; t.size = c.size; t.csaRLD = csaFromVolume(_eC, c.age); t.csaSup = t.csaRLD; t.grade = 2; t.floor = false; t.solidML = _eC;
+var _fC = K.SOLID_ML[c.size] || K.SOLID_ML.moderate;
+t.volume = null; t.size = c.size; t.csaRLD = csaFromVolume(_fC, c.age); t.csaSup = t.csaRLD; t.grade = 2; t.floor = false; t.solidML = _fC;
 } else {
 t.volume = c.volume; t.csaRLD = csaFromVolume(c.volume, c.age);
 t.floor = ((c.volume - K.FORMULA.a + K.FORMULA.c * c.age) / K.FORMULA.b) < K.FLOOR;
@@ -679,44 +690,44 @@ function areaEstimate(delta) {
 var w = wallFor(delta);
 return Math.PI * (K.RA0 + K.FA * delta + w) * (K.RC0 + delta + w) * 1.04 / 100;
 }
-function deltaFor(_8, pos) {
+function deltaFor(_af, pos) {
 var T = Z$.CASES && Z$.CASES.table, j = pos === 'supine' ? 2 : 1;
 if (T && T.length > 1) {  
-if (_8 <= T[0][j]) return T[0][0];
-for (var i = 1; i < T.length; i++) if (_8 <= T[i][j]) {
-var f = (_8 - T[i - 1][j]) / (T[i][j] - T[i - 1][j]); return T[i - 1][0] + (T[i][0] - T[i - 1][0]) * f;
+if (_af <= T[0][j]) return T[0][0];
+for (var i = 1; i < T.length; i++) if (_af <= T[i][j]) {
+var f = (_af - T[i - 1][j]) / (T[i][j] - T[i - 1][j]); return T[i - 1][0] + (T[i][0] - T[i - 1][0]) * f;
 }
 var a = T[T.length - 2], b = T[T.length - 1];
-return b[0] + (_8 - b[j]) / (b[j] - a[j]) * (b[0] - a[0]);
+return b[0] + (_af - b[j]) / (b[j] - a[j]) * (b[0] - a[0]);
 }
-var _j = -3, _i = 60;  
-for (var k = 0; k < 40; k++) { var m = (_j + _i) / 2; if (areaEstimate(m) < _8) _j = m; else _i = m; }
-return (_j + _i) / 2;
+var _i = -3, hi = 60;  
+for (var k = 0; k < 40; k++) { var m = (_i + hi) / 2; if (areaEstimate(m) < _af) _i = m; else hi = m; }
+return (_i + hi) / 2;
 }
  
-function _aP(_R, _a3, n) {
-var pts = A.spline(_R, n), smp = [], i;
+function _ba(_0, _bp, n) {
+var pts = A.spline(_0, n), smp = [], i;
 for (i = 0; i < pts.length; i++) {
-var k = Math.min(_R.length - 2, Math.floor(i / n)), f = Math.min(1, (i - k * n) / n);
-var a0 = _a3[k], _ai = _a3[k + 1], _b = { c: pts[i] };
-['rA', 'rC', 'w', 'kA'].forEach(function (key) { _b[key] = a0[key] + (_ai[key] - a0[key]) * f; });
-_b.seg = f < 0.5 ? a0.seg : _ai.seg;
-_b.cap = ((f < 0.5 ? a0.cap : _ai.cap) || 0);
+var k = Math.min(_0.length - 2, Math.floor(i / n)), f = Math.min(1, (i - k * n) / n);
+var a0 = _bp[k], _as = _bp[k + 1], _b = { c: pts[i] };
+['rA', 'rC', 'w', 'kA'].forEach(function (key) { _b[key] = a0[key] + (_as[key] - a0[key]) * f; });
+_b.seg = f < 0.5 ? a0.seg : _as.seg;
+_b.cap = ((f < 0.5 ? a0.cap : _as.cap) || 0);
 smp.push(_b);
 }
 var segs = [];
 for (i = 0; i < smp.length - 1; i++) {
-var a = smp[i].c, b = smp[i + 1].c, d = V.sub(b, a), L2 = V.dot(d, d) || 1e-6, _bK = V.norm(d);
-var n1 = V.perp([0, 1, 0], _bK);  
-if (Math.abs(V.dot(_bK, [0, 1, 0])) > 0.98) n1 = V.perp([0, 0, 1], _bK);
-var n2 = V.cross(_bK, n1);
+var a = smp[i].c, b = smp[i + 1].c, d = V.sub(b, a), L2 = V.dot(d, d) || 1e-6, _cc = V.norm(d);
+var n1 = V.perp([0, 1, 0], _cc);  
+if (Math.abs(V.dot(_cc, [0, 1, 0])) > 0.98) n1 = V.perp([0, 0, 1], _cc);
+var n2 = V.cross(_cc, n1);
 segs.push({ a: a, d: d, L2: L2, n1: n1, n2: n2, m: V.lerp(a, b, 0.5), hl: Math.sqrt(L2) / 2, i: i });
 }
 return { smp: smp, segs: segs, cur: null };
 }
  
-function _g3(T, _y) {
-var cur = T.smp.map(function (s, i) { return _y ? _y(s, i) : { rA: s.rA, rC: s.rC, w: s.w }; });
+function _ir(T, _E) {
+var cur = T.smp.map(function (s, i) { return _E ? _E(s, i) : { rA: s.rA, rC: s.rC, w: s.w }; });
 T.cur = cur;
 T.segs.forEach(function (g) {
 var r0 = cur[g.i], r1 = cur[g.i + 1];
@@ -724,16 +735,16 @@ g.br = g.hl + Math.max(r0.rA + r0.w, r0.rC + r0.w, r1.rA + r1.w, r1.rC + r1.w) +
 });
 }
  
-function _aR(T, x, y, z) {
+function _bb(T, x, y, z) {
 var s = T.segs, cur = T.cur;
 for (var i = 0; i < s.length; i++) {
-var g = s[i], _ap = x - g.m[0], _aq = y - g.m[1], _ar = z - g.m[2];
-if (_ap * _ap + _aq * _aq + _ar * _ar > g.br * g.br) continue;
-var px = x - g.a[0], _f = y - g.a[1], _v = z - g.a[2];
-var t = (px * g.d[0] + _f * g.d[1] + _v * g.d[2]) / g.L2;
+var g = s[i], _aA = x - g.m[0], _aB = y - g.m[1], _aC = z - g.m[2];
+if (_aA * _aA + _aB * _aB + _aC * _aC > g.br * g.br) continue;
+var px = x - g.a[0], _g = y - g.a[1], _A = z - g.a[2];
+var t = (px * g.d[0] + _g * g.d[1] + _A * g.d[2]) / g.L2;
 t = t < 0 ? 0 : t > 1 ? 1 : t;
-var _n = px - g.d[0] * t, _t = _f - g.d[1] * t, _u = _v - g.d[2] * t;
-var e1 = _n * g.n1[0] + _t * g.n1[1] + _u * g.n1[2], e2 = _n * g.n2[0] + _t * g.n2[1] + _u * g.n2[2];
+var _l = px - g.d[0] * t, _p = _g - g.d[1] * t, _z = _A - g.d[2] * t;
+var e1 = _l * g.n1[0] + _p * g.n1[1] + _z * g.n1[2], e2 = _l * g.n2[0] + _p * g.n2[1] + _z * g.n2[2];
 var r0 = cur[g.i], r1 = cur[g.i + 1];
 var rA = r0.rA + (r1.rA - r0.rA) * t, rC = r0.rC + (r1.rC - r0.rC) * t, w = r0.w + (r1.w - r0.w) * t;
 var qo = (e1 / (rA + w)) * (e1 / (rA + w)) + (e2 / (rC + w)) * (e2 / (rC + w));
@@ -745,91 +756,91 @@ return { seg: smp.seg, cap: smp.cap, kA: smp.kA, e1: e1, e2: e2, rA: rA, rC: rC,
 return null;
 }
  
-function _hO(h) {
-var _fa = 1 / Math.sqrt(h.ql), so = 1 / Math.sqrt(h.qo);
-return Math.max(0, Math.min(1, (1 - _fa) / Math.max(1e-6, so - _fa)));
+function _je(h) {
+var _gd = 1 / Math.sqrt(h.ql), so = 1 / Math.sqrt(h.qo);
+return Math.max(0, Math.min(1, (1 - _gd) / Math.max(1e-6, so - _gd)));
 }
-function _gA(k, _gM) {  
-if (k < 0.12) return _gM ? MAT.GDARK : MAT.GBRIGHT;  
+function _hR(k, _h5) {  
+if (k < 0.12) return _h5 ? MAT.GDARK : MAT.GBRIGHT;  
 if (k < 0.36) return MAT.GDARK;  
 if (k < 0.56) return MAT.GBRIGHT;  
 if (k < 0.88) return MAT.GDARK;  
 return MAT.GBRIGHT;  
 }
  
-var _cc = [
+var _cL = [
 [76, 12, -58], [70, 26, -84], [58, 40, -110], [40, 50, -130],
 [22, 55, -136], [0, 55, -132], [-24, 51, -126], [-40, 46, -121],
 [-52, 40, -118], [-62, 32, -120], [-68, 18, -140], [-66, 8, -166]];
-var _hy = [
+var _iY = [
 { seg: 'FUNDUS', rA: 24, rC: 26, w: 3, kA: 0 }, { seg: 'FUNDUS', rA: 24, rC: 27, w: 3, kA: 0 },
 { seg: 'GBODY', rA: 15, rC: 22, w: 4, kA: 0, cap: 1 }, { seg: 'GBODY', rA: 10, rC: 16, w: 4, kA: 0, cap: 1 },
 { seg: 'ANTRUM', rA: K.RA0, rC: K.RC0, w: K.WALL_EMPTY, kA: 0.7 }, { seg: 'ANTRUM', rA: K.RA0, rC: K.RC0, w: K.WALL_EMPTY, kA: 1 },
 { seg: 'ANTRUM', rA: K.RA0, rC: K.RC0, w: K.WALL_EMPTY, kA: 1 }, { seg: 'ANTRUM', rA: K.RA0, rC: K.RC0, w: K.WALL_EMPTY, kA: 0.6 },
 { seg: 'PYLORUS', rA: 1.5, rC: 3, w: 6, kA: 0 }, { seg: 'DUOD', rA: 7, rC: 9, w: 2.5, kA: 0 },
 { seg: 'DUOD', rA: 6, rC: 7, w: 2.5, kA: 0 }, { seg: 'DUOD', rA: 6, rC: 7, w: 2.5, kA: 0 }];
-var STOMACH = _aP(_cc, _hy, 4);
+var STOMACH = _ba(_cL, _iY, 4);
  
 function fixed(rA, rC, w, seg) { return { seg: seg, rA: rA, rC: rC, w: w, kA: 0 }; }
-var PANC = _aP([[-50, 22, -142], [-26, 26, -132], [-8, 25, -127], [18, 21, -118], [52, 10, -102]],
+var PANC = _ba([[-50, 22, -142], [-26, 26, -132], [-8, 25, -127], [18, 21, -118], [52, 10, -102]],
 [fixed(8.5, 13, 0, 'PANC'), fixed(7, 11, 0, 'PANC'), fixed(7, 11, 0, 'PANC'), fixed(6.5, 10, 0, 'PANC'), fixed(6, 9, 0, 'PANC')], 4);
-var SMA = _aP([[-12, -18, -108], [-12, -6, -116], [-12, 0, -130], [-12, 2, -150], [-12, 2, -190]],
+var SMA = _ba([[-12, -18, -108], [-12, -6, -116], [-12, 0, -130], [-12, 2, -150], [-12, 2, -190]],
 [fixed(3.5, 3.5, 3, 'SMA'), fixed(3.5, 3.5, 3, 'SMA'), fixed(3.5, 3.5, 3, 'SMA'), fixed(3.2, 3.2, 3, 'SMA'), fixed(3, 3, 3, 'SMA')], 3);
-var CELIAC = _aP([[-12, -18, -96], [-12, -6, -92], [-12, 4, -90]],
+var CELIAC = _ba([[-12, -18, -96], [-12, -6, -92], [-12, 4, -90]],
 [fixed(3.5, 3.5, 2, 'CELIAC'), fixed(3.5, 3.5, 2, 'CELIAC'), fixed(3, 3, 2, 'CELIAC')], 3);
-var SPLV = _aP([[50, 4, -102], [20, 10, -118], [-4, 12, -127], [-22, 14, -132]],
+var SPLV = _ba([[50, 4, -102], [20, 10, -118], [-4, 12, -127], [-22, 14, -132]],
 [fixed(3.5, 3.5, 0, 'SPLV'), fixed(4, 4, 0, 'SPLV'), fixed(4, 4, 0, 'SPLV'), fixed(4.5, 4.5, 0, 'SPLV')], 4);
-var COLON = _aP([[-78, 48, -168], [-40, 56, -176], [0, 58, -178], [40, 55, -174], [72, 42, -160]],
+var COLON = _ba([[-78, 48, -168], [-40, 56, -176], [0, 58, -178], [40, 55, -174], [72, 42, -160]],
 [fixed(15, 17, 2, 'COLON'), fixed(15, 17, 2, 'COLON'), fixed(15, 17, 2, 'COLON'), fixed(15, 17, 2, 'COLON'), fixed(14, 16, 2, 'COLON')], 4);
 var GB = { c: [-62, 46, -124], r: [12, 10, 28], w: 1.5 };
-[PANC, SMA, CELIAC, SPLV, COLON].forEach(function (T) { _g3(T); });
+[PANC, SMA, CELIAC, SPLV, COLON].forEach(function (T) { _ir(T); });
  
-var _cA = { supine: 0, rld: 0 }, _at = { supine: null, rld: null, src: null }, _a5 = { supine: 'empty', rld: 'empty' };
-function _b5() {
+var _dd = { supine: 0, rld: 0 }, _aF = { supine: null, rld: null, src: null }, _br = { supine: 'empty', rld: 'empty' };
+function _cC() {
 var t = targets();
-_at.src = Z$.CASES && Z$.CASES.table ? 'table' : 'estimate';
-_bH = '';
+_aF.src = Z$.CASES && Z$.CASES.table ? 'table' : 'estimate';
+_b8 = '';
 ['supine', 'rld'].forEach(function (pos) {
-var _8 = pos === 'rld' ? t.csaRLD : t.csaSup, d = deltaFor(_8, pos);
-_cA[pos] = d;
-var _dB = 1 + 0.5 * Math.max(0, d) / 25, w = wallFor(d);
-_at[pos] = STOMACH.smp.map(function (s) {
+var _af = pos === 'rld' ? t.csaRLD : t.csaSup, d = deltaFor(_af, pos);
+_dd[pos] = d;
+var _eu = 1 + 0.5 * Math.max(0, d) / 25, w = wallFor(d);
+_aF[pos] = STOMACH.smp.map(function (s) {
 if (s.seg === 'ANTRUM') return { rA: s.rA + K.FA * d * s.kA, rC: s.rC + d * s.kA, w: s.w + (w - K.WALL_EMPTY) * s.kA };
-if (s.seg === 'GBODY') return { rA: s.rA * _dB, rC: s.rC * _dB, w: s.w };
+if (s.seg === 'GBODY') return { rA: s.rA * _eu, rC: s.rC * _eu, w: s.w };
 return { rA: s.rA, rC: s.rC, w: s.w };
 });
  
-if (t.contents === 'solid') _a5[pos] = 'solid';
-else if (t.contents === 'empty' || t.volume === 0) _a5[pos] = 'empty';
-else _a5[pos] = (pos === 'rld' || t.grade === 2) ? 'fluid' : 'empty';
+if (t.contents === 'solid') _br[pos] = 'solid';
+else if (t.contents === 'empty' || t.volume === 0) _br[pos] = 'empty';
+else _br[pos] = (pos === 'rld' || t.grade === 2) ? 'fluid' : 'empty';
 });
 }
 function setCase(c) {
 if (c) for (var k in c) if (c[k] !== undefined) CASE[k] = c[k];
 if (CASE.contents === 'empty') CASE.volume = 0;
-_b5();
+_cC();
 }
 function setDelta(pos, d) {  
-_b5();
-_cA[pos] = d; _bH = '';
+_cC();
+_dd[pos] = d; _b8 = '';
 var w = wallFor(d);
-_at[pos] = STOMACH.smp.map(function (s) {
+_aF[pos] = STOMACH.smp.map(function (s) {
 if (s.seg === 'ANTRUM') return { rA: s.rA + K.FA * d * s.kA, rC: s.rC + d * s.kA, w: s.w + (w - K.WALL_EMPTY) * s.kA };
 return { rA: s.rA, rC: s.rC, w: s.w };
 });
 }
  
-var _bH = '';
-function _hM(pos) {
-if (pos === _bH) return;
-_bH = pos;
-STOMACH.cur = _at[pos] || _at.supine;
+var _b8 = '';
+function _jc(pos) {
+if (pos === _b8) return;
+_b8 = pos;
+STOMACH.cur = _aF[pos] || _aF.supine;
 STOMACH.segs.forEach(function (g) {
 var r0 = STOMACH.cur[g.i], r1 = STOMACH.cur[g.i + 1];
 g.br = g.hl + Math.max(r0.rA + r0.w, r0.rC + r0.w, r1.rA + r1.w, r1.rC + r1.w) + 1;
 });
 }
-function _gF(seg, h, pos, content, x, y, z) {
+function _hW(seg, h, pos, content, x, y, z) {
 var cap;
 if (seg === 'FUNDUS') return MAT.AIR;
 if (seg === 'PYLORUS') return MAT.GBRIGHT;
@@ -852,83 +863,83 @@ return CASE.bubbles ? MAT.FLUIDB : MAT.FLUID;
 function classify(x, y, z) {
 if (z > -40 || z < -215 || y < -30 || x < -110 || x > 115) return 0;
 var pos = B.position() === 'rld' ? 'rld' : 'supine';
-if (!_at.supine || (_at.src === 'estimate' && Z$.CASES && Z$.CASES.table)) _b5();  
-_hM(pos);
-var _w = pos === 'rld' ? K.RLD_SHIFT : null;
-var h = _aR(STOMACH, _w ? x - _w[0] : x, _w ? y - _w[1] : y, _w ? z - _w[2] : z);
+if (!_aF.supine || (_aF.src === 'estimate' && Z$.CASES && Z$.CASES.table)) _cC();  
+_jc(pos);
+var _C = pos === 'rld' ? K.RLD_SHIFT : null;
+var h = _bb(STOMACH, _C ? x - _C[0] : x, _C ? y - _C[1] : y, _C ? z - _C[2] : z);
 if (h) {
-var seg = h.seg, content = _a5[pos];
-if (h.ql <= 1) return _gF(seg, h, pos, content, x, y, z) * 256 + S[seg];
+var seg = h.seg, content = _br[pos];
+if (h.ql <= 1) return _hW(seg, h, pos, content, x, y, z) * 256 + S[seg];
 var dark = (seg === 'ANTRUM' || seg === 'GBODY') && content === 'empty';
-return _gA(_hO(h), dark) * 256 + S[seg + '_W'];
+return _hR(_je(h), dark) * 256 + S[seg + '_W'];
 }
  
-var _ab = (x - GB.c[0]) / GB.r[0], _ac = (y - GB.c[1]) / GB.r[1], _bR = (z - GB.c[2]) / GB.r[2], _f8 = _ab * _ab + _ac * _ac + _bR * _bR;
-if (_f8 <= 1) {
-var gi = (x - GB.c[0]) / (GB.r[0] - GB.w), _bQ = (y - GB.c[1]) / (GB.r[1] - GB.w), _d0 = (z - GB.c[2]) / (GB.r[2] - GB.w);
-return (gi * gi + _bQ * _bQ + _d0 * _d0 <= 1 ? MAT.FLUID * 256 + S.GB : MAT.GBRIGHT * 256 + S.GB_W);
+var _ai = (x - GB.c[0]) / GB.r[0], _aj = (y - GB.c[1]) / GB.r[1], _ck = (z - GB.c[2]) / GB.r[2], _ho = _ai * _ai + _aj * _aj + _ck * _ck;
+if (_ho <= 1) {
+var gi = (x - GB.c[0]) / (GB.r[0] - GB.w), _cj = (y - GB.c[1]) / (GB.r[1] - GB.w), _eY = (z - GB.c[2]) / (GB.r[2] - GB.w);
+return (gi * gi + _cj * _cj + _eY * _eY <= 1 ? MAT.FLUID * 256 + S.GB : MAT.GBRIGHT * 256 + S.GB_W);
 }
-h = _aR(COLON, x, y, z);
+h = _bb(COLON, x, y, z);
 if (h) return h.ql <= 1 ? MAT.AIR * 256 + S.COLON : MAT.GBRIGHT * 256 + S.COLON_W;
-h = _aR(SMA, x, y, z);
+h = _bb(SMA, x, y, z);
 if (h) return h.ql <= 1 ? MAT.BLOOD * 256 + S.SMA : MAT.FATR * 256 + S.FATRING;
-h = _aR(CELIAC, x, y, z);
+h = _bb(CELIAC, x, y, z);
 if (h) return h.ql <= 1 ? MAT.BLOOD * 256 + S.CELIAC : MAT.FATR * 256 + S.FATRING;
-h = _aR(SPLV, x, y, z);
+h = _bb(SPLV, x, y, z);
 if (h) return MAT.BLOOD * 256 + S.SPLV;
-h = _aR(PANC, x, y, z);
+h = _bb(PANC, x, y, z);
 if (h) return MAT.PANC * 256 + S.PANC;
 return 0;
 }
 B.setAbdomen(classify);
  
-function _bE(T, x) {  
-var s = T.smp, best = null, _aj = 1e9;
+function _b3(T, x) {  
+var s = T.smp, best = null, _at = 1e9;
 for (var i = 0; i < s.length - 1; i++) {
 var a = s[i].c, b = s[i + 1].c;
 if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) { var f = (x - a[0]) / (b[0] - a[0]); return V.lerp(a, b, f); }
-var d = Math.abs(a[0] - x); if (d < _aj) { _aj = d; best = a; }
+var d = Math.abs(a[0] - x); if (d < _at) { _at = d; best = a; }
 }
 return best;
 }
-function _cq(z) {
+function _c0(z) {
 var p = A.aorta.pts, best = p[0];
 for (var i = 0; i < p.length; i++) if (Math.abs(p[i][2] - z) < Math.abs(best[2] - z)) best = p[i];
 return best;
 }
 var X0 = B.P.X0;
 var L = {
-ANT_MID: _bE(STOMACH, X0), ANT_L: _bE(STOMACH, X0 + 22), ANT_R: _bE(STOMACH, X0 - 20),
-PANC_MID: _bE(PANC, X0), SMA_MID: [X0, 0, -130], CELIAC_O: [X0, -10, -93],
-AO_MID: _cq(-128), AO_CAUD: _cq(-170), AO_CRAN: _cq(-95),
-LIVER_L: [X0, 66, -96], SPINE_MID: [X0, -46, -128], GB_C: GB.c.slice(), PYL: _cc[8].slice(),
-BODY_C: _cc[3].slice(), FUNDUS_C: _cc[1].slice(), COLON_MID: [X0, 58, -178]
+ANT_MID: _b3(STOMACH, X0), ANT_L: _b3(STOMACH, X0 + 22), ANT_R: _b3(STOMACH, X0 - 20),
+PANC_MID: _b3(PANC, X0), SMA_MID: [X0, 0, -130], CELIAC_O: [X0, -10, -93],
+AO_MID: _c0(-128), AO_CAUD: _c0(-170), AO_CRAN: _c0(-95),
+LIVER_L: [X0, 66, -96], SPINE_MID: [X0, -46, -128], GB_C: GB.c.slice(), PYL: _cL[8].slice(),
+BODY_C: _cL[3].slice(), FUNDUS_C: _cL[1].slice(), COLON_MID: [X0, 58, -178]
 };
 Z$.Gastric = {
 K: K, S: S, L: L, csaFromVolume: csaFromVolume, volumeFromCSA: volumeFromCSA,
 getCase: getCase, setCase: setCase, targets: targets, csaFor: csaFor, deltaFor: deltaFor, areaEstimate: areaEstimate,
-delta: function (pos) { return _cA[pos === 'rld' ? 'rld' : 'supine']; }, setDelta: setDelta, wallFor: wallFor,
-content: function (pos) { return _a5[pos === 'rld' ? 'rld' : 'supine']; },
-classify: classify, STOMACH: STOMACH, PANC: PANC, SMA: SMA, COLON: COLON, GB: GB, prepared: function (pos) { return _at[pos]; }
+delta: function (pos) { return _dd[pos === 'rld' ? 'rld' : 'supine']; }, setDelta: setDelta, wallFor: wallFor,
+content: function (pos) { return _br[pos === 'rld' ? 'rld' : 'supine']; },
+classify: classify, STOMACH: STOMACH, PANC: PANC, SMA: SMA, COLON: COLON, GB: GB, prepared: function (pos) { return _aF[pos]; }
 };
-_b5();
+_cC();
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) {
+(function (_e) {
 'use strict';
-var Z$ = _h.Z$, V = Z$.V, A = Z$.Anatomy, B = Z$.Body, _d1 = Z$.Gastric, MAT = A.MAT, SIDS = A.SIDS, SIDX = A.SIDX;
+var Z$ = _e.Z$, V = Z$.V, A = Z$.Anatomy, B = Z$.Body, _e0 = Z$.Gastric, MAT = A.MAT, SIDS = A.SIDS, SIDX = A.SIDX;
 function sid(s) { if (!(s in SIDX)) { SIDX[s] = SIDS.length; SIDS.push(s); } return SIDX[s]; }
 var S = {};
 ['RKID', 'RKID_S', 'RKID_C', 'RPFAT', 'LKID', 'LKID_S', 'LKID_C', 'LPFAT', 'SPLEEN', 'SPLEEN_C',
 'BLADDER', 'BLADDER_W', 'UTERUS', 'UTERUS_S', 'PROST', 'SEMV', 'RECTUM', 'RECTUM_W', 'BOWEL', 'BOWEL_W',
 'SIGMOID', 'SIGMOID_W', 'ASCCOL', 'ASCCOL_W', 'DESCCOL', 'DESCCOL_W', 'PSOAS', 'POUCH',
 'FF_MOR', 'FF_RSUB', 'FF_LSUB', 'FF_SPR', 'FF_PEL', 'FF_LOOP'].forEach(function (s) { S[s] = sid(s); });
-var _e = A.NAMES;
-_e.RKID = 'R kidney'; _e.LKID = 'L kidney'; _e.RPFAT = 'Perinephric fat'; _e.LPFAT = 'Perinephric fat'; _e.SPLEEN = 'Spleen';
-_e.BLADDER = 'Bladder'; _e.UTERUS = 'Uterus'; _e.PROST = 'Prostate'; _e.SEMV = 'Seminal vesicle'; _e.RECTUM = 'Rectum';
-_e.BOWEL = 'Bowel'; _e.SIGMOID = 'Sigmoid'; _e.ASCCOL = 'Asc colon'; _e.DESCCOL = 'Desc colon'; _e.PSOAS = 'Psoas'; _e.POUCH = 'Pouch';
-_e.FF_MOR = 'Free fluid'; _e.FF_RSUB = 'Free fluid'; _e.FF_LSUB = 'Free fluid'; _e.FF_SPR = 'Free fluid'; _e.FF_PEL = 'Free fluid'; _e.FF_LOOP = 'Free fluid';
+var _f = A.NAMES;
+_f.RKID = 'R kidney'; _f.LKID = 'L kidney'; _f.RPFAT = 'Perinephric fat'; _f.LPFAT = 'Perinephric fat'; _f.SPLEEN = 'Spleen';
+_f.BLADDER = 'Bladder'; _f.UTERUS = 'Uterus'; _f.PROST = 'Prostate'; _f.SEMV = 'Seminal vesicle'; _f.RECTUM = 'Rectum';
+_f.BOWEL = 'Bowel'; _f.SIGMOID = 'Sigmoid'; _f.ASCCOL = 'Asc colon'; _f.DESCCOL = 'Desc colon'; _f.PSOAS = 'Psoas'; _f.POUCH = 'Pouch';
+_f.FF_MOR = 'Free fluid'; _f.FF_RSUB = 'Free fluid'; _f.FF_LSUB = 'Free fluid'; _f.FF_SPR = 'Free fluid'; _f.FF_PEL = 'Free fluid'; _f.FF_LOOP = 'Free fluid';
 var FF = { FF_MOR: 1, FF_RSUB: 1, FF_LSUB: 1, FF_SPR: 1, FF_PEL: 1, FF_LOOP: 1 };
 var RECESS_NAMES = { MOR: "Morison's pouch (hepatorenal)", RSUB: 'right subphrenic', LSUB: 'left subphrenic (splenodiaphragmatic)', SPR: 'splenorenal', PEL: 'pelvis', LOOP: 'between bowel loops' };
 var X0 = B.P.X0, GBRIGHT = MAT.GBRIGHT, GDARK = MAT.GDARK;
@@ -958,46 +969,46 @@ full: { c: [X0, 12, -362], r: [55, 30, 45], w: 3, mL: 311 }
 LOOP_BLOB: { c: [X0, 28, -262], r: [72, 30, 48] }  
 };
  
-function frame(a0, hint) { a0 = V.norm(a0); var _bz = V.perp(hint, a0), _ai = V.cross(_bz, a0); return [a0, _ai, _bz]; }
+function frame(a0, hint) { a0 = V.norm(a0); var _aN = V.perp(hint, a0), _as = V.cross(_aN, a0); return [a0, _as, _aN]; }
 function E(c, ax, r) { return { c: c, ax: ax, r: r, br: Math.max(r[0], r[1], r[2]) }; }
  
-function _z(e, x, y, z) {
-var _c = x - e.c[0], dy = y - e.c[1], _g = z - e.c[2], a = e.ax;
-var _U = (_c * a[0][0] + dy * a[0][1] + _g * a[0][2]) / e.r[0];
-var _V = (_c * a[1][0] + dy * a[1][1] + _g * a[1][2]) / e.r[1];
-var _F = (_c * a[2][0] + dy * a[2][1] + _g * a[2][2]) / e.r[2];
-return Math.sqrt(_U * _U + _V * _V + _F * _F);
+function _G(e, x, y, z) {
+var _c = x - e.c[0], dy = y - e.c[1], _h = z - e.c[2], a = e.ax;
+var _3 = (_c * a[0][0] + dy * a[0][1] + _h * a[0][2]) / e.r[0];
+var _4 = (_c * a[1][0] + dy * a[1][1] + _h * a[1][2]) / e.r[1];
+var _N = (_c * a[2][0] + dy * a[2][1] + _h * a[2][2]) / e.r[2];
+return Math.sqrt(_3 * _3 + _4 * _4 + _N * _N);
 }
-function near(e, x, y, z, pad) { var _c = x - e.c[0], dy = y - e.c[1], _g = z - e.c[2], b = e.br + (pad || 0); return _c * _c + dy * dy + _g * _g <= b * b; }
+function near(e, x, y, z, pad) { var _c = x - e.c[0], dy = y - e.c[1], _h = z - e.c[2], b = e.br + (pad || 0); return _c * _c + dy * dy + _h * _h <= b * b; }
  
-function _2(e, x, y, z, q) { var d = Math.hypot(x - e.c[0], y - e.c[1], z - e.c[2]); return q >= 1 ? d * (1 - 1 / q) : -d * (1 / q - 1); }
-function _hH(e, x, y) {  
-var _j = e.c[2] - e.br, _i = e.c[2] + e.br;
-if (_z(e, x, y, e.c[2]) > 1) {  
-var best = -1e9; for (var z = _i; z >= _j; z -= 2) if (_z(e, x, y, z) <= 1) { best = z; break; } return best;
+function _aa(e, x, y, z, q) { var d = Math.hypot(x - e.c[0], y - e.c[1], z - e.c[2]); return q >= 1 ? d * (1 - 1 / q) : -d * (1 / q - 1); }
+function _i7(e, x, y) {  
+var _i = e.c[2] - e.br, hi = e.c[2] + e.br;
+if (_G(e, x, y, e.c[2]) > 1) {  
+var best = -1e9; for (var z = hi; z >= _i; z -= 2) if (_G(e, x, y, z) <= 1) { best = z; break; } return best;
 }
-for (var k = 0; k < 20; k++) { var m = (_j + _i) / 2; if (_z(e, x, y, m) <= 1) _j = m; else _i = m; }
-return _j;
+for (var k = 0; k < 20; k++) { var m = (_i + hi) / 2; if (_G(e, x, y, m) <= 1) _i = m; else hi = m; }
+return _i;
 }
  
 var RKID = E([-98, -58, -175], frame([0.36, -0.15, 0.92], [0.45, 0.89, 0]), [55, 27, 15]);
 var LKID = E([52, -68, -160], frame([-0.36, -0.15, 0.92], [-0.45, 0.89, 0]), [55, 27, 15]);
-var _hh = E(RKID.c, RKID.ax, [36, 13, 7]), _gE = E(LKID.c, LKID.ax, [36, 13, 7]);
-var RFAT = E(RKID.c, RKID.ax, [55 + K.PFAT, 27 + K.PFAT, 15 + K.PFAT]), _cT = E(LKID.c, LKID.ax, [55 + K.PFAT, 27 + K.PFAT, 15 + K.PFAT]);
+var _iG = E(RKID.c, RKID.ax, [36, 13, 7]), _hV = E(LKID.c, LKID.ax, [36, 13, 7]);
+var RFAT = E(RKID.c, RKID.ax, [55 + K.PFAT, 27 + K.PFAT, 15 + K.PFAT]), _dB = E(LKID.c, LKID.ax, [55 + K.PFAT, 27 + K.PFAT, 15 + K.PFAT]);
 var SPL = E([94, -56, -138], frame([-0.2, -0.25, 0.95], [-0.725, 0.689, 0]), [60, 35, 20]);
-var _g5 = { a: [X0 - 40, -58, -130], b: [X0 - 58, -44, -330], r: 20 }, _g4 = { a: [X0 + 40, -58, -130], b: [X0 + 58, -44, -330], r: 20 };
+var _it = { a: [X0 - 40, -58, -130], b: [X0 - 58, -44, -330], r: 20 }, _is = { a: [X0 + 40, -58, -130], b: [X0 + 58, -44, -330], r: 20 };
  
 var ASC = { pts: [[-112, 8, -300], [-110, 12, -240], [-104, 20, -190], [-90, 40, -172]], r: 15 };
 var DESC = { pts: [[104, 18, -175], [108, 8, -220], [106, 2, -270], [98, 0, -305]], r: 14 };
 var SIG = { pts: [[98, 0, -305], [78, -14, -318], [52, -36, -322], [X0 + 8, -50, -318]], r: 13 };
 var RECT = { pts: [[X0, -54, -322], [X0, -58, -372], [X0, -60, -412]], r: 11 };
-function _fg(T, x, y, z) {  
+function _gm(T, x, y, z) {  
 var p = T.pts, best = 1e9;
 for (var i = 0; i < p.length - 1; i++) {
-var a = p[i], b = p[i + 1], _c = b[0] - a[0], dy = b[1] - a[1], _g = b[2] - a[2];
-var px = x - a[0], _f = y - a[1], _v = z - a[2], t = (px * _c + _f * dy + _v * _g) / (_c * _c + dy * dy + _g * _g);
+var a = p[i], b = p[i + 1], _c = b[0] - a[0], dy = b[1] - a[1], _h = b[2] - a[2];
+var px = x - a[0], _g = y - a[1], _A = z - a[2], t = (px * _c + _g * dy + _A * _h) / (_c * _c + dy * dy + _h * _h);
 t = t < 0 ? 0 : t > 1 ? 1 : t;
-var _n = px - _c * t, _t = _f - dy * t, _u = _v - _g * t, d = Math.sqrt(_n * _n + _t * _t + _u * _u);
+var _l = px - _c * t, _p = _g - dy * t, _z = _A - _h * t, d = Math.sqrt(_l * _l + _p * _p + _z * _z);
 if (d < best) best = d;
 }
 return best;
@@ -1009,22 +1020,22 @@ E([X0 + 8, 40, -280], frame([1, 0, 0.2], [0, 1, 0]), [24, 13, 13]), E([X0 + 55, 
 E([X0 - 28, 16, -250], frame([1, 0.3, 0], [0, 1, 0]), [20, 12, 12]), E([X0 + 30, 14, -246], frame([0.8, 0, 0.6], [0, 1, 0]), [19, 12, 12]),
 E([X0 - 40, 46, -300], frame([1, 0, 0.4], [0, 1, 0]), [20, 12, 12]), E([X0 + 26, 48, -304], frame([1, 0, -0.4], [0, 1, 0]), [19, 12, 12])
 ];
-var _gW = [E([X0 - 20, 20, -340], frame([1, 0, 0.3], [0, 1, 0]), [22, 13, 13]), E([X0 + 24, 28, -352], frame([1, 0, -0.3], [0, 1, 0]), [20, 12, 12]), E([X0 + 2, 34, -376], frame([1, 0.2, 0], [0, 1, 0]), [18, 11, 11])];
-var _gD = 2.5;
+var _ii = [E([X0 - 20, 20, -340], frame([1, 0, 0.3], [0, 1, 0]), [22, 13, 13]), E([X0 + 24, 28, -352], frame([1, 0, -0.3], [0, 1, 0]), [20, 12, 12]), E([X0 + 2, 34, -376], frame([1, 0.2, 0], [0, 1, 0]), [18, 11, 11])];
+var _hU = 2.5;
  
-var BL = null, UT = null, _dr = null, PR = null, SV = null;
-function _dD(c) {
+var BL = null, UT = null, _eh = null, PR = null, SV = null;
+function _ew(c) {
 var b = K.BLADDER[c.bladder] || K.BLADDER.full;
 BL = E(b.c.slice(), frame([1, 0, 0], [0, 1, 0]), b.r.slice()); BL.w = b.w; BL.mL = b.mL;
 if (c.sex === 'f') {
 var ax = frame([0, 0.45, 0.89], [0, 1, 0]);  
  
 var d = [0, -0.99, 0.15], rb = 1 / Math.sqrt((d[1] / BL.r[1]) * (d[1] / BL.r[1]) + (d[2] / BL.r[2]) * (d[2] / BL.r[2]));
-var cy = BL.c[1] + d[1] * (rb + 16), _bI = BL.c[2] + d[2] * (rb + 16);
-UT = E([X0, cy, _bI], ax, [40, 25, 15]); _dr = E([X0, cy, _bI], ax, [26, 7, 2.5]);
+var cy = BL.c[1] + d[1] * (rb + 16), _b9 = BL.c[2] + d[2] * (rb + 16);
+UT = E([X0, cy, _b9], ax, [40, 25, 15]); _eh = E([X0, cy, _b9], ax, [26, 7, 2.5]);
 PR = null; SV = null;
 } else {
-UT = null; _dr = null;
+UT = null; _eh = null;
 PR = E([X0, BL.c[1] - 6, BL.c[2] - BL.r[2] + 4], frame([1, 0, 0], [0, 1, 0]), [20, 14, 11]);  
 SV = [E([X0 - 16, BL.c[1] - BL.r[1] - 4, BL.c[2] - BL.r[2] + 14], frame([0.8, -0.3, 0.5], [0, 1, 0]), [16, 6, 7]),
 E([X0 + 16, BL.c[1] - BL.r[1] - 4, BL.c[2] - BL.r[2] + 14], frame([-0.8, -0.3, 0.5], [0, 1, 0]), [16, 6, 7])];
@@ -1036,47 +1047,47 @@ MOR: { sid: S.FF_MOR, parts: [{ kind: 'cap', e: RFAT, dir: V.norm([-0.3, 0.85, 0
 { kind: 'cap', e: { c: B.P.liverR2.c, ax: frame([1, 0, 0], [0, 1, 0]), r: B.P.liverR2.r, br: 80 }, dir: V.norm([-0.25, 0.15, -0.95]), cosEdge: Math.cos(48 * V.DEG), zMax: -190 }], t: 0 },
 RSUB: { sid: S.FF_RSUB, parts: [{ kind: 'sheet', cx: -110, cy: -8, rho: 72 }], t: 0 },
 LSUB: { sid: S.FF_LSUB, parts: [{ kind: 'cap', e: SPL, dir: V.norm([0.5, -0.4, 0.75]), cosEdge: Math.cos(88 * V.DEG) }], t: 0 },  
-SPR: { sid: S.FF_SPR, parts: [{ kind: 'cap', e: _cT, dir: V.norm([0.75, 0.45, 0.45]), cosEdge: Math.cos(62 * V.DEG) }], t: 0 },
+SPR: { sid: S.FF_SPR, parts: [{ kind: 'cap', e: _dB, dir: V.norm([0.75, 0.45, 0.45]), cosEdge: Math.cos(62 * V.DEG) }], t: 0 },
 PEL: { sid: S.FF_PEL, parts: [{ kind: 'cap', e: null, which: 'bladder', dir: V.norm([0, -1, 0.35]), cosEdge: Math.cos(88 * V.DEG), tfFemale: 0.3 },
 { kind: 'cap', e: null, which: 'uterus', dir: V.norm([0, -0.9, -0.4]), cosEdge: Math.cos(75 * V.DEG) }], t: 0 },
 LOOP: { sid: S.FF_LOOP, parts: [{ kind: 'blob' }], t: 0 }
 };
 var ORDER = ['PEL', 'MOR', 'RSUB', 'LSUB', 'SPR', 'LOOP'];
-function _cv(_l, e, t, x, y, z) {
+function _c7(_k, e, t, x, y, z) {
 if (!e || t <= 0) return false;
-if (_l.tfFemale != null && UT) t *= _l.tfFemale;  
-if (_l.zMax != null && z > _l.zMax) return false;
+if (_k.tfFemale != null && UT) t *= _k.tfFemale;  
+if (_k.zMax != null && z > _k.zMax) return false;
 if (!near(e, x, y, z, t + 2)) return false;
-var q = _z(e, x, y, z); if (q <= 1) return false;
-var d = _2(e, x, y, z, q); if (d > t) return false;
-var _bi = x - e.c[0], _eH = y - e.c[1], _bj = z - e.c[2], _gQ = Math.hypot(_bi, _eH, _bj) || 1;
-var _fM = (_bi * _l.dir[0] + _eH * _l.dir[1] + _bj * _l.dir[2]) / _gQ;
-var w = smooth((_fM - _l.cosEdge) / (1 - _l.cosEdge));
+var q = _G(e, x, y, z); if (q <= 1) return false;
+var d = _aa(e, x, y, z, q); if (d > t) return false;
+var _bF = x - e.c[0], _fJ = y - e.c[1], _bG = z - e.c[2], _h9 = Math.hypot(_bF, _fJ, _bG) || 1;
+var _gZ = (_bF * _k.dir[0] + _fJ * _k.dir[1] + _bG * _k.dir[2]) / _h9;
+var w = smooth((_gZ - _k.cosEdge) / (1 - _k.cosEdge));
 return d <= t * Math.sqrt(w);
 }
-function _hq(_l, t, x, y, z) {
+function _iP(_k, t, x, y, z) {
 if (t <= 0) return false;
-var _x = ((x - _l.cx) * (x - _l.cx) + (y - _l.cy) * (y - _l.cy)) / (_l.rho * _l.rho);
-if (_x >= 1) return false;
+var _s = ((x - _k.cx) * (x - _k.cx) + (y - _k.cy) * (y - _k.cy)) / (_k.rho * _k.rho);
+if (_s >= 1) return false;
 var f = B.floorZ(x, y) - B.P.diaHalf;  
-var tl = t * Math.sqrt(smooth(1 - _x));
+var tl = t * Math.sqrt(smooth(1 - _s));
 return z < f && z >= f - tl;
 }
-var _aO = null;
-function _fG(t, x, y, z) {
+var _a6 = null;
+function _gO(t, x, y, z) {
 if (t <= 0) return false;
-if (!_aO || _aO.t !== t) { var s = t / 40, b = K.LOOP_BLOB; _aO = E(b.c, frame([1, 0, 0], [0, 1, 0]), [b.r[0] * s, b.r[1] * s, b.r[2] * s]); _aO.t = t; }
-if (!near(_aO, x, y, z)) return false;
-if (BL && _z(BL, x, y, z) <= 1 + 6 / BL.br) return false;  
-return _z(_aO, x, y, z) <= 1;
+if (!_a6 || _a6.t !== t) { var s = t / 40, b = K.LOOP_BLOB; _a6 = E(b.c, frame([1, 0, 0], [0, 1, 0]), [b.r[0] * s, b.r[1] * s, b.r[2] * s]); _a6.t = t; }
+if (!near(_a6, x, y, z)) return false;
+if (BL && _G(BL, x, y, z) <= 1 + 6 / BL.br) return false;  
+return _G(_a6, x, y, z) <= 1;
 }
 function coatHit(id, x, y, z) {
 var c = COATS[id], t = c.t; if (t <= 0) return false;
 for (var i = 0; i < c.parts.length; i++) {
 var p = c.parts[i];
-if (p.kind === 'cap') { var e = p.e || (p.which === 'bladder' ? BL : UT); if (_cv(p, e, t, x, y, z)) return true; }
-else if (p.kind === 'sheet') { if (_hq(p, t, x, y, z)) return true; }
-else if (_fG(t, x, y, z)) return true;
+if (p.kind === 'cap') { var e = p.e || (p.which === 'bladder' ? BL : UT); if (_c7(p, e, t, x, y, z)) return true; }
+else if (p.kind === 'sheet') { if (_iP(p, t, x, y, z)) return true; }
+else if (_gO(t, x, y, z)) return true;
 }
 return false;
 }
@@ -1098,7 +1109,7 @@ var F = Z$.FLUID && Z$.FLUID.tables; if (!F) return null;
 var key = id === 'PEL' ? 'PEL_' + CASE.bladder + '_' + CASE.sex : id === 'LOOP' ? 'LOOP_' + CASE.bladder : id;
 return F[key] || F[id] || null;
 }
-var _f3 = { MOR: 90, RSUB: 110, LSUB: 75, SPR: 45, PEL: 120, LOOP: 60 };  
+var _hh = { MOR: 90, RSUB: 110, LSUB: 75, SPR: 45, PEL: 120, LOOP: 60 };  
 function volumeOfT(id, t) {
 var T = tableFor(id);
 if (T && T.length > 1) {
@@ -1106,70 +1117,70 @@ if (t <= T[0][0]) return T[0][1];
 for (var i = 1; i < T.length; i++) if (t <= T[i][0]) { var f = (t - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * f; }
 var a = T[T.length - 2], b = T[T.length - 1]; return b[1] + (t - b[0]) / (b[0] - a[0]) * (b[1] - a[1]);
 }
-return _f3[id] * 0.5 * t / 10;  
+return _hh[id] * 0.5 * t / 10;  
 }
 function tOfVolume(id, mL) {
-var _j = 0, _i = 80;
-for (var k = 0; k < 40; k++) { var m = (_j + _i) / 2; if (volumeOfT(id, m) < mL) _j = m; else _i = m; }
-return (_j + _i) / 2;
+var _i = 0, hi = 80;
+for (var k = 0; k < 40; k++) { var m = (_i + hi) / 2; if (volumeOfT(id, m) < mL) _i = m; else hi = m; }
+return (_i + hi) / 2;
 }
 function targets(c) {
 c = c || CASE;
-var _a0 = c.volume || 0, H = Math.min(_a0, K.HIDDEN[c.source] != null ? K.HIDDEN[c.source] : K.HIDDEN.diffuse), D = _a0 - H;
-var T = thresholds(c), pos = ORDER.filter(function (id) { return _a0 > 0 && _a0 >= T[id]; });
-var out = { volume: _a0, hidden: H, drawn: D, thresholds: T, recesses: {}, positive: pos.slice(), overflow: 0 };
+var _bn = c.volume || 0, H = Math.min(_bn, K.HIDDEN[c.source] != null ? K.HIDDEN[c.source] : K.HIDDEN.diffuse), D = _bn - H;
+var T = thresholds(c), pos = ORDER.filter(function (id) { return _bn > 0 && _bn >= T[id]; });
+var out = { volume: _bn, hidden: H, drawn: D, thresholds: T, recesses: {}, positive: pos.slice(), overflow: 0 };
 ORDER.forEach(function (id) { out.recesses[id] = { id: id, name: RECESS_NAMES[id], threshold: T[id], positive: pos.indexOf(id) >= 0, share: 0, t: 0, mL: 0 }; });
 if (!pos.length || D <= 0) return out;
  
  
  
  
-var fixed = {}, _f9 = 0, left, flexW;
-function _bO(id) { return K.WEIGHT[id] * (_a0 - T[id]); }
-while (_f9++ < 12) {
-var _aD = false; left = D; flexW = 0;
-pos.forEach(function (id) { if (fixed[id] != null) left -= fixed[id]; else flexW += _bO(id); });
+var fixed = {}, _hp = 0, left, flexW;
+function _cg(id) { return K.WEIGHT[id] * (_bn - T[id]); }
+while (_hp++ < 12) {
+var _aR = false; left = D; flexW = 0;
+pos.forEach(function (id) { if (fixed[id] != null) left -= fixed[id]; else flexW += _cg(id); });
 pos.forEach(function (id) {
 if (fixed[id] != null) return;
-var s = flexW > 0 ? Math.max(0, left) * _bO(id) / flexW : 0;
-var _fl = volumeOfT(id, K.TMIN[id] || K.MIN_STRIPE), _fk = volumeOfT(id, K.TMAX[id]);
-if (s < _fl) { fixed[id] = _fl; _aD = true; }
-else if (s > _fk) { fixed[id] = _fk; _aD = true; }
+var s = flexW > 0 ? Math.max(0, left) * _cg(id) / flexW : 0;
+var _gs = volumeOfT(id, K.TMIN[id] || K.MIN_STRIPE), _gr = volumeOfT(id, K.TMAX[id]);
+if (s < _gs) { fixed[id] = _gs; _aR = true; }
+else if (s > _gr) { fixed[id] = _gr; _aR = true; }
 });
-if (!_aD) break;
+if (!_aR) break;
 }
 left = D; flexW = 0;
-pos.forEach(function (id) { if (fixed[id] != null) left -= fixed[id]; else flexW += _bO(id); });
-var _aU = 0;
+pos.forEach(function (id) { if (fixed[id] != null) left -= fixed[id]; else flexW += _cg(id); });
+var _bh = 0;
 pos.forEach(function (id) {
 var r = out.recesses[id];
-r.share = fixed[id] != null ? fixed[id] : (flexW > 0 ? Math.max(0, left) * _bO(id) / flexW : 0);
+r.share = fixed[id] != null ? fixed[id] : (flexW > 0 ? Math.max(0, left) * _cg(id) / flexW : 0);
 r.t = Math.min(K.TMAX[id], Math.max(K.TMIN[id] || K.MIN_STRIPE, tOfVolume(id, r.share)));
 r.mL = volumeOfT(id, r.t);
-_aU += r.mL;
+_bh += r.mL;
 });
  
  
-var _dd = D - _aU, _ga = 0;
-while (_dd > 0.5 && _ga++ < 4) {
-var _b9 = 0; pos.forEach(function (id) { _b9 += Math.max(0, volumeOfT(id, K.TMAX[id]) - out.recesses[id].mL); });
-if (_b9 <= 0.5) break;
-var _hF = Math.min(_dd, _b9);
+var _am = D - _bh, _hq = 0;
+while (_am > 0.5 && _hq++ < 4) {
+var _cG = 0; pos.forEach(function (id) { _cG += Math.max(0, volumeOfT(id, K.TMAX[id]) - out.recesses[id].mL); });
+if (_cG <= 0.5) break;
+var take = Math.min(_am, _cG);
 pos.forEach(function (id) {
 var r = out.recesses[id], cap = volumeOfT(id, K.TMAX[id]), free = Math.max(0, cap - r.mL); if (free <= 0) return;
-r.share = r.mL + _hF * free / _b9;
+r.share = r.mL + take * free / _cG;
 r.t = Math.min(K.TMAX[id], Math.max(K.TMIN[id] || K.MIN_STRIPE, tOfVolume(id, r.share)));
 r.mL = volumeOfT(id, r.t);
 });
-_aU = 0; pos.forEach(function (id) { _aU += out.recesses[id].mL; }); _dd = D - _aU;
+_bh = 0; pos.forEach(function (id) { _bh += out.recesses[id].mL; }); _am = D - _bh;
 }
-out.overflow = Math.max(0, D - _aU);
+out.overflow = Math.max(0, D - _bh);
 return out;
 }
 function apply() {
 var t = targets();
 ORDER.forEach(function (id) { COATS[id].t = t.recesses[id].t; });
-_dD(CASE);
+_ew(CASE);
 return t;
 }
 function setCase(c) {
@@ -1181,47 +1192,47 @@ return apply();
 function setCoat(id, t) { COATS[id].t = t; }  
 function coatT(id) { return COATS[id].t; }
  
-function _ca(e, x, y, z, wall, _bf, _gU, _hs, sOuter) {  
-var q = _z(e, x, y, z); if (q > 1) return 0;
-var d = -_2(e, x, y, z, q);
-return d <= wall ? _gU * 256 + sOuter : _bf * 256 + _hs;
+function _cI(e, x, y, z, wall, _bD, _if, _iR, sOuter) {  
+var q = _G(e, x, y, z); if (q > 1) return 0;
+var d = -_aa(e, x, y, z, q);
+return d <= wall ? _if * 256 + sOuter : _bD * 256 + _iR;
 }
-function kidney(e, sin, fat, x, y, z, _ht, _hx, sC, _hn) {
+function kidney(e, sin, fat, x, y, z, _iS, _iX, sC, _iM) {
 if (!near(e, x, y, z, K.PFAT + 1)) return 0;
-var q = _z(e, x, y, z);
+var q = _G(e, x, y, z);
 if (q <= 1) {
-if (_z(sin, x, y, z) <= 1) return MAT.KSINUS * 256 + _hx;
-return (-_2(e, x, y, z, q) <= K.CAPSULE ? GBRIGHT * 256 + sC : MAT.KCORTEX * 256 + _ht);
+if (_G(sin, x, y, z) <= 1) return MAT.KSINUS * 256 + _iX;
+return (-_aa(e, x, y, z, q) <= K.CAPSULE ? GBRIGHT * 256 + sC : MAT.KCORTEX * 256 + _iS);
 }
-if (_z(fat, x, y, z) <= 1) return MAT.PFAT * 256 + _hn;
+if (_G(fat, x, y, z) <= 1) return MAT.PFAT * 256 + _iM;
 return 0;
 }
-function _ex(e, x, y, z) {
+function _fx(e, x, y, z) {
 if (!near(e, x, y, z)) return 0;
-var q = _z(e, x, y, z); if (q > 1) return 0;
-return -_2(e, x, y, z, q) <= _gD ? GBRIGHT * 256 + S.BOWEL_W : MAT.AIR * 256 + S.BOWEL;
+var q = _G(e, x, y, z); if (q > 1) return 0;
+return -_aa(e, x, y, z, q) <= _hU ? GBRIGHT * 256 + S.BOWEL_W : MAT.AIR * 256 + S.BOWEL;
 }
-function _cg(T, x, y, z, _ho, sW, wall) {
-var d = _fg(T, x, y, z); if (d > T.r) return 0;
-return d > T.r - (wall || 2.5) ? GBRIGHT * 256 + sW : MAT.AIR * 256 + _ho;
+function _cQ(T, x, y, z, _iN, sW, wall) {
+var d = _gm(T, x, y, z); if (d > T.r) return 0;
+return d > T.r - (wall || 2.5) ? GBRIGHT * 256 + sW : MAT.AIR * 256 + _iN;
 }
-function _fh(T, x, y, z) {
-var d = _fg({ pts: [T.a, T.b] }, x, y, z); return d <= T.r;
+function _gn(T, x, y, z) {
+var d = _gm({ pts: [T.a, T.b] }, x, y, z); return d <= T.r;
 }
-var _g1 = 16;
+var _ip = 16;
 function classify(x, y, z) {
 if (z > -20 || y < -135 || x < -175 || x > 150) return 0;
-if (!BL) _dD(CASE);
+if (!BL) _ew(CASE);
 var g, i;
-g = _d1.classify(x, y, z); if (g) return g;  
+g = _e0.classify(x, y, z); if (g) return g;  
  
 if (z < -150) {
-if (x < -70) { g = _cg(ASC, x, y, z, S.ASCCOL, S.ASCCOL_W); if (g) return g; }
-if (x > 70) { g = _cg(DESC, x, y, z, S.DESCCOL, S.DESCCOL_W); if (g) return g; }
-if (z < -280 && y < 40) { g = _cg(SIG, x, y, z, S.SIGMOID, S.SIGMOID_W); if (g) return g; g = _cg(RECT, x, y, z, S.RECTUM, S.RECTUM_W, 3); if (g) return g; }
+if (x < -70) { g = _cQ(ASC, x, y, z, S.ASCCOL, S.ASCCOL_W); if (g) return g; }
+if (x > 70) { g = _cQ(DESC, x, y, z, S.DESCCOL, S.DESCCOL_W); if (g) return g; }
+if (z < -280 && y < 40) { g = _cQ(SIG, x, y, z, S.SIGMOID, S.SIGMOID_W); if (g) return g; g = _cQ(RECT, x, y, z, S.RECTUM, S.RECTUM_W, 3); if (g) return g; }
 if (y > 0) {
-for (i = 0; i < LOOPS.length; i++) { g = _ex(LOOPS[i], x, y, z); if (g) return g; }
-if (CASE.bladder !== 'full' && z < -320) { var n = CASE.bladder === 'empty' ? 3 : 1; for (i = 0; i < n; i++) { g = _ex(_gW[i], x, y, z); if (g) return g; } }
+for (i = 0; i < LOOPS.length; i++) { g = _fx(LOOPS[i], x, y, z); if (g) return g; }
+if (CASE.bladder !== 'full' && z < -320) { var n = CASE.bladder === 'empty' ? 3 : 1; for (i = 0; i < n; i++) { g = _fx(_ii[i], x, y, z); if (g) return g; } }
 }
 }
  
@@ -1229,35 +1240,35 @@ if (coatHit('RSUB', x, y, z)) return MAT.FLUID * 256 + S.FF_RSUB;
 if (coatHit('LSUB', x, y, z)) return MAT.FLUID * 256 + S.FF_LSUB;
 if (coatHit('SPR', x, y, z)) return MAT.FLUID * 256 + S.FF_SPR;
  
-g = kidney(RKID, _hh, RFAT, x, y, z, S.RKID, S.RKID_S, S.RKID_C, S.RPFAT); if (g) return g;
-g = kidney(LKID, _gE, _cT, x, y, z, S.LKID, S.LKID_S, S.LKID_C, S.LPFAT); if (g) return g;
-if (near(SPL, x, y, z)) { var _eW = _z(SPL, x, y, z); if (_eW <= 1) return (-_2(SPL, x, y, z, _eW) <= 1 ? GBRIGHT * 256 + S.SPLEEN_C : MAT.SPLEEN * 256 + S.SPLEEN); }
+g = kidney(RKID, _iG, RFAT, x, y, z, S.RKID, S.RKID_S, S.RKID_C, S.RPFAT); if (g) return g;
+g = kidney(LKID, _hV, _dB, x, y, z, S.LKID, S.LKID_S, S.LKID_C, S.LPFAT); if (g) return g;
+if (near(SPL, x, y, z)) { var _fX = _G(SPL, x, y, z); if (_fX <= 1) return (-_aa(SPL, x, y, z, _fX) <= 1 ? GBRIGHT * 256 + S.SPLEEN_C : MAT.SPLEEN * 256 + S.SPLEEN); }
  
 if (z < -280) {
-g = _ca(BL, x, y, z, BL.w, MAT.FLUID, GBRIGHT, S.BLADDER, S.BLADDER_W); if (g) return g;
-if (COATS.PEL.t > 0 && _cv(COATS.PEL.parts[0], BL, COATS.PEL.t, x, y, z)) return MAT.FLUID * 256 + S.FF_PEL;
+g = _cI(BL, x, y, z, BL.w, MAT.FLUID, GBRIGHT, S.BLADDER, S.BLADDER_W); if (g) return g;
+if (COATS.PEL.t > 0 && _c7(COATS.PEL.parts[0], BL, COATS.PEL.t, x, y, z)) return MAT.FLUID * 256 + S.FF_PEL;
 if (UT) {
-if (near(UT, x, y, z)) { if (_z(_dr, x, y, z) <= 1) return GBRIGHT * 256 + S.UTERUS_S; if (_z(UT, x, y, z) <= 1) return MAT.UTERUS * 256 + S.UTERUS; }
-if (COATS.PEL.t > 0 && _cv(COATS.PEL.parts[1], UT, COATS.PEL.t, x, y, z)) return MAT.FLUID * 256 + S.FF_PEL;
+if (near(UT, x, y, z)) { if (_G(_eh, x, y, z) <= 1) return GBRIGHT * 256 + S.UTERUS_S; if (_G(UT, x, y, z) <= 1) return MAT.UTERUS * 256 + S.UTERUS; }
+if (COATS.PEL.t > 0 && _c7(COATS.PEL.parts[1], UT, COATS.PEL.t, x, y, z)) return MAT.FLUID * 256 + S.FF_PEL;
 } else {
-if (PR && near(PR, x, y, z) && _z(PR, x, y, z) <= 1) return MAT.PROST * 256 + S.PROST;
-if (SV) for (i = 0; i < 2; i++) if (near(SV[i], x, y, z) && _z(SV[i], x, y, z) <= 1) return GDARK * 256 + S.SEMV;
+if (PR && near(PR, x, y, z) && _G(PR, x, y, z) <= 1) return MAT.PROST * 256 + S.PROST;
+if (SV) for (i = 0; i < 2; i++) if (near(SV[i], x, y, z) && _G(SV[i], x, y, z) <= 1) return GDARK * 256 + S.SEMV;
 }
 }
  
 if (coatHit('MOR', x, y, z)) return MAT.FLUID * 256 + S.FF_MOR;
 if (coatHit('LOOP', x, y, z)) return MAT.FLUID * 256 + S.FF_LOOP;
-if (z < -120 && y < -20) { if (_fh(_g5, x, y, z) || _fh(_g4, x, y, z)) return MAT.MUSCLE * 256 + S.PSOAS; }
+if (z < -120 && y < -20) { if (_gn(_it, x, y, z) || _gn(_is, x, y, z)) return MAT.MUSCLE * 256 + S.PSOAS; }
  
-if (z < -280 && BL && _z(BL, x, y, z) > 1) {
-var _g7 = _z(BL, x, y, z), _fR = _2(BL, x, y, z, _g7);
-if (_fR <= _g1 && (y - BL.c[1]) < 0) return MAT.SOFT * 256 + S.POUCH;
+if (z < -280 && BL && _G(BL, x, y, z) > 1) {
+var _iw = _G(BL, x, y, z), _g4 = _aa(BL, x, y, z, _iw);
+if (_g4 <= _ip && (y - BL.c[1]) < 0) return MAT.SOFT * 256 + S.POUCH;
 }
 return 0;
 }
 B.setAbdomen(classify);
-B.setDomeTop(function (x, y) { if (Math.abs(x - SPL.c[0]) > SPL.br || Math.abs(y - SPL.c[1]) > SPL.br) return -1e9; var _dq = _hH(SPL, x, y); return _dq > -1e8 ? _dq + COATS.LSUB.t : _dq; });  
-_d1.setCase({ contents: 'empty', volume: 0, age: 40, weight: 70 });  
+B.setDomeTop(function (x, y) { if (Math.abs(x - SPL.c[0]) > SPL.br || Math.abs(y - SPL.c[1]) > SPL.br) return -1e9; var _eg = _i7(SPL, x, y); return _eg > -1e8 ? _eg + COATS.LSUB.t : _eg; });  
+_e0.setCase({ contents: 'empty', volume: 0, age: 40, weight: 70 });  
  
 function along(e, dir, k) { return V.add(e.c, V.mul(V.norm(dir), k)); }
 var L = {
@@ -1267,7 +1278,7 @@ LTIP: [B.P.liverR2.c[0] - 10, B.P.liverR2.c[1] + 5, B.P.liverR2.c[2] - B.P.liver
 RDOME: [-118, -6, 0], RDIA_LAT: [-150, -10, 0],  
 LKID_C: LKID.c.slice(), LKID_UP: along(LKID, LKID.ax[0], 40), LKID_LO: along(LKID, LKID.ax[0], -40),
 SPL_C: SPL.c.slice(), SPL_UP: along(SPL, SPL.ax[0], 45), SPL_LO: along(SPL, SPL.ax[0], -45),
-SPR: along(_cT, [0.6, 0.5, 0.6], 22 + 8), LDIA: [98, -50, 0],
+SPR: along(_dB, [0.6, 0.5, 0.6], 22 + 8), LDIA: [98, -50, 0],
 BL_C: function () { return BL.c.slice(); }, BL_DOME: function () { return [BL.c[0], BL.c[1], BL.c[2] + BL.r[2]]; }, BL_BASE: function () { return [BL.c[0], BL.c[1], BL.c[2] - BL.r[2]]; },
 BL_R: function () { return [BL.c[0] - BL.r[0], BL.c[1], BL.c[2]]; }, BL_L: function () { return [BL.c[0] + BL.r[0], BL.c[1], BL.c[2]]; },
 POUCH: function () { return [BL.c[0], BL.c[1] - BL.r[1] - 8, BL.c[2]]; },
@@ -1278,24 +1289,24 @@ L.RDOME[2] = B.floorZ(L.RDOME[0], L.RDOME[1]); L.RDIA_LAT[2] = B.floorZ(L.RDIA_L
  
 function traceRecesses(log) {
 var name = function (c) { return SIDS[c & 255] || '?'; };
-function _q(title, _I, dir, len) {
+function _t(title, _F, dir, len) {
 var d = V.norm(dir), out = [], last = null, start = 0;
-for (var s = 0; s <= len; s += 1) { var m = name(A.classify(_I[0] + d[0] * s, _I[1] + d[1] * s, _I[2] + d[2] * s)); if (m !== last) { if (last) out.push(last + ':' + start); last = m; start = s; } }
+for (var s = 0; s <= len; s += 1) { var m = name(A.classify(_F[0] + d[0] * s, _F[1] + d[1] * s, _F[2] + d[2] * s)); if (m !== last) { if (last) out.push(last + ':' + start); last = m; start = s; } }
 out.push(last + ':' + start + '-'); log('  ' + title.padEnd(34) + out.join(' '));
 }
 var t = targets();
 log('\nRECESSES  case ' + JSON.stringify(CASE) + '  hidden ' + t.hidden + ' mL, drawn ' + t.drawn.toFixed(0) + ' mL');
 ORDER.forEach(function (id) { var r = t.recesses[id]; log('  ' + id.padEnd(5) + (r.positive ? 'positive' : 'negative').padEnd(9) + 'threshold ' + String(r.threshold).padStart(5) + '  share ' + r.share.toFixed(0).padStart(5) + ' mL  coat t ' + r.t.toFixed(1) + ' mm  (table: ' + (tableFor(id) ? 'yes' : 'estimate') + ')'); });
 log('  material sequences (mm from the start point):');
-_q("Morison's: R kidney centre → liver", RKID.c, [-0.3, 0.85, 0.4], 90);
-_q('liver tip: liver tip landmark → down', L.LTIP, [-0.2, 0.15, -0.97], 60);
-_q('R subphrenic: lateral liver → up', [-110, -8, -120], [0, 0, 1], 120);
-_q('L subphrenic: spleen centre → up-lat', SPL.c, [0.35, -0.2, 0.9], 90);
-_q('splenorenal: L kidney centre → spleen', LKID.c, [0.6, 0.5, 0.6], 90);
-_q('pelvis: bladder centre → back', BL.c, [0, -1, 0.35], 90);
-_q('pelvis: bladder centre → down/back', BL.c, [0, -0.6, -0.8], 90);
-_q('loops: blob centre → up', K.LOOP_BLOB.c, [0, 0, 1], 80);
-_q('suprapubic: skin → bladder', [X0, B.skinY(X0, -350), -350], [0, -1, 0], 160);
+_t("Morison's: R kidney centre → liver", RKID.c, [-0.3, 0.85, 0.4], 90);
+_t('liver tip: liver tip landmark → down', L.LTIP, [-0.2, 0.15, -0.97], 60);
+_t('R subphrenic: lateral liver → up', [-110, -8, -120], [0, 0, 1], 120);
+_t('L subphrenic: spleen centre → up-lat', SPL.c, [0.35, -0.2, 0.9], 90);
+_t('splenorenal: L kidney centre → spleen', LKID.c, [0.6, 0.5, 0.6], 90);
+_t('pelvis: bladder centre → back', BL.c, [0, -1, 0.35], 90);
+_t('pelvis: bladder centre → down/back', BL.c, [0, -0.6, -0.8], 90);
+_t('loops: blob centre → up', K.LOOP_BLOB.c, [0, 0, 1], 80);
+_t('suprapubic: skin → bladder', [X0, B.skinY(X0, -350), -350], [0, -1, 0], 160);
 }
 Z$.Abdomen = {
 K: K, S: S, L: L, FF: FF, ORDER: ORDER, RECESS_NAMES: RECESS_NAMES, COATS: COATS,
@@ -1303,140 +1314,143 @@ getCase: getCase, setCase: setCase, targets: targets, thresholds: thresholds, se
 volumeOfT: volumeOfT, tOfVolume: tOfVolume, tableFor: tableFor, apply: apply,
 classify: classify, coatHit: coatHit, traceRecesses: traceRecesses,
 organs: function () { return { RKID: RKID, LKID: LKID, SPL: SPL, BL: BL, UT: UT, PR: PR, SV: SV, LOOPS: LOOPS, ASC: ASC, DESC: DESC, SIG: SIG, RECT: RECT }; },
-isFluid: function (_N) { return !!FF[SIDS[_N]]; }
+isFluid: function (_X) { return !!FF[SIDS[_X]]; }
 };
 setCase();
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) {
+(function (_e) {
 'use strict';
-var Z$ = _h.Z$, A = Z$.Anatomy, MAT = A.MAT;
+var Z$ = _e.Z$, A = Z$.Anatomy, MAT = A.MAT;
 function geom(pose, D) {
 var R = pose.R || 0, half = ((pose.fov || 90) / 2) * Math.PI / 180;
 return { R: R, half: half, yTop: R * Math.cos(half), yBot: R + D, xMax: (R + D) * Math.sin(half), apex: pose.apex || pose.tip };
 }
-function _fH(pose, D, nb, step, g) {
+function _gP(pose, D, nb, step, g) {
 var _b = g.apex, n = pose.n, L = pose.L, R = g.R, half = g.half;
 var d = new Float64Array(nb), k = new Uint8Array(nb), b, t;
 for (b = 0; b < nb; b++) {
-var ang = -half + (b / (nb - 1)) * 2 * half, _df = Math.sin(ang), _ct = Math.cos(ang);
+var ang = -half + (b / (nb - 1)) * 2 * half, _aK = Math.sin(ang), _av = Math.cos(ang);
 d[b] = D + 1;
 for (t = 1.5; t < D; t += step) {
-var _r = R + t, _du = _df * _r, _a2 = _ct * _r;
-var m = A.blocking(_b[0] + n[0] * _a2 + L[0] * _du, _b[1] + n[1] * _a2 + L[1] * _du, _b[2] + n[2] * _a2 + L[2] * _du);
+var _x = R + t, _ej = _aK * _x, _bo = _av * _x;
+var m = A.blocking(_b[0] + n[0] * _bo + L[0] * _ej, _b[1] + n[1] * _bo + L[1] * _ej, _b[2] + n[2] * _bo + L[2] * _ej);
 if (m) { d[b] = t; k[b] = m === MAT.AIR ? 1 : 2; break; }
 }
 }
 return { d: d, k: k, nb: nb };
 }
-var _cb = null;  
-function rasterBegin(pose, _cB, px, _L) {
-_L = _L || {};
-var D = _cB, g = geom(pose, D), R = g.R, half = g.half;
-var W = Math.ceil(2 * g.xMax / px) + 1, _D = Math.ceil((g.yBot - g.yTop) / px) + 1;
-var blk = _L.noBlock ? null : _fH(pose, D, _L.bins || 161, _L.step || 1, g);
-if (_cb == null) _cb = MAT.SOFT * 256 + (A.SIDX.SKIN || 0);
-var codes = new Uint16Array(W * _D), inS = new Uint8Array(W * _D);
-var _cZ = A.SIDS.length, cnt = new Float64Array(_cZ), sx = new Float64Array(_cZ), sy = new Float64Array(_cZ);
+var _cK = null;  
+function rasterBegin(pose, _de, px, _V) {
+_V = _V || {};
+var D = _de, g = geom(pose, D), R = g.R, half = g.half;
+var W = Math.ceil(2 * g.xMax / px) + 1, _M = Math.ceil((g.yBot - g.yTop) / px) + 1;
+if (Z$.Body && Z$.Body.setSlab) Z$.Body.setSlab(pose.N, OPT.spineSlab);
+var blk = _V.noBlock ? null : _gP(pose, D, _V.bins || 161, _V.step || 1, g);
+if (_cK == null) _cK = MAT.SOFT * 256 + (A.SIDX.SKIN || 0);
+var codes = new Uint16Array(W * _M), inS = new Uint8Array(W * _M);
+var _dI = A.SIDS.length, cnt = new Float64Array(_dI), sx = new Float64Array(_dI), sy = new Float64Array(_dI);
 var act = A.cull(g.apex, pose.N, px);
-return { W: W, H: _D, px: px, D: D, R: R, half: half, yTop: g.yTop, codes: codes, inS: inS, cnt: cnt, sx: sx, sy: sy, pose: pose, blk: blk,
-act: act, apex: g.apex, yBot: g.yBot, binIdx: _L.keepBins && blk ? new Uint16Array(W * _D) : null };
+return { W: W, H: _M, px: px, D: D, R: R, half: half, yTop: g.yTop, codes: codes, inS: inS, cnt: cnt, sx: sx, sy: sy, pose: pose, blk: blk,
+act: act, apex: g.apex, yBot: g.yBot, binIdx: _V.keepBins && blk ? new Uint16Array(W * _M) : null };
 }
-function rasterRows(r, _bg, _B) {
-var _aW = MAT.SHADOW * 256 + A.SIDX.SHADOW, _dk = 2.5;
+function rasterRows(r, _bE, _I) {
+if (Z$.Body && Z$.Body.setSlab) Z$.Body.setSlab(r.pose.N, OPT.spineSlab);
+var _bj = MAT.SHADOW * 256 + A.SIDX.SHADOW, _ea = 2.5;
 var W = r.W, px = r.px, R = r.R, half = r.half, blk = r.blk, codes = r.codes, inS = r.inS, cnt = r.cnt, sx = r.sx, sy = r.sy;
 var pose = r.pose, _b = r.apex, n = pose.n, L = pose.L, act = r.act;
-var halfW = W * px / 2, _de = r.yBot * r.yBot, _db = R * R, _dm = Math.tan(half), i, j;
-if (_B > r.H) _B = r.H;
-for (j = _bg; j < _B; j++) {
+var halfW = W * px / 2, _d2 = r.yBot * r.yBot, _dZ = R * R, _ec = Math.tan(half), i, j;
+if (_I > r.H) _I = r.H;
+for (j = _bE; j < _I; j++) {
 var y = r.yTop + (j + 0.5) * px;
-var _ak = _b[0] + n[0] * y, by = _b[1] + n[1] * y, bz = _b[2] + n[2] * y;
+var _au = _b[0] + n[0] * y, by = _b[1] + n[1] * y, bz = _b[2] + n[2] * y;
 for (i = 0; i < W; i++) {
 var x = (i + 0.5) * px - halfW;
-if (Math.abs(x) > y * _dm) continue;
-var _x = x * x + y * y;
-if (_x > _de || _x < _db) continue;
+if (Math.abs(x) > y * _ec) continue;
+var _s = x * x + y * y;
+if (_s > _d2 || _s < _dZ) continue;
 var k = j * W + i;
 inS[k] = 1;
-var rho = Math.sqrt(_x), c;
+var rho = Math.sqrt(_s), c;
 if (blk) {
-var _G = Math.round((Math.atan2(x, y) + half) / (2 * half) * (blk.nb - 1));
-if (_G < 0) _G = 0; else if (_G >= blk.nb) _G = blk.nb - 1;
-if (r.binIdx) r.binIdx[k] = _G;
-if (rho - R > blk.d[_G] + _dk) { codes[k] = _aW; cnt[_aW & 255]++; continue; }  
+var _q = Math.round((Math.atan2(x, y) + half) / (2 * half) * (blk.nb - 1));
+if (_q < 0) _q = 0; else if (_q >= blk.nb) _q = blk.nb - 1;
+if (r.binIdx) r.binIdx[k] = _q;
+if (rho - R > blk.d[_q] + _ea) { codes[k] = _bj; cnt[_bj & 255]++; continue; }  
 }
-c = A.classify(_ak + L[0] * x, by + L[1] * x, bz + L[2] * x, act);
+c = A.classify(_au + L[0] * x, by + L[1] * x, bz + L[2] * x, act);
  
  
-if (!c && R > 0 && rho - R < 14) c = _cb;
+if (!c && R > 0 && rho - R < 14) c = _cK;
 codes[k] = c;
 if (c) { var s = c & 255; cnt[s]++; sx[s] += x; sy[s] += y; }
 }
 }
 }
-function raster(pose, _cB, px, _L) {
-var r = rasterBegin(pose, _cB, px, _L);
+function raster(pose, _de, px, _V) {
+var r = rasterBegin(pose, _de, px, _V);
 rasterRows(r, 0, r.H);
 return r;
 }
-var _bD = null;
-function _fz() {
-_bD = new Float64Array(4098);
-for (var i = 0; i <= 4097; i++) _bD[i] = Math.atan((i / 2048) - 1);
-return _bD;
+var _b2 = null;
+function _gH() {
+_b2 = new Float64Array(4098);
+for (var i = 0; i <= 4097; i++) _b2[i] = Math.atan((i / 2048) - 1);
+return _b2;
 }
-function rasterRefineRows(r, _x, _bg, _B) {
-var _aW = MAT.SHADOW * 256 + A.SIDX.SHADOW, _dk = 2.5;
-var W = r.W, px = r.px, R = r.R, half = r.half, blk = r.blk, codes = r.codes, inS = r.inS, cnt = r.cnt, _hC = r.sx, _hD = r.sy;
+function rasterRefineRows(r, _s, _bE, _I) {
+if (Z$.Body && Z$.Body.setSlab) Z$.Body.setSlab(r.pose.N, OPT.spineSlab);
+var _bj = MAT.SHADOW * 256 + A.SIDX.SHADOW, _ea = 2.5;
+var W = r.W, px = r.px, R = r.R, half = r.half, blk = r.blk, codes = r.codes, inS = r.inS, cnt = r.cnt, _i3 = r.sx, _i4 = r.sy;
 var pose = r.pose, _b = r.apex, n = pose.n, L = pose.L, act = r.act;
-var halfW = W * px / 2, _de = r.yBot * r.yBot, _db = R * R, _dm = Math.tan(half);
-var _cj = _x.W, _gb = _x.H, _dK = _x.codes, _gq = _x.inS, _da = _x.px, _gc = _cj * _da / 2, _hS = _x.yTop;
-var at = _bD || _fz(), _cW = blk ? blk.nb - 1 : 0, _fy = _cW / (2 * half);
-if (_B > r.H) _B = r.H;
-for (var j = _bg; j < _B; j++) {
+var halfW = W * px / 2, _d2 = r.yBot * r.yBot, _dZ = R * R, _ec = Math.tan(half);
+var _cS = _s.W, _hr = _s.H, _eC = _s.codes, _hG = _s.inS, _dW = _s.px, _hs = _cS * _dW / 2, _ji = _s.yTop;
+var at = _b2 || _gH(), _dG = blk ? blk.nb - 1 : 0, _gG = _dG / (2 * half);
+if (_I > r.H) _I = r.H;
+for (var j = _bE; j < _I; j++) {
 var y = r.yTop + (j + 0.5) * px;
-var _ak = _b[0] + n[0] * y, by = _b[1] + n[1] * y, bz = _b[2] + n[2] * y;
-var _bY = Math.floor((y - _hS) / _da);
+var _au = _b[0] + n[0] * y, by = _b[1] + n[1] * y, bz = _b[2] + n[2] * y;
+var _cq = Math.floor((y - _ji) / _dW);
 for (var i = 0; i < W; i++) {
 var x = (i + 0.5) * px - halfW;
-if (Math.abs(x) > y * _dm) continue;
-var _b7 = x * x + y * y;
-if (_b7 > _de || _b7 < _db) continue;
+if (Math.abs(x) > y * _ec) continue;
+var _cE = x * x + y * y;
+if (_cE > _d2 || _cE < _dZ) continue;
 var k = j * W + i;
 inS[k] = 1;
 var c;
 if (blk) {
-var _dp = ((x / y) + 1) * 2048;  
-var _G = Math.round((at[_dp < 0 ? 0 : _dp > 4096 ? 4096 : Math.round(_dp)] + half) * _fy);
-if (_G < 0) _G = 0; else if (_G > _cW) _G = _cW;
-if (r.binIdx) r.binIdx[k] = _G;
-var _aj = R + blk.d[_G] + _dk;
-if (_b7 > _aj * _aj) { codes[k] = _aW; cnt[_aW & 255]++; continue; }
+var _ef = ((x / y) + 1) * 2048;  
+var _q = Math.round((at[_ef < 0 ? 0 : _ef > 4096 ? 4096 : Math.round(_ef)] + half) * _gG);
+if (_q < 0) _q = 0; else if (_q > _dG) _q = _dG;
+if (r.binIdx) r.binIdx[k] = _q;
+var _at = R + blk.d[_q] + _ea;
+if (_cE > _at * _at) { codes[k] = _bj; cnt[_bj & 255]++; continue; }
 }
  
-var _bU = Math.floor((x + _gc) / _da), _aC = -1;
-if (_bU > 0 && _bU < _cj - 1 && _bY > 0 && _bY < _gb - 1) {
-_aC = _dK[_bY * _cj + _bU];
-for (var _3 = -1; _3 <= 1 && _aC >= 0; _3++) for (var _1 = -1; _1 <= 1; _1++) {
-var _en = (_bY + _3) * _cj + (_bU + _1);
-if (!_gq[_en] || _dK[_en] !== _aC) { _aC = -1; break; }
+var _bd = Math.floor((x + _hs) / _dW), _aQ = -1;
+if (_bd > 0 && _bd < _cS - 1 && _cq > 0 && _cq < _hr - 1) {
+_aQ = _eC[_cq * _cS + _bd];
+for (var _ab = -1; _ab <= 1 && _aQ >= 0; _ab++) for (var _9 = -1; _9 <= 1; _9++) {
+var _O = (_cq + _ab) * _cS + (_bd + _9);
+if (!_hG[_O] || _eC[_O] !== _aQ) { _aQ = -1; break; }
 }
 }
-if (_aC >= 0 && _aC !== _aW) c = _aC;
+if (_aQ >= 0 && _aQ !== _bj) c = _aQ;
 else {
-c = A.classify(_ak + L[0] * x, by + L[1] * x, bz + L[2] * x, act);
-if (!c && R > 0 && Math.sqrt(_b7) - R < 14) c = _cb;
+c = A.classify(_au + L[0] * x, by + L[1] * x, bz + L[2] * x, act);
+if (!c && R > 0 && Math.sqrt(_cE) - R < 14) c = _cK;
 }
 codes[k] = c;
-if (c) { var s = c & 255; cnt[s]++; _hC[s] += x; _hD[s] += y; }
+if (c) { var s = c & 255; cnt[s]++; _i3[s] += x; _i4[s] += y; }
 }
 }
 }
-var _dW = { LAFUN: 'LA', RAFUN: 'RA' };
-var _bB = { LTIP: 'LIVER', SDIA: 'DIAPHRAGM' };  
+var _eT = { LAFUN: 'LA', RAFUN: 'RA' };
+var _b0 = { LTIP: 'LIVER', SDIA: 'DIAPHRAGM' };  
 function foldName(sid) {
-if (_dW[sid]) return _dW[sid];
+if (_eT[sid]) return _eT[sid];
 if (sid.length > 2 && sid.charAt(sid.length - 2) === '_') { var t = sid.slice(-1); if (t === 'W' || t === 'S' || t === 'C') return sid.slice(0, -2); }
 return sid;
 }
@@ -1444,9 +1458,9 @@ function areas(r) {
 var out = {}, a = r.px * r.px / 100;
 for (var s = 1; s < A.SIDS.length; s++) {
 if (!r.cnt[s]) continue;
-var _aw = A.SIDS[s], name = foldName(_aw);
+var _P = A.SIDS[s], name = foldName(_P);
 out[name] = (out[name] || 0) + r.cnt[s] * a;
-if (_bB[_aw]) out[_bB[_aw]] = (out[_bB[_aw]] || 0) + r.cnt[s] * a;
+if (_b0[_P]) out[_b0[_P]] = (out[_b0[_P]] || 0) + r.cnt[s] * a;
 }
 return out;
 }
@@ -1457,39 +1471,39 @@ var LABELLED = ['LV', 'RV', 'LA', 'RA', 'AOROOT', 'AOASC', 'ARCH', 'DAO', 'MPA',
 'LTIP', 'DIAPHRAGM', 'RKID', 'LKID', 'SPLEEN', 'BLADDER', 'UTERUS', 'PROST', 'SEMV', 'RECTUM', 'BOWEL', 'SIGMOID', 'ASCCOL', 'DESCCOL', 'PSOAS',
 'FF_TIP', 'FF_MOR', 'FF_RSUB', 'FF_LSUB', 'FF_SPR', 'FF_PEL', 'FF_LOOP', 'PUBIS', 'ILIUM', 'SACRUM', 'LUNG'];
  
-var _ev = { DIAPHRAGM: 0.6, SDIA: 0.3, LUNG: 3, RIB: 1, PSOAS: 1.5, FF_TIP: 0.15, FF_MOR: 0.15, FF_RSUB: 0.15, FF_LSUB: 0.15, FF_SPR: 0.15, FF_PEL: 0.15, FF_LOOP: 0.3 };
-function _gK(sid) {  
+var _ft = { DIAPHRAGM: 0.6, SDIA: 0.3, LUNG: 3, RIB: 1, PSOAS: 1.5, FF_TIP: 0.15, FF_MOR: 0.15, FF_RSUB: 0.15, FF_LSUB: 0.15, FF_SPR: 0.15, FF_PEL: 0.15, FF_LOOP: 0.3 };
+function _h3(sid) {  
 var out = [];
-for (var s = 1; s < A.SIDS.length; s++) { var _aw = A.SIDS[s]; if (foldName(_aw) === sid || (_bB[_aw] === sid && LABELLED.indexOf(_aw) < 0)) out.push(s); }
+for (var s = 1; s < A.SIDS.length; s++) { var _P = A.SIDS[s]; if (foldName(_P) === sid || (_b0[_P] === sid && LABELLED.indexOf(_P) < 0)) out.push(s); }
 return out;
 }
-function labels(r, _eB) {
-var _5 = [], a = r.px * r.px / 100, halfW = r.W * r.px / 2;
+function labels(r, _fB) {
+var _n = [], a = r.px * r.px / 100, halfW = r.W * r.px / 2;
 LABELLED.forEach(function (sid) {
-var _ad = _gK(sid); if (!_ad.length) return;
-var c = 0, _fc = 0, _fd = 0, _ek = {};
-_ad.forEach(function (s) { c += r.cnt[s]; _fc += r.sx[s]; _fd += r.sy[s]; _ek[s] = 1; });
-var min = (sid === 'MV' || sid === 'TV' || sid === 'AV' || sid === 'PV') ? 0.08 : (_ev[sid] != null ? Math.max(_ev[sid], _eB || 0) : (_eB || 0.5));
+var _ak = _h3(sid); if (!_ak.length) return;
+var c = 0, _gh = 0, _gi = 0, _fi = {};
+_ak.forEach(function (s) { c += r.cnt[s]; _gh += r.sx[s]; _gi += r.sy[s]; _fi[s] = 1; });
+var min = (sid === 'MV' || sid === 'TV' || sid === 'AV' || sid === 'PV') ? 0.08 : (_ft[sid] != null ? Math.max(_ft[sid], _fB || 0) : (_fB || 0.5));
 if (c * a < min) return;
-var cx = _fc / c, cy = _fd / c;
+var cx = _gh / c, cy = _gi / c;
  
-var gi = Math.round((cx + halfW) / r.px - 0.5), _bQ = Math.round((cy - r.yTop) / r.px - 0.5), best = null, _aj = 1e9;
-for (var _av = 0; _av < 60 && !best; _av += 2) {
-for (var _3 = -_av; _3 <= _av; _3 += 1) for (var _1 = -_av; _1 <= _av; _1 += 1) {
-if (Math.max(Math.abs(_1), Math.abs(_3)) !== _av && _av) continue;
-var _bV = gi + _1, _bZ = _bQ + _3; if (_bV < 0 || _bZ < 0 || _bV >= r.W || _bZ >= r.H) continue;
-var _fL = r.codes[_bZ * r.W + _bV] & 255;
-if (_ek[_fL]) { var d = _1 * _1 + _3 * _3; if (d < _aj) { _aj = d; best = [_bV, _bZ]; } }
+var gi = Math.round((cx + halfW) / r.px - 0.5), _cj = Math.round((cy - r.yTop) / r.px - 0.5), best = null, _at = 1e9;
+for (var _aH = 0; _aH < 60 && !best; _aH += 2) {
+for (var _ab = -_aH; _ab <= _aH; _ab += 1) for (var _9 = -_aH; _9 <= _aH; _9 += 1) {
+if (Math.max(Math.abs(_9), Math.abs(_ab)) !== _aH && _aH) continue;
+var _cn = gi + _9, _cr = _cj + _ab; if (_cn < 0 || _cr < 0 || _cn >= r.W || _cr >= r.H) continue;
+var code = r.codes[_cr * r.W + _cn] & 255;
+if (_fi[code]) { var d = _9 * _9 + _ab * _ab; if (d < _at) { _at = d; best = [_cn, _cr]; } }
 }
 }
 if (!best) return;
-_5.push({ sid: sid, name: A.NAMES[sid] || sid, x: (best[0] + 0.5) * r.px - halfW, y: r.yTop + (best[1] + 0.5) * r.px, area: c * a });
+_n.push({ sid: sid, name: A.NAMES[sid] || sid, x: (best[0] + 0.5) * r.px - halfW, y: r.yTop + (best[1] + 0.5) * r.px, area: c * a });
 });
-return _5;
+return _n;
 }
  
 var BASE = [], TEX = [];
-function _m(m, base, _do) { if (m == null) return; BASE[m] = base; TEX[m] = _do; }
+function _m(m, base, _ee) { if (m == null) return; BASE[m] = base; TEX[m] = _ee; }
 _m(MAT.BG, 0.075, 0.5); _m(MAT.BLOOD, 0.012, 0.6); _m(MAT.MYO, 0.47, 0.28); _m(MAT.WALL, 0.58, 0.2);
 _m(MAT.VALVE, 0.97, 0.05); _m(MAT.PERI, 0.85, 0.15); _m(MAT.PAP, 0.52, 0.25); _m(MAT.LIVER, 0.28, 0.3);
 _m(MAT.AIR, 0.98, 0.08); _m(MAT.BONE, 0.95, 0.1); _m(MAT.SOFT, 0.42, 0.4); _m(MAT.DIAPH, 0.82, 0.18); _m(MAT.SHADOW, 0.02, 0.5);  
@@ -1511,123 +1525,123 @@ _m(MAT.SPLEEN, 0.33, 0.22);
 _m(MAT.PFAT, 0.6, 0.25);  
 _m(MAT.UTERUS, 0.36, 0.3);  
 _m(MAT.PROST, 0.4, 0.3);  
-var OPT = { enhance: false, enhanceGain: 0.55, enhanceLen: 40 };  
+var OPT = { spineSlab: 0, enhance: false, enhanceGain: 0.55, enhanceLen: 40 };  
 function setOptions(_b) { for (var k in _b) if (_b[k] !== undefined) OPT[k] = _b[k]; }
-function _an(x, y, z) {
+function _ay(x, y, z) {
 var h = (x * 374761393 + y * 668265263 + z * 1274126177) | 0;
 h = (h ^ (h >>> 13)) * 1274126177 | 0;
 return ((h ^ (h >>> 16)) & 1023) / 511.5 - 1;
 }
  
-function _aZ(x, y, z) {
-var _af = Math.floor(x), _ag = Math.floor(y), _ah = Math.floor(z), _S = x - _af, _aa = y - _ag, _am = z - _ah;
-_S = _S * _S * (3 - 2 * _S); _aa = _aa * _aa * (3 - 2 * _aa); _am = _am * _am * (3 - 2 * _am);
-var a = _an(_af, _ag, _ah), b = _an(_af + 1, _ag, _ah), c = _an(_af, _ag + 1, _ah), d = _an(_af + 1, _ag + 1, _ah);
-var e = _an(_af, _ag, _ah + 1), f = _an(_af + 1, _ag, _ah + 1), g = _an(_af, _ag + 1, _ah + 1), h = _an(_af + 1, _ag + 1, _ah + 1);
-var x1 = a + (b - a) * _S, x2 = c + (d - c) * _S, _fn = e + (f - e) * _S, _hR = g + (h - g) * _S;
-var y1 = x1 + (x2 - x1) * _aa, y2 = _fn + (_hR - _fn) * _aa;
-return y1 + (y2 - y1) * _am;
+function _bm(x, y, z) {
+var _ap = Math.floor(x), _aq = Math.floor(y), _ar = Math.floor(z), _1 = x - _ap, _ah = y - _aq, _ax = z - _ar;
+_1 = _1 * _1 * (3 - 2 * _1); _ah = _ah * _ah * (3 - 2 * _ah); _ax = _ax * _ax * (3 - 2 * _ax);
+var a = _ay(_ap, _aq, _ar), b = _ay(_ap + 1, _aq, _ar), c = _ay(_ap, _aq + 1, _ar), d = _ay(_ap + 1, _aq + 1, _ar);
+var e = _ay(_ap, _aq, _ar + 1), f = _ay(_ap + 1, _aq, _ar + 1), g = _ay(_ap, _aq + 1, _ar + 1), h = _ay(_ap + 1, _aq + 1, _ar + 1);
+var x1 = a + (b - a) * _1, x2 = c + (d - c) * _1, _gv = e + (f - e) * _1, _jh = g + (h - g) * _1;
+var y1 = x1 + (x2 - x1) * _ah, y2 = _gv + (_jh - _gv) * _ah;
+return y1 + (y2 - y1) * _ax;
 }
  
-function _f5(r) {
-var W = r.W, _D = r.H, px = r.px, R = r.R || 0, half = r.half || Math.PI / 4, yTop = r.yTop || 0, halfW = W * px / 2;
+function _hj(r) {
+var W = r.W, _M = r.H, px = r.px, R = r.R || 0, half = r.half || Math.PI / 4, yTop = r.yTop || 0, halfW = W * px / 2;
 var nb = Math.max(64, Math.round(W * 1.2)), nd = Math.ceil(r.D / px) + 1, f = new Float32Array(nb * nd);
 for (var b = 0; b < nb; b++) {
-var ang = -half + (b / (nb - 1)) * 2 * half, _df = Math.sin(ang), _ct = Math.cos(ang), _dv = 0;
+var ang = -half + (b / (nb - 1)) * 2 * half, _aK = Math.sin(ang), _av = Math.cos(ang), _ek = 0;
 for (var d = 0; d < nd; d++) {
-var _r = R + d * px, i = Math.floor((_df * _r + halfW) / px), j = Math.floor((_ct * _r - yTop) / px);
-if (i >= 0 && j >= 0 && i < W && j < _D) { var m = r.codes[j * W + i] >> 8; if (m === MAT.FLUID || m === MAT.FLUIDB) _dv += px; }
-f[b * nd + d] = _dv;
+var _x = R + d * px, i = Math.floor((_aK * _x + halfW) / px), j = Math.floor((_av * _x - yTop) / px);
+if (i >= 0 && j >= 0 && i < W && j < _M) { var m = r.codes[j * W + i] >> 8; if (m === MAT.FLUID || m === MAT.FLUIDB) _ek += px; }
+f[b * nd + d] = _ek;
 }
 }
 return { f: f, nb: nb, nd: nd };
 }
-var _b4 = null;
-function _g2() {  
-_b4 = new Float64Array(4098);
-for (var i = 0; i <= 4097; i++) _b4[i] = Math.pow(i / 2730.6667, 0.85) * 255;
-return _b4;
+var _cB = null;
+function _iq() {  
+_cB = new Float64Array(4098);
+for (var i = 0; i <= 4097; i++) _cB[i] = Math.pow(i / 2730.6667, 0.85) * 255;
+return _cB;
 }
-function shadeRows(r, img, _bg, _B, _bP, _L) {
+function shadeRows(r, img, _bE, _I, _ci, _V) {
 var W = r.W, p = r.pose, _b = p.apex || p.tip, n = p.n, L = p.L;
 var R = r.R || 0, half = r.half || Math.PI / 4, yTop = r.yTop || 0;
-var halfW = W * r.px / 2, g = _bP == null ? 1 : _bP;
-var _al = OPT.enhance ? (r._fp || (r._fp = _f5(r))) : null;
-var grid = _L && _L.noiseGrid >= 2 ? Math.round(_L.noiseGrid) : 0;
-var _b6 = grid ? (_b4 || _g2()) : null, binIdx = grid ? r.binIdx : null;
-var _cF = 0, _aJ = null, _aK = null;
-if (grid) _cF = Math.floor(W / grid) + 2;
-function _eG(j) {  
-var out = new Float64Array(_cF), y = yTop + (j + 0.5) * r.px;
-for (var gi = 0; gi < _cF; gi++) {
+var halfW = W * r.px / 2, g = _ci == null ? 1 : _ci;
+var _aw = OPT.enhance ? (r._fp || (r._fp = _hj(r))) : null;
+var grid = _V && _V.noiseGrid >= 2 ? Math.round(_V.noiseGrid) : 0;
+var _cD = grid ? (_cB || _iq()) : null, binIdx = grid ? r.binIdx : null;
+var _dm = 0, _aY = null, _aZ = null;
+if (grid) _dm = Math.floor(W / grid) + 2;
+function _fI(j) {  
+var out = new Float64Array(_dm), y = yTop + (j + 0.5) * r.px;
+for (var gi = 0; gi < _dm; gi++) {
 var x = (gi * grid + 0.5) * r.px - halfW;
-var _aL = _b[0] + n[0] * y + L[0] * x, _az = _b[1] + n[1] * y + L[1] * x, _aM = _b[2] + n[2] * y + L[2] * x;
-out[gi] = _aZ(_aL / 1.4, _az / 1.4, _aM / 1.4) * 0.7 + _aZ(_aL / 3.7 + 17, _az / 3.7, _aM / 3.7) * 0.5;
+var _a3 = _b[0] + n[0] * y + L[0] * x, _aM = _b[1] + n[1] * y + L[1] * x, _a4 = _b[2] + n[2] * y + L[2] * x;
+out[gi] = _bm(_a3 / 1.4, _aM / 1.4, _a4 / 1.4) * 0.7 + _bm(_a3 / 3.7 + 17, _aM / 3.7, _a4 / 3.7) * 0.5;
 }
 return out;
 }
-if (_B > r.H) _B = r.H;
-for (var j = _bg; j < _B; j++) {
+if (_I > r.H) _I = r.H;
+for (var j = _bE; j < _I; j++) {
 var y = yTop + (j + 0.5) * r.px;
-var _aa = 0;
+var _ah = 0;
 if (grid) {  
-var _aT = Math.floor(j / grid) * grid;
-if (!_aJ || _aJ.j !== _aT) { _aJ = _eG(_aT); _aJ.j = _aT; _aK = null; }
-if (!_aK) { _aK = _eG(_aT + grid); _aK.j = _aT + grid; }
-_aa = (j - _aT) / grid;
+var _bf = Math.floor(j / grid) * grid;
+if (!_aY || _aY.j !== _bf) { _aY = _fI(_bf); _aY.j = _bf; _aZ = null; }
+if (!_aZ) { _aZ = _fI(_bf + grid); _aZ.j = _bf + grid; }
+_ah = (j - _bf) / grid;
 }
 for (var i = 0; i < W; i++) {
 var k = j * W + i, q = k * 4;
 if (!r.inS[k]) { img[q + 3] = 0; continue; }
 var x = (i + 0.5) * r.px - halfW, c = r.codes[k], m = c >> 8;
-var rho = Math.sqrt(x * x + y * y), depth = rho - R, _dx = 1.05 - 0.4 * (depth / r.D);
-if (_al) {
-var fb = Math.round((Math.atan2(x, y) + half) / (2 * half) * (_al.nb - 1)), _ba = Math.floor(depth / r.px);
-if (fb < 0) fb = 0; else if (fb >= _al.nb) fb = _al.nb - 1;
-if (_ba < 0) _ba = 0; else if (_ba >= _al.nd) _ba = _al.nd - 1;
-var _dU = _al.f[fb * _al.nd + _ba];
-if (_dU > 0 && m !== MAT.FLUID && m !== MAT.FLUIDB && m !== MAT.SHADOW) _dx *= 1 + OPT.enhanceGain * Math.min(1, _dU / OPT.enhanceLen);
+var rho = Math.sqrt(x * x + y * y), depth = rho - R, _en = 1.05 - 0.4 * (depth / r.D);
+if (_aw) {
+var fb = Math.round((Math.atan2(x, y) + half) / (2 * half) * (_aw.nb - 1)), _bx = Math.floor(depth / r.px);
+if (fb < 0) fb = 0; else if (fb >= _aw.nb) fb = _aw.nb - 1;
+if (_bx < 0) _bx = 0; else if (_bx >= _aw.nd) _bx = _aw.nd - 1;
+var _eR = _aw.f[fb * _aw.nd + _bx];
+if (_eR > 0 && m !== MAT.FLUID && m !== MAT.FLUIDB && m !== MAT.SHADOW) _en *= 1 + OPT.enhanceGain * Math.min(1, _eR / OPT.enhanceLen);
 }
-var _aL = _b[0] + n[0] * y + L[0] * x, _az = _b[1] + n[1] * y + L[1] * x, _aM = _b[2] + n[2] * y + L[2] * x;
-var _ae;
+var _a3 = _b[0] + n[0] * y + L[0] * x, _aM = _b[1] + n[1] * y + L[1] * x, _a4 = _b[2] + n[2] * y + L[2] * x;
+var _an;
 if (grid) {
-var _dZ = i / grid, _aG = Math.floor(_dZ), _S = _dZ - _aG;
-var _eF = _aJ[_aG] + (_aJ[_aG + 1] - _aJ[_aG]) * _S;
-var _gO = _aK[_aG] + (_aK[_aG + 1] - _aK[_aG]) * _S;
-_ae = _eF + (_gO - _eF) * _aa;
-} else _ae = _aZ(_aL / 1.4, _az / 1.4, _aM / 1.4) * 0.7 + _aZ(_aL / 3.7 + 17, _az / 3.7, _aM / 3.7) * 0.5;
-var v = (BASE[m] || 0) * (1 + (TEX[m] || 0) * _ae);
-if (m === MAT.BLOOD || m === MAT.FLUID) v = 0.012 + 0.012 * _ae;
-else if (m === MAT.FLUIDB) { v = 0.012 + 0.012 * _ae; var _Y = _aZ(_aL / 1.1 + 31, _az / 1.1, _aM / 1.1); if (_Y > 0.62) v = 0.55 + (_Y - 0.62) * 2; }
-else if (m === MAT.SOLID) { var _aE = _aZ(_aL / 2.6 + 7, _az / 2.6, _aM / 2.6); v = 0.5 + 0.28 * _aE + 0.12 * _ae; }
-else if (m === MAT.MUSCLE) { v = 0.28 + 0.1 * _ae + 0.08 * Math.sin((_az) * 1.3 + _ae * 2); }
+var _eX = i / grid, _aV = Math.floor(_eX), _1 = _eX - _aV;
+var _fH = _aY[_aV] + (_aY[_aV + 1] - _aY[_aV]) * _1;
+var _h7 = _aZ[_aV] + (_aZ[_aV + 1] - _aZ[_aV]) * _1;
+_an = _fH + (_h7 - _fH) * _ah;
+} else _an = _bm(_a3 / 1.4, _aM / 1.4, _a4 / 1.4) * 0.7 + _bm(_a3 / 3.7 + 17, _aM / 3.7, _a4 / 3.7) * 0.5;
+var v = (BASE[m] || 0) * (1 + (TEX[m] || 0) * _an);
+if (m === MAT.BLOOD || m === MAT.FLUID) v = 0.012 + 0.012 * _an;
+else if (m === MAT.FLUIDB) { v = 0.012 + 0.012 * _an; var _6 = _bm(_a3 / 1.1 + 31, _aM / 1.1, _a4 / 1.1); if (_6 > 0.62) v = 0.55 + (_6 - 0.62) * 2; }
+else if (m === MAT.SOLID) { var _aS = _bm(_a3 / 2.6 + 7, _aM / 2.6, _a4 / 2.6); v = 0.5 + 0.28 * _aS + 0.12 * _an; }
+else if (m === MAT.MUSCLE) { v = 0.28 + 0.1 * _an + 0.08 * Math.sin((_aM) * 1.3 + _an * 2); }
 if (m === MAT.SHADOW && r.blk) {  
-var _7;
-if (binIdx) _7 = binIdx[k];
+var _ae;
+if (binIdx) _ae = binIdx[k];
 else {
-_7 = Math.round((Math.atan2(x, y) + half) / (2 * half) * (r.blk.nb - 1));
-if (_7 < 0) _7 = 0; else if (_7 >= r.blk.nb) _7 = r.blk.nb - 1;
+_ae = Math.round((Math.atan2(x, y) + half) / (2 * half) * (r.blk.nb - 1));
+if (_ae < 0) _ae = 0; else if (_ae >= r.blk.nb) _ae = r.blk.nb - 1;
 }
-if (r.blk.k[_7] === 1) {  
-var _r = depth / r.blk.d[_7], _cX = Math.round(_r);
-if (_cX >= 2 && Math.abs(_r - _cX) * r.blk.d[_7] < 1.3) v = 0.34 / _cX;
-else v += 0.05 * Math.max(0, _ae);  
+if (r.blk.k[_ae] === 1) {  
+var _x = depth / r.blk.d[_ae], _aE = Math.round(_x);
+if (_aE >= 2 && Math.abs(_x - _aE) * r.blk.d[_ae] < 1.3) v = 0.34 / _aE;
+else v += 0.05 * Math.max(0, _an);  
 }
 }
 if (depth < 2.5) v = Math.max(v, 0.5 - depth * 0.1);  
 var edge = Math.abs(Math.atan2(x, y)) / half; if (edge > 0.92) v *= 1 - (edge - 0.92) * 5;
-v = Math.max(0, v * _dx * g);
-var _bd;
-if (_b6) { var _ch = v * 2730.6667; if (_ch > 4096) _ch = 4096; var v0 = _ch | 0; _bd = _b6[v0] + (_b6[v0 + 1] - _b6[v0]) * (_ch - v0); }
-else _bd = Math.pow(v, 0.85) * 255;
-img[q] = _bd; img[q + 1] = _bd * 0.985; img[q + 2] = _bd * 0.95; img[q + 3] = 255;
+v = Math.max(0, v * _en * g);
+var _bA;
+if (_cD) { var _aL = v * 2730.6667; if (_aL > 4096) _aL = 4096; var v0 = _aL | 0; _bA = _cD[v0] + (_cD[v0 + 1] - _cD[v0]) * (_aL - v0); }
+else _bA = Math.pow(v, 0.85) * 255;
+img[q] = _bA; img[q + 1] = _bA * 0.985; img[q + 2] = _bA * 0.95; img[q + 3] = 255;
 }
 }
 return img;
 }
-function shade(r, _bP) { return shadeRows(r, new Uint8ClampedArray(r.W * r.H * 4), 0, r.H, _bP); }
-function outline(r, _gN) {
-var pts = [], R = r.R || 0, half = r.half || Math.PI / 4, D = r.D, k, ang, n = _gN || 24;
+function shade(r, _ci) { return shadeRows(r, new Uint8ClampedArray(r.W * r.H * 4), 0, r.H, _ci); }
+function outline(r, _h6) {
+var pts = [], R = r.R || 0, half = r.half || Math.PI / 4, D = r.D, k, ang, n = _h6 || 24;
 for (k = 0; k <= n; k++) { ang = -half + (2 * half) * k / n; pts.push([Math.sin(ang) * (R + D), Math.cos(ang) * (R + D)]); }
 if (R > 0) for (k = n; k >= 0; k--) { ang = -half + (2 * half) * k / n; pts.push([Math.sin(ang) * R, Math.cos(ang) * R]); }
 else pts.push([0, 0]);
@@ -1639,16 +1653,16 @@ BASE: BASE, TEX: TEX, HALF: Math.PI / 4, setOptions: setOptions, OPT: OPT, LABEL
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) {
+(function (_e) {
 'use strict';
-var Z$ = _h.Z$, V = Z$.V, B = Z$.Body, DEG = V.DEG;
-var _cy = 'abdominal';
-function setConvention(c) { _cy = c === 'cardiac' ? 'cardiac' : 'abdominal'; }
-function convention() { return _cy; }
-var _aI = 'supine';
-function setPosition(p) { _aI = p || 'supine'; B.setPosition(_aI); }
-function positionFor() { return _aI; }
-function position() { return _aI; }
+var Z$ = _e.Z$, V = Z$.V, B = Z$.Body, DEG = V.DEG;
+var _db = 'abdominal';
+function setConvention(c) { _db = c === 'cardiac' ? 'cardiac' : 'abdominal'; }
+function convention() { return _db; }
+var _aX = 'supine';
+function setPosition(p) { _aX = p || 'supine'; B.setPosition(_aX); }
+function positionFor() { return _aX; }
+function position() { return _aX; }
 var PROBE = { R: 60, fov: 65 };  
 var WINDOWS = {}, ORDER = [];
 function setWindows(table, order) {
@@ -1668,30 +1682,30 @@ return _b;
 function pose(w, state) {
 var W = WINDOWS[w]; if (!W) return null;
 var st = clampState(w, state);
-B.setPosition(_aI);
+B.setPosition(_aX);
 var S = B.surface(st.u, st.v, W); if (!S) return null;
-var _as = S.n, base = S.p;
+var _aD = S.n, base = S.p;
 if (W.press && st.press) {
-base = V.add(S.p, V.mul(_as, st.press));  
-var _cf = W.pressTilt ? (W.tiltV ? Math.max(0, Math.min(1, (st.v - W.tiltV[0]) / (W.tiltV[1] - W.tiltV[0]))) : 1) : 0;
-if (_cf > 0) {
-var ax = V.norm(V.cross(_as, [0, 0, 1]));
-_as = V.norm(V.rot(_as, ax, _cf * (st.press / W.press[1]) * W.pressTilt * DEG));
+base = V.add(S.p, V.mul(_aD, st.press));  
+var _cP = W.pressTilt ? (W.tiltV ? Math.max(0, Math.min(1, (st.v - W.tiltV[0]) / (W.tiltV[1] - W.tiltV[0]))) : 1) : 0;
+if (_cP > 0) {
+var ax = V.norm(V.cross(_aD, [0, 0, 1]));
+_aD = V.norm(V.rot(_aD, ax, _cP * (st.press / W.press[1]) * W.pressTilt * DEG));
 }
 }
-var i = V.perp(W.i0 || [0, 0, 1], _as);  
-i = V.rot(i, _as, st.rot * DEG);  
-var e = V.cross(_as, i);  
-var n = V.rot(_as, i, st.fan * DEG);  
+var i = V.perp(W.i0 || [0, 0, 1], _aD);  
+i = V.rot(i, _aD, st.rot * DEG);  
+var e = V.cross(_aD, i);  
+var n = V.rot(_aD, i, st.fan * DEG);  
 e = V.rot(e, i, st.fan * DEG);
 n = V.rot(n, e, st.rock * DEG);  
 i = V.rot(i, e, st.rock * DEG);
-var L = _cy === 'cardiac' ? i : V.mul(i, -1);
+var L = _db === 'cardiac' ? i : V.mul(i, -1);
 var N = V.norm(V.cross(L, n)), Nc = V.norm(V.cross(i, n));
 n = V.norm(n);
-var tip = V.add(base, V.mul(n, 2)), _c9 = W.probe || PROBE;
-return { tip: tip, apex: V.sub(tip, V.mul(n, _c9.R)), R: _c9.R, fov: _c9.fov, n: n, L: V.norm(L), N: N, Nc: Nc, i: V.norm(i), t: V.norm(e),
-state: st, win: w, surf: S.p, pos: _aI };
+var tip = V.add(base, V.mul(n, 2)), _dV = W.probe || PROBE;
+return { tip: tip, apex: V.sub(tip, V.mul(n, _dV.R)), R: _dV.R, fov: _dV.fov, n: n, L: V.norm(L), N: N, Nc: Nc, i: V.norm(i), t: V.norm(e),
+state: st, win: w, surf: S.p, pos: _aX };
 }
  
 function centreBlock(p, depth) {
@@ -1704,14 +1718,14 @@ return null;
 var TTE = Z$.TTE = {
 WINDOWS: WINDOWS, ORDER: ORDER, PROBE: PROBE, setWindows: setWindows, pose: pose, clampState: clampState, centreBlock: centreBlock,
 setConvention: setConvention, convention: convention,
-setPosition: setPosition, positionFor: positionFor, position: position, positionOverride: function () { return _aI; }
+setPosition: setPosition, positionFor: positionFor, position: position, positionOverride: function () { return _aX; }
 };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) {
+(function (_e) {
 'use strict';
-var Z$ = _h.Z$, PROBE = { R: 60, fov: 65 };
+var Z$ = _e.Z$, PROBE = { R: 60, fov: 65 };
 var WINDOWS = {
 ruq: {
 id: 'ruq', name: 'Right flank', pos: 'supine', side: 'right', phi0: -90,
@@ -1740,18 +1754,18 @@ hint: 'Just above the pubic bone in the midline; aim down into the pelvis, behin
 }
 };
 Z$.TTE.setWindows(WINDOWS, ['ruq', 'luq', 'pelvis']);
-Z$.Echo.setOptions({ enhance: true });  
+Z$.Echo.setOptions({ enhance: true, spineSlab: 6 });  
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) {
+(function (_e) {
 'use strict';
-var Z$ = _h.Z$, V = Z$.V, A = Z$.Anatomy, B = Z$.Body, _A = Z$.Abdomen, Echo = Z$.Echo, MAT = A.MAT, SIDS = A.SIDS, SIDX = A.SIDX;
+var Z$ = _e.Z$, V = Z$.V, A = Z$.Anatomy, B = Z$.Body, _H = Z$.Abdomen, Echo = Z$.Echo, MAT = A.MAT, SIDS = A.SIDS, SIDX = A.SIDX;
 function sid(s) { if (!(s in SIDX)) { SIDX[s] = SIDS.length; SIDS.push(s); } return SIDX[s]; }
-var DEG = V.DEG, X0 = B.P.X0, _P = _A.S, GBRIGHT = MAT.GBRIGHT;
+var DEG = V.DEG, X0 = B.P.X0, _Z = _H.S, GBRIGHT = MAT.GBRIGHT;
  
 MAT.KPYR = 40; MAT.KCORTB = 41; MAT.CLOT = 42; MAT.MASS = 43;
-function _m(m, base, _do) { Echo.BASE[m] = base; Echo.TEX[m] = _do; }
+function _m(m, base, _ee) { Echo.BASE[m] = base; Echo.TEX[m] = _ee; }
 _m(MAT.KPYR, 0.10, 0.35);  
 _m(MAT.KCORTB, 0.40, 0.35);  
 _m(MAT.CLOT, 0.36, 0.55);  
@@ -1761,16 +1775,16 @@ var S = {};
 ['RK_UP', 'RK_LO', 'RK_HIL', 'RK_PYR', 'RK_CAV', 'RK_ERP', 'RK_CYST', 'RK_CYST_W', 'RK_MASS', 'RK_STONE', 'RK_VEIN',
 'LK_UP', 'LK_LO', 'LK_HIL', 'LK_PYR', 'LK_CAV', 'LK_ERP', 'LK_CYST', 'LK_CYST_W', 'LK_MASS', 'LK_STONE', 'LK_VEIN',
 'BL_NECK', 'FOLEY', 'FOLEY_W', 'CATH', 'CLOT'].forEach(function (s) { S[s] = sid(s); });
-var _e = A.NAMES;
-_e.RK_UP = 'Upper pole'; _e.RK_LO = 'Lower pole'; _e.RK_HIL = 'Hilum'; _e.RK_PYR = 'Pyramid'; _e.RK_CAV = 'Collecting system'; _e.RK_ERP = 'Extra-renal pelvis';
-_e.RK_CYST = 'Cyst'; _e.RK_MASS = 'Mass'; _e.RK_STONE = 'Stone'; _e.RK_VEIN = 'Renal vein';
-_e.LK_UP = 'Upper pole'; _e.LK_LO = 'Lower pole'; _e.LK_HIL = 'Hilum'; _e.LK_PYR = 'Pyramid'; _e.LK_CAV = 'Collecting system'; _e.LK_ERP = 'Extra-renal pelvis';
-_e.LK_CYST = 'Cyst'; _e.LK_MASS = 'Mass'; _e.LK_STONE = 'Stone'; _e.LK_VEIN = 'Renal vein';
-_e.BL_NECK = 'Bladder neck'; _e.FOLEY = 'Foley balloon'; _e.CATH = 'Catheter'; _e.CLOT = 'Echodensity';
+var _f = A.NAMES;
+_f.RK_UP = 'Upper pole'; _f.RK_LO = 'Lower pole'; _f.RK_HIL = 'Hilum'; _f.RK_PYR = 'Pyramid'; _f.RK_CAV = 'Collecting system'; _f.RK_ERP = 'Extra-renal pelvis';
+_f.RK_CYST = 'Cyst'; _f.RK_MASS = 'Mass'; _f.RK_STONE = 'Stone'; _f.RK_VEIN = 'Renal vein';
+_f.LK_UP = 'Upper pole'; _f.LK_LO = 'Lower pole'; _f.LK_HIL = 'Hilum'; _f.LK_PYR = 'Pyramid'; _f.LK_CAV = 'Collecting system'; _f.LK_ERP = 'Extra-renal pelvis';
+_f.LK_CYST = 'Cyst'; _f.LK_MASS = 'Mass'; _f.LK_STONE = 'Stone'; _f.LK_VEIN = 'Renal vein';
+_f.BL_NECK = 'Bladder neck'; _f.FOLEY = 'Foley balloon'; _f.CATH = 'Catheter'; _f.CLOT = 'Echodensity';
 ['RK_CAV', 'LK_CAV', 'RK_ERP', 'LK_ERP', 'RK_CYST', 'LK_CYST', 'RK_MASS', 'LK_MASS', 'RK_STONE', 'LK_STONE', 'FOLEY', 'CLOT', 'CATH'].forEach(function (s) { if (Echo.LABELLED.indexOf(s) < 0) Echo.LABELLED.push(s); });
  
 var K = {
-PFAT: _A.K.PFAT, CAPSULE: _A.K.CAPSULE,  
+PFAT: _H.K.PFAT, CAPSULE: _H.K.CAPSULE,  
 OUTER: [55, 27, 15],  
 FRAME: { medial: [0.80, 0.60, 0] },
 SINUS: { f: [0.62, 0.41, 0.33], shift: 4 },  
@@ -1809,166 +1823,166 @@ CLOT: { r: [9, 7, 6] }
 };
 K.FOLEY.R = Math.cbrt(K.FOLEY.mL * 1000 * 3 / (4 * Math.PI));  
  
-function _0(x, a, b) { return x < a ? a : x > b ? b : x; }
-function _au(l, c, r) { var a = (l[0] - c[0]) / r[0], b = (l[1] - c[1]) / r[1], d = (l[2] - c[2]) / r[2]; return Math.sqrt(a * a + b * b + d * d); }
-function _9(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+function _8(x, a, b) { return x < a ? a : x > b ? b : x; }
+function _aG(l, c, r) { var a = (l[0] - c[0]) / r[0], b = (l[1] - c[1]) / r[1], d = (l[2] - c[2]) / r[2]; return Math.sqrt(a * a + b * b + d * d); }
+function _ag(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
  
-function _bu(l, a, b) {
-var _c = b[0] - a[0], dy = b[1] - a[1], _g = b[2] - a[2], L2 = _c * _c + dy * dy + _g * _g || 1e-9;
-var t = ((l[0] - a[0]) * _c + (l[1] - a[1]) * dy + (l[2] - a[2]) * _g) / L2; t = _0(t, 0, 1);
-return Math.hypot(l[0] - a[0] - _c * t, l[1] - a[1] - dy * t, l[2] - a[2] - _g * t);
+function _bR(l, a, b) {
+var _c = b[0] - a[0], dy = b[1] - a[1], _h = b[2] - a[2], L2 = _c * _c + dy * dy + _h * _h || 1e-9;
+var t = ((l[0] - a[0]) * _c + (l[1] - a[1]) * dy + (l[2] - a[2]) * _h) / L2; t = _8(t, 0, 1);
+return Math.hypot(l[0] - a[0] - _c * t, l[1] - a[1] - dy * t, l[2] - a[2] - _h * t);
 }
  
-function _eZ(l, d, c, r) {
-var _j = 0, _i = 200;
-for (var k = 0; k < 30; k++) { var m = (_j + _i) / 2; if (_au([l[0] + d[0] * m, l[1] + d[1] * m, l[2] + d[2] * m], c, r) <= 1) _j = m; else _i = m; }
-return (_j + _i) / 2;
+function _f0(l, d, c, r) {
+var _i = 0, hi = 200;
+for (var k = 0; k < 30; k++) { var m = (_i + hi) / 2; if (_aG([l[0] + d[0] * m, l[1] + d[1] * m, l[2] + d[2] * m], c, r) <= 1) _i = m; else hi = m; }
+return (_i + hi) / 2;
 }
  
-var _b2 = _A.organs();
-function _dC(side, _T) {
-var base = side === 'right' ? _b2.RKID : _b2.LKID;
-var eL = base.ax[0], _cV = side === 'right' ? K.FRAME.medial : [-K.FRAME.medial[0], K.FRAME.medial[1], K.FRAME.medial[2]];
-var eM = V.perp(_cV, eL), eA = side === 'right' ? V.norm(V.cross(eL, eM)) : V.norm(V.cross(eM, eL));  
-var s = _T.length / K.LENGTH.normal, r = [K.OUTER[0] * s, K.OUTER[1] * s, K.OUTER[2] * s];
+var _cy = _H.organs();
+function _ev(side, _2) {
+var base = side === 'right' ? _cy.RKID : _cy.LKID;
+var eL = base.ax[0], _dE = side === 'right' ? K.FRAME.medial : [-K.FRAME.medial[0], K.FRAME.medial[1], K.FRAME.medial[2]];
+var eM = V.perp(_dE, eL), eA = side === 'right' ? V.norm(V.cross(eL, eM)) : V.norm(V.cross(eM, eL));  
+var s = _2.length / K.LENGTH.normal, r = [K.OUTER[0] * s, K.OUTER[1] * s, K.OUTER[2] * s];
 var _a = { side: side, c: base.c.slice(), eL: eL, eM: eM, eA: eA, r: r, rFat: [r[0] + K.PFAT, r[1] + K.PFAT, r[2] + K.PFAT],
-pad: Math.max(r[0], r[1], r[2]) + K.PFAT + 16, cortex: _T.cortex, cortexMat: _T.echo === 'increased' ? MAT.KCORTB : MAT.KCORTEX,
-grade: _T.hydro, extra: _T.extra, pre: side === 'right' ? 'RK_' : 'LK_' };
+pad: Math.max(r[0], r[1], r[2]) + K.PFAT + 16, cortex: _2.cortex, cortexMat: _2.echo === 'increased' ? MAT.KCORTB : MAT.KCORTEX,
+grade: _2.hydro, extra: _2.extra, pre: side === 'right' ? 'RK_' : 'LK_' };
 _a.sinus = { c: [0, K.SINUS.shift * s, 0], r: [r[0] * K.SINUS.f[0], r[1] * K.SINUS.f[1], r[2] * K.SINUS.f[2]] };
 _a.hil = { dir: [0, Math.cos(K.HILUM.ang * DEG), Math.sin(K.HILUM.ang * DEG)], r: K.HILUM.r * s };
-_a.hil.exit = _eZ(_a.sinus.c, _a.hil.dir, [0, 0, 0], r);  
+_a.hil.exit = _f0(_a.sinus.c, _a.hil.dir, [0, 0, 0], r);  
 _a.hil.reach = _a.hil.exit + K.HILUM.reach;
  
-var keep = K.CAPSULE + _T.cortex, _bf = [r[0] - keep, r[1] - keep, r[2] - keep];
-var prominent = _T.extra === 'prominent';
+var keep = K.CAPSULE + _2.cortex, _bD = [r[0] - keep, r[1] - keep, r[2] - keep];
+var prominent = _2.extra === 'prominent';
 _a.pyr = [];
 K.PYR.at.forEach(function (pa) {
-var p = pa[0], _eU = pa[1] * DEG, w = Math.sqrt(Math.max(0, 1 - p * p));
-var _bF = [_bf[0] * p, -_bf[1] * w * Math.cos(_eU), _bf[2] * w * Math.sin(_eU)];  
-var dir = V.norm(V.sub(_a.sinus.c, _bF)), _hG = _eZ(_a.sinus.c, V.mul(dir, -1), _a.sinus.c, _a.sinus.r);
-var apex = V.sub(_a.sinus.c, V.mul(dir, _hG)), h = _9(_bF, apex) * (prominent ? K.PYR.prominentGrow : 1);
+var p = pa[0], _fV = pa[1] * DEG, w = Math.sqrt(Math.max(0, 1 - p * p));
+var _b5 = [_bD[0] * p, -_bD[1] * w * Math.cos(_fV), _bD[2] * w * Math.sin(_fV)];  
+var dir = V.norm(V.sub(_a.sinus.c, _b5)), _i6 = _f0(_a.sinus.c, V.mul(dir, -1), _a.sinus.c, _a.sinus.r);
+var apex = V.sub(_a.sinus.c, V.mul(dir, _i6)), h = _ag(_b5, apex) * (prominent ? K.PYR.prominentGrow : 1);
 if (h < K.PYR.minH) return;
-var rb = _0(K.PYR.rbFrac * h, K.PYR.rbMin, K.PYR.rbMax);
-if (prominent) _bF = V.sub(apex, V.mul(dir, h));
-_a.pyr.push({ p: p, ang: pa[1], base: _bF, apex: apex, dir: dir, out: V.mul(dir, -1), h: h, rb: rb });
+var rb = _8(K.PYR.rbFrac * h, K.PYR.rbMin, K.PYR.rbMax);
+if (prominent) _b5 = V.sub(apex, V.mul(dir, h));
+_a.pyr.push({ p: p, ang: pa[1], base: _b5, apex: apex, dir: dir, out: V.mul(dir, -1), h: h, rb: rb });
 });
  
-var g = K.GRADE[_T.hydro] || K.GRADE.none, tree = [], ap = g.ap;
+var g = K.GRADE[_2.hydro] || K.GRADE.none, tree = [], ap = g.ap;
 _a.g = g; _a.tree = tree;
-var hubU = [_a.sinus.r[0] * K.PELVIS.hub, _a.sinus.c[1], 0], hubL = [-_a.sinus.r[0] * K.PELVIS.hub, _a.sinus.c[1], 0], _cG = [0, _a.sinus.c[1] - 0.55 * _a.sinus.r[1], 0];
-var _c3 = [0, _a.sinus.c[1] + K.PELVIS.shift, 0];
-_a.hubs = { U: hubU, L: hubL, M: _cG }; _a.pelvisC = _c3;
+var hubU = [_a.sinus.r[0] * K.PELVIS.hub, _a.sinus.c[1], 0], hubL = [-_a.sinus.r[0] * K.PELVIS.hub, _a.sinus.c[1], 0], _dn = [0, _a.sinus.c[1] - 0.55 * _a.sinus.r[1], 0];
+var _dO = [0, _a.sinus.c[1] + K.PELVIS.shift, 0];
+_a.hubs = { U: hubU, L: hubL, M: _dn }; _a.pelvisC = _dO;
 if (ap > 0) {
-tree.push({ t: 'E', c: _c3, r: [K.PELVIS.f[0] * ap / 2, K.PELVIS.f[1] * ap / 2, K.PELVIS.f[2] * ap / 2] });
-[hubU, hubL, _cG].forEach(function (_aQ) { tree.push({ t: 'T', a: _c3, b: _aQ, r: g.major }); tree.push({ t: 'S', c: _aQ, r: g.major * 1.2 }); });
-if (g.minor > 0) _a.pyr.forEach(function (_f) {
-var _aQ = _f.p > 0.15 ? hubU : _f.p < -0.15 ? hubL : _cG;
-var off = g.cupFrac ? Math.max(g.cupOff, g.cupFrac * _f.h) : g.cupOff, _ha = g.cupFrac ? Math.max(g.minor, g.cupFrac * _f.h) : g.minor;
-var _dL = V.add(_f.apex, V.mul(_f.out, off));
-tree.push({ t: 'T', a: _aQ, b: _dL, r: g.minor * 0.75 }); tree.push({ t: 'S', c: _dL, r: _ha });
+tree.push({ t: 'E', c: _dO, r: [K.PELVIS.f[0] * ap / 2, K.PELVIS.f[1] * ap / 2, K.PELVIS.f[2] * ap / 2] });
+[hubU, hubL, _dn].forEach(function (hb) { tree.push({ t: 'T', a: _dO, b: hb, r: g.major }); tree.push({ t: 'S', c: hb, r: g.major * 1.2 }); });
+if (g.minor > 0) _a.pyr.forEach(function (_g) {
+var hb = _g.p > 0.15 ? hubU : _g.p < -0.15 ? hubL : _dn;
+var off = g.cupFrac ? Math.max(g.cupOff, g.cupFrac * _g.h) : g.cupOff, _iz = g.cupFrac ? Math.max(g.minor, g.cupFrac * _g.h) : g.minor;
+var _eF = V.add(_g.apex, V.mul(_g.out, off));
+tree.push({ t: 'T', a: hb, b: _eF, r: g.minor * 0.75 }); tree.push({ t: 'S', c: _eF, r: _iz });
 });
 }
-var _cR = K.CAPSULE + (g.cortexMin != null ? Math.min(g.cortexMin, _T.cortex) : _T.cortex);
-_a.cap = [r[0] - _cR, r[1] - _cR, r[2] - _cR];
+var _dz = K.CAPSULE + (g.cortexMin != null ? Math.min(g.cortexMin, _2.cortex) : _2.cortex);
+_a.cap = [r[0] - _dz, r[1] - _dz, r[2] - _dz];
  
-var X = K.EXTRA, _n = _T.extra;
-function _fb(p, _cn, _r) { var w = Math.sqrt(Math.max(0, 1 - p * p)), a = _cn * DEG; return [_r[0] * p, -_r[1] * w * Math.cos(a), _r[2] * w * Math.sin(a)]; }
-function _eN(pt) { return V.norm([pt[0] / (r[0] * r[0]), pt[1] / (r[1] * r[1]), pt[2] / (r[2] * r[2])]); }
-if (_n === 'cyst' || _n === 'complex') {
-var _aE = X[_n], at = _aE.at[side], _bx = _fb(at[0], at[1], r), n = _eN(_bx);
-_a.cyst = { c: V.add(_bx, V.mul(n, _aE.out - _aE.r)), r: _aE.r, wall: _aE.wall, septum: _n === 'complex' ? V.norm([0.4, 0.8, 0.45]) : null };
-} else if (_n === 'parapelvic') {
-var _c8 = X.parapelvic; _a.cyst = { c: V.add(_a.sinus.c, _c8.c), r: _c8.r, wall: _c8.wall, septum: null };
-} else if (_n === 'mass') {
-var ms = X.mass, _ez = ms.at[side], _eE = _fb(_ez[0], _ez[1], r), _gL = _eN(_eE), _Q = V.add(_eE, V.mul(_gL, ms.out - ms.r[0]));
-_a.mass = [{ c: _Q, r: ms.r[0] }, { c: V.add(_Q, [7, -4, 3]), r: ms.r[1] }, { c: V.add(_Q, [-6, -2, -5]), r: ms.r[2] }];
-} else if (_n === 'erp') {
-var _a7 = X.erp, _fY = V.add(V.add(_a.sinus.c, V.mul(_a.hil.dir, _a.hil.exit + _a7.out)), [0, 0, _a7.ant[side] * s]);
-_a.erp = { c: _fY, r: [_a7.ap / 2 * 1.3, _a7.ap / 2 * 1.15, _a7.ap / 2 * 1.1] };
-} else if (_n === 'stone') {
-var _j = null; _a.pyr.forEach(function (_f) { if (!_j || _f.p < _j.p) _j = _f; });
-_a.stone = { c: V.add(_j.apex, V.mul(_j.dir, 2.5)), r: X.stone.r };
+var X = K.EXTRA, _l = _2.extra;
+function _gg(p, _cX, _x) { var w = Math.sqrt(Math.max(0, 1 - p * p)), a = _cX * DEG; return [_x[0] * p, -_x[1] * w * Math.cos(a), _x[2] * w * Math.sin(a)]; }
+function _fO(pt) { return V.norm([pt[0] / (r[0] * r[0]), pt[1] / (r[1] * r[1]), pt[2] / (r[2] * r[2])]); }
+if (_l === 'cyst' || _l === 'complex') {
+var _aS = X[_l], at = _aS.at[side], _bV = _gg(at[0], at[1], r), n = _fO(_bV);
+_a.cyst = { c: V.add(_bV, V.mul(n, _aS.out - _aS.r)), r: _aS.r, wall: _aS.wall, septum: _l === 'complex' ? V.norm([0.4, 0.8, 0.45]) : null };
+} else if (_l === 'parapelvic') {
+var _dU = X.parapelvic; _a.cyst = { c: V.add(_a.sinus.c, _dU.c), r: _dU.r, wall: _dU.wall, septum: null };
+} else if (_l === 'mass') {
+var ms = X.mass, _fz = ms.at[side], _fF = _gg(_fz[0], _fz[1], r), _h4 = _fO(_fF), _K = V.add(_fF, V.mul(_h4, ms.out - ms.r[0]));
+_a.mass = [{ c: _K, r: ms.r[0] }, { c: V.add(_K, [7, -4, 3]), r: ms.r[1] }, { c: V.add(_K, [-6, -2, -5]), r: ms.r[2] }];
+} else if (_l === 'erp') {
+var _bu = X.erp, _di = V.add(V.add(_a.sinus.c, V.mul(_a.hil.dir, _a.hil.exit + _bu.out)), [0, 0, _bu.ant[side] * s]);
+_a.erp = { c: _di, r: [_bu.ap / 2 * 1.3, _bu.ap / 2 * 1.15, _bu.ap / 2 * 1.1] };
+} else if (_l === 'stone') {
+var _i = null; _a.pyr.forEach(function (_g) { if (!_i || _g.p < _i.p) _i = _g; });
+_a.stone = { c: V.add(_i.apex, V.mul(_i.dir, 2.5)), r: X.stone.r };
 }
  
-var _ci = _n === 'vessels' ? K.VEIN.dilated : K.VEIN.r, _C = _a.hil.dir, _fm = [0, -_C[2] * K.VEIN.ant, _C[1] * K.VEIN.ant];  
-_a.vein = [{ a: V.add(V.add(_a.sinus.c, V.mul(_C, K.VEIN.in)), _fm), b: V.add(V.add(_a.sinus.c, V.mul(_C, _a.hil.exit + K.VEIN.len)), _fm), r: _ci }];
-if (_n === 'vessels') _a.vein.push({ a: V.add(V.add(_a.sinus.c, V.mul(_C, K.VEIN.in + 4)), [0, 0, -2.2 * _ci]), b: V.add(V.add(_a.sinus.c, V.mul(_C, _a.hil.exit + K.VEIN.len)), [0, 0, -2.2 * _ci]), r: _ci * 0.7 });  
+var _cR = _l === 'vessels' ? K.VEIN.dilated : K.VEIN.r, _L = _a.hil.dir, _gt = [0, -_L[2] * K.VEIN.ant, _L[1] * K.VEIN.ant];  
+_a.vein = [{ a: V.add(V.add(_a.sinus.c, V.mul(_L, K.VEIN.in)), _gt), b: V.add(V.add(_a.sinus.c, V.mul(_L, _a.hil.exit + K.VEIN.len)), _gt), r: _cR }];
+if (_l === 'vessels') _a.vein.push({ a: V.add(V.add(_a.sinus.c, V.mul(_L, K.VEIN.in + 4)), [0, 0, -2.2 * _cR]), b: V.add(V.add(_a.sinus.c, V.mul(_L, _a.hil.exit + K.VEIN.len)), [0, 0, -2.2 * _cR]), r: _cR * 0.7 });  
 _a.pyrDark = prominent ? K.PYR.prominentDark : null;
-_a.sids = { K: side === 'right' ? _P.RKID : _P.LKID, C: side === 'right' ? _P.RKID_C : _P.LKID_C, SN: side === 'right' ? _P.RKID_S : _P.LKID_S, F: side === 'right' ? _P.RPFAT : _P.LPFAT,
+_a.sids = { K: side === 'right' ? _Z.RKID : _Z.LKID, C: side === 'right' ? _Z.RKID_C : _Z.LKID_C, SN: side === 'right' ? _Z.RKID_S : _Z.LKID_S, F: side === 'right' ? _Z.RPFAT : _Z.LPFAT,
 UP: S[_a.pre + 'UP'], LO: S[_a.pre + 'LO'], HIL: S[_a.pre + 'HIL'], PYR: S[_a.pre + 'PYR'], CAV: S[_a.pre + 'CAV'], ERP: S[_a.pre + 'ERP'],
 CYST: S[_a.pre + 'CYST'], CYSTW: S[_a.pre + 'CYST_W'], MASS: S[_a.pre + 'MASS'], STONE: S[_a.pre + 'STONE'], VEIN: S[_a.pre + 'VEIN'] };
 return _a;
 }
-function local(_a, x, y, z) { var _c = x - _a.c[0], dy = y - _a.c[1], _g = z - _a.c[2]; return [_c * _a.eL[0] + dy * _a.eL[1] + _g * _a.eL[2], _c * _a.eM[0] + dy * _a.eM[1] + _g * _a.eM[2], _c * _a.eA[0] + dy * _a.eA[1] + _g * _a.eA[2]]; }
+function local(_a, x, y, z) { var _c = x - _a.c[0], dy = y - _a.c[1], _h = z - _a.c[2]; return [_c * _a.eL[0] + dy * _a.eL[1] + _h * _a.eL[2], _c * _a.eM[0] + dy * _a.eM[1] + _h * _a.eM[2], _c * _a.eA[0] + dy * _a.eA[1] + _h * _a.eA[2]]; }
 function world(_a, l) { return [_a.c[0] + l[0] * _a.eL[0] + l[1] * _a.eM[0] + l[2] * _a.eA[0], _a.c[1] + l[0] * _a.eL[1] + l[1] * _a.eM[1] + l[2] * _a.eA[1], _a.c[2] + l[0] * _a.eL[2] + l[1] * _a.eM[2] + l[2] * _a.eA[2]]; }
-function _ff(tree, l) {
+function _gk(tree, l) {
 for (var i = 0; i < tree.length; i++) {
 var e = tree[i];
-if (e.t === 'S') { if (_9(l, e.c) <= e.r) return true; }
-else if (e.t === 'T') { if (_bu(l, e.a, e.b) <= e.r) return true; }
-else if (_au(l, e.c, e.r) <= 1) return true;
+if (e.t === 'S') { if (_ag(l, e.c) <= e.r) return true; }
+else if (e.t === 'T') { if (_bR(l, e.a, e.b) <= e.r) return true; }
+else if (_aG(l, e.c, e.r) <= 1) return true;
 }
 return false;
 }
-function _gn(_a, l) {  
+function _hD(_a, l) {  
 var d = V.sub(l, _a.sinus.c), t = V.dot(d, _a.hil.dir);
 if (t < 0 || t > _a.hil.reach) return false;
 return Math.hypot(d[0] - _a.hil.dir[0] * t, d[1] - _a.hil.dir[1] * t, d[2] - _a.hil.dir[2] * t) <= _a.hil.r;
 }
-function _g6(_a, l) {
+function _iv(_a, l) {
 for (var i = 0; i < _a.pyr.length; i++) {
-var _f = _a.pyr[i], t = (l[0] - _f.apex[0]) * _f.out[0] + (l[1] - _f.apex[1]) * _f.out[1] + (l[2] - _f.apex[2]) * _f.out[2];
-if (t < 0 || t > _f.h) continue;
-var _n = l[0] - _f.apex[0] - _f.out[0] * t, _t = l[1] - _f.apex[1] - _f.out[1] * t, _u = l[2] - _f.apex[2] - _f.out[2] * t;
-if (_n * _n + _t * _t + _u * _u <= (_f.rb * t / _f.h) * (_f.rb * t / _f.h)) return true;
+var _g = _a.pyr[i], t = (l[0] - _g.apex[0]) * _g.out[0] + (l[1] - _g.apex[1]) * _g.out[1] + (l[2] - _g.apex[2]) * _g.out[2];
+if (t < 0 || t > _g.h) continue;
+var _l = l[0] - _g.apex[0] - _g.out[0] * t, _p = l[1] - _g.apex[1] - _g.out[1] * t, _z = l[2] - _g.apex[2] - _g.out[2] * t;
+if (_l * _l + _p * _p + _z * _z <= (_g.rb * t / _g.h) * (_g.rb * t / _g.h)) return true;
 }
 return false;
 }
  
-function _eq(_a, x, y, z) {
-var _c = x - _a.c[0], dy = y - _a.c[1], _g = z - _a.c[2];
-if (_c * _c + dy * dy + _g * _g > _a.pad * _a.pad) return 0;
-var l = local(_a, x, y, z), _s = _a.sids, d, q;
+function _fn(_a, x, y, z) {
+var _c = x - _a.c[0], dy = y - _a.c[1], _h = z - _a.c[2];
+if (_c * _c + dy * dy + _h * _h > _a.pad * _a.pad) return 0;
+var l = local(_a, x, y, z), _y = _a.sids, d, q;
  
-if (_a.cyst) { d = _9(l, _a.cyst.c); if (d <= _a.cyst.r) { if (d > _a.cyst.r - _a.cyst.wall) return GBRIGHT * 256 + _s.CYSTW; if (_a.cyst.septum && Math.abs(V.dot(V.sub(l, _a.cyst.c), _a.cyst.septum)) <= 0.6) return GBRIGHT * 256 + _s.CYSTW; return MAT.FLUID * 256 + _s.CYST; } }
-if (_a.mass) for (var i = 0; i < _a.mass.length; i++) if (_9(l, _a.mass[i].c) <= _a.mass[i].r) return MAT.MASS * 256 + _s.MASS;
-if (_a.erp && _au(l, _a.erp.c, _a.erp.r) <= 1) return MAT.FLUID * 256 + _s.ERP;
-q = _au(l, [0, 0, 0], _a.r);
-var _bX = _gn(_a, l), v;
+if (_a.cyst) { d = _ag(l, _a.cyst.c); if (d <= _a.cyst.r) { if (d > _a.cyst.r - _a.cyst.wall) return GBRIGHT * 256 + _y.CYSTW; if (_a.cyst.septum && Math.abs(V.dot(V.sub(l, _a.cyst.c), _a.cyst.septum)) <= 0.6) return GBRIGHT * 256 + _y.CYSTW; return MAT.FLUID * 256 + _y.CYST; } }
+if (_a.mass) for (var i = 0; i < _a.mass.length; i++) if (_ag(l, _a.mass[i].c) <= _a.mass[i].r) return MAT.MASS * 256 + _y.MASS;
+if (_a.erp && _aG(l, _a.erp.c, _a.erp.r) <= 1) return MAT.FLUID * 256 + _y.ERP;
+q = _aG(l, [0, 0, 0], _a.r);
+var _cp = _hD(_a, l), v;
 if (q > 1) {
-if (_a.tree.length && _bX && _ff(_a.tree, l)) return MAT.FLUID * 256 + _s.CAV;  
-for (v = 0; v < _a.vein.length; v++) if (_bu(l, _a.vein[v].a, _a.vein[v].b) <= _a.vein[v].r) return MAT.BLOOD * 256 + _s.VEIN;
-if (_au(l, [0, 0, 0], _a.rFat) <= 1) return MAT.PFAT * 256 + _s.F;
+if (_a.tree.length && _cp && _gk(_a.tree, l)) return MAT.FLUID * 256 + _y.CAV;  
+for (v = 0; v < _a.vein.length; v++) if (_bR(l, _a.vein[v].a, _a.vein[v].b) <= _a.vein[v].r) return MAT.BLOOD * 256 + _y.VEIN;
+if (_aG(l, [0, 0, 0], _a.rFat) <= 1) return MAT.PFAT * 256 + _y.F;
 return 0;
 }
 var rho = Math.hypot(l[0], l[1], l[2]), depth = rho * (1 / q - 1);  
-if (depth <= K.CAPSULE && !_bX) return GBRIGHT * 256 + _s.C;  
-if (_a.stone && _9(l, _a.stone.c) <= _a.stone.r) return MAT.BONE * 256 + _s.STONE;
-if (_a.tree.length && (_bX || _au(l, [0, 0, 0], _a.cap) <= 1) && _ff(_a.tree, l)) return MAT.FLUID * 256 + _s.CAV;  
-for (v = 0; v < _a.vein.length; v++) if (_bu(l, _a.vein[v].a, _a.vein[v].b) <= _a.vein[v].r) return MAT.BLOOD * 256 + _s.VEIN;
-if (_au(l, _a.sinus.c, _a.sinus.r) <= 1) return MAT.KSINUS * 256 + _s.SN;
-if (_bX) return MAT.KSINUS * 256 + _s.HIL;
-if (_g6(_a, l)) return MAT.KPYR * 256 + _s.PYR;
-var pole = l[0] > _a.r[0] - 15 ? _s.UP : l[0] < 15 - _a.r[0] ? _s.LO : _s.K;
+if (depth <= K.CAPSULE && !_cp) return GBRIGHT * 256 + _y.C;  
+if (_a.stone && _ag(l, _a.stone.c) <= _a.stone.r) return MAT.BONE * 256 + _y.STONE;
+if (_a.tree.length && (_cp || _aG(l, [0, 0, 0], _a.cap) <= 1) && _gk(_a.tree, l)) return MAT.FLUID * 256 + _y.CAV;  
+for (v = 0; v < _a.vein.length; v++) if (_bR(l, _a.vein[v].a, _a.vein[v].b) <= _a.vein[v].r) return MAT.BLOOD * 256 + _y.VEIN;
+if (_aG(l, _a.sinus.c, _a.sinus.r) <= 1) return MAT.KSINUS * 256 + _y.SN;
+if (_cp) return MAT.KSINUS * 256 + _y.HIL;
+if (_iv(_a, l)) return MAT.KPYR * 256 + _y.PYR;
+var pole = l[0] > _a.r[0] - 15 ? _y.UP : l[0] < 15 - _a.r[0] ? _y.LO : _y.K;
 return _a.cortexMat * 256 + pole;
 }
  
-function _ei(e, x, y, z) {
-var _c = x - e.c[0], dy = y - e.c[1], _g = z - e.c[2], a = e.ax, _c4 = K.PFAT + 0.5;
-var _U = (_c * a[0][0] + dy * a[0][1] + _g * a[0][2]) / (e.r[0] + _c4), _V = (_c * a[1][0] + dy * a[1][1] + _g * a[1][2]) / (e.r[1] + _c4), _F = (_c * a[2][0] + dy * a[2][1] + _g * a[2][2]) / (e.r[2] + _c4);
-return _U * _U + _V * _V + _F * _F <= 1;
+function _ff(e, x, y, z) {
+var _c = x - e.c[0], dy = y - e.c[1], _h = z - e.c[2], a = e.ax, _dP = K.PFAT + 0.5;
+var _3 = (_c * a[0][0] + dy * a[0][1] + _h * a[0][2]) / (e.r[0] + _dP), _4 = (_c * a[1][0] + dy * a[1][1] + _h * a[1][2]) / (e.r[1] + _dP), _N = (_c * a[2][0] + dy * a[2][1] + _h * a[2][2]) / (e.r[2] + _dP);
+return _3 * _3 + _4 * _4 + _N * _N <= 1;
 }
  
-var _k = null;  
+var _j = null;  
 function shapeQ(b, x, y, z) {  
 var u = Math.abs(x - b.c[0]) / b.ax[0], w = (z - b.c[2]) / b.ax[2], by = b.ax[1];
 if (b.taper && w > 0) by *= 1 - b.taper * w;  
-var v = Math.abs(y - b.c[1]) / by, _fA = Math.abs(w), n = b.n;
-return Math.pow(Math.pow(u, n) + Math.pow(v, n) + Math.pow(_fA, n), 1 / n);
+var v = Math.abs(y - b.c[1]) / by, _gI = Math.abs(w), n = b.n;
+return Math.pow(Math.pow(u, n) + Math.pow(v, n) + Math.pow(_gI, n), 1 / n);
 }
 function shapeVolumeFactor(n) {  
-function _ew(x) { var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5], y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015; for (var j = 0; j < 6; j++) s += c[j] / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
-return Math.exp(3 * _ew(1 + 1 / n) - _ew(1 + 3 / n));
+function _fv(x) { var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5], y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015; for (var j = 0; j < 6; j++) s += c[j] / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
+return Math.exp(3 * _fv(1 + 1 / n) - _fv(1 + 3 / n));
 }
 function bladderScale(shape, mL) {  
 var T = Z$.BLADDER && Z$.BLADDER.tables && Z$.BLADDER.tables[shape];
@@ -1977,44 +1991,44 @@ if (mL <= T[0][1]) return T[0][0];
 for (var i = 1; i < T.length; i++) if (mL <= T[i][1]) { var f = (mL - T[i - 1][1]) / (T[i][1] - T[i - 1][1]); return T[i - 1][0] + (T[i][0] - T[i - 1][0]) * f; }
 var a = T[T.length - 2], b = T[T.length - 1]; return b[0] + (mL - b[1]) / (b[1] - a[1]) * (b[0] - a[0]);
 }
-var _w = K.BLADDER.shapes[shape], base = K.BLADDER.base, f = shapeVolumeFactor(_w.n) * (_w.taper ? 1 - 0.2 * _w.taper : 1);
+var _C = K.BLADDER.shapes[shape], base = K.BLADDER.base, f = shapeVolumeFactor(_C.n) * (_C.taper ? 1 - 0.2 * _C.taper : 1);
 return Math.cbrt(mL * 1000 / (f * 8 * base[0] * base[1] * base[2]));
 }
-function buildBladder(_Z, sex) {
-var _di = K.BLADDER.shapes[_Z.shape] ? _Z.shape : 'ellipsoid', _w = K.BLADDER.shapes[_di];
-var mL = typeof _Z.volume === 'number' ? _Z.volume : (K.BLADDER.presets[_Z.volume] != null ? K.BLADDER.presets[_Z.volume] : K.BLADDER.presets.full);
-var k = bladderScale(_di, mL), base = K.BLADDER.base;
+function buildBladder(_7, sex) {
+var _d8 = K.BLADDER.shapes[_7.shape] ? _7.shape : 'ellipsoid', _C = K.BLADDER.shapes[_d8];
+var mL = typeof _7.volume === 'number' ? _7.volume : (K.BLADDER.presets[_7.volume] != null ? K.BLADDER.presets[_7.volume] : K.BLADDER.presets.full);
+var k = bladderScale(_d8, mL), base = K.BLADDER.base;
 var ax = [base[0] * k, base[1] * k, base[2] * k];
-var wall = _Z.wall === 'thick' ? K.BLADDER.wall.thick : (mL <= 25 ? K.BLADDER.wall.empty : K.BLADDER.wall.normal);
-var b = { c: [X0, K.BLADDER.front - ax[1], K.BLADDER.floor + ax[2]], ax: ax, n: _w.n, taper: _w.taper || 0, wall: wall, mL: mL, k: k, shape: _di, f: _w.f, foley: _Z.foley === 'balloon', contents: _Z.contents };
+var wall = _7.wall === 'thick' ? K.BLADDER.wall.thick : (mL <= 25 ? K.BLADDER.wall.empty : K.BLADDER.wall.normal);
+var b = { c: [X0, K.BLADDER.front - ax[1], K.BLADDER.floor + ax[2]], ax: ax, n: _C.n, taper: _C.taper || 0, wall: wall, mL: mL, k: k, shape: _d8, f: _C.f, foley: _7.foley === 'balloon', contents: _7.contents };
 b.br = Math.max(ax[0], ax[1], ax[2]) + wall + 2;
 if (b.foley) {
 var R = K.FOLEY.R;
 b.balloon = { c: [X0, b.c[1] - 0.1 * ax[1], K.BLADDER.floor + R + 1], r: R };
 b.shaft = { a: b.balloon.c, b: [X0, b.c[1] - 0.1 * ax[1] - 4, B.P.zPubis - 2], r: K.FOLEY.shaft };
-b.br = Math.max(b.br, _9(b.balloon.c, b.c) + R + wall + 2);
+b.br = Math.max(b.br, _ag(b.balloon.c, b.c) + R + wall + 2);
 }
-if (_Z.contents === 'clot') {
-var _cz = K.CLOT.r, _Q = [X0 + 4, b.c[1] - 0.5 * ax[1], b.c[2] - 0.25 * ax[2]];
-b.clot = [{ c: _Q, r: _cz[0] }, { c: V.add(_Q, [8, 2, 5]), r: _cz[1] }, { c: V.add(_Q, [-7, 3, -4]), r: _cz[2] }];
+if (_7.contents === 'clot') {
+var _a7 = K.CLOT.r, _K = [X0 + 4, b.c[1] - 0.5 * ax[1], b.c[2] - 0.25 * ax[2]];
+b.clot = [{ c: _K, r: _a7[0] }, { c: V.add(_K, [8, 2, 5]), r: _a7[1] }, { c: V.add(_K, [-7, 3, -4]), r: _a7[2] }];
 }
 b.neckZ = b.c[2] - ax[2] + 10;
 return b;
 }
-function _fE(b, x, y, z) {
-var _c = x - b.c[0], dy = y - b.c[1], _g = z - b.c[2];
-if (_c * _c + dy * dy + _g * _g > b.br * b.br) return 0;
-var q = shapeQ(b, x, y, z), rho = Math.hypot(_c, dy, _g) || 1e-6, _fT = rho * (1 - 1 / q);  
-var _gp = q <= 1, _bJ = b.balloon ? _9([x, y, z], b.balloon.c) - b.balloon.r : 1e9;
-if (b.shaft && _bu([x, y, z], b.shaft.a, b.shaft.b) <= b.shaft.r && _bJ > 0) {
-return (_bu([x, y, z], b.shaft.a, b.shaft.b) <= K.FOLEY.lumen ? MAT.FLUID : GBRIGHT) * 256 + S.CATH;
+function _gM(b, x, y, z) {
+var _c = x - b.c[0], dy = y - b.c[1], _h = z - b.c[2];
+if (_c * _c + dy * dy + _h * _h > b.br * b.br) return 0;
+var q = shapeQ(b, x, y, z), rho = Math.hypot(_c, dy, _h) || 1e-6, _g7 = rho * (1 - 1 / q);  
+var _hF = q <= 1, _cb = b.balloon ? _ag([x, y, z], b.balloon.c) - b.balloon.r : 1e9;
+if (b.shaft && _bR([x, y, z], b.shaft.a, b.shaft.b) <= b.shaft.r && _cb > 0) {
+return (_bR([x, y, z], b.shaft.a, b.shaft.b) <= K.FOLEY.lumen ? MAT.FLUID : GBRIGHT) * 256 + S.CATH;
 }
-if (_bJ <= 0) return (_bJ > -K.FOLEY.wall ? GBRIGHT * 256 + S.FOLEY_W : MAT.FLUID * 256 + S.FOLEY);
-if (_gp) {
-if (b.clot) for (var i = 0; i < b.clot.length; i++) if (_9([x, y, z], b.clot[i].c) <= b.clot[i].r) return MAT.CLOT * 256 + S.CLOT;
-return MAT.FLUID * 256 + (z < b.neckZ && Math.abs(_c) < 14 ? S.BL_NECK : _P.BLADDER);
+if (_cb <= 0) return (_cb > -K.FOLEY.wall ? GBRIGHT * 256 + S.FOLEY_W : MAT.FLUID * 256 + S.FOLEY);
+if (_hF) {
+if (b.clot) for (var i = 0; i < b.clot.length; i++) if (_ag([x, y, z], b.clot[i].c) <= b.clot[i].r) return MAT.CLOT * 256 + S.CLOT;
+return MAT.FLUID * 256 + (z < b.neckZ && Math.abs(_c) < 14 ? S.BL_NECK : _Z.BLADDER);
 }
-if (_fT <= b.wall || _bJ <= b.wall) return GBRIGHT * 256 + _P.BLADDER_W;
+if (_g7 <= b.wall || _cb <= b.wall) return GBRIGHT * 256 + _Z.BLADDER_W;
 return 0;
 }
  
@@ -2024,16 +2038,16 @@ left: { hydro: 'none', length: 110, cortex: 8, echo: 'normal', extra: 'none' },
 bladder: { volume: 'full', shape: 'ellipsoid', foley: 'none', contents: 'clear', wall: 'normal' },
 sex: 'f', fluid: 0
 };
-var _ao = { right: null, left: null };
+var _az = { right: null, left: null };
 function getCase() { return JSON.parse(JSON.stringify(CASE)); }
-function _eA(_bM, src) { for (var k in src) if (src[k] !== undefined) { if (src[k] && typeof src[k] === 'object' && _bM[k] && typeof _bM[k] === 'object') _eA(_bM[k], src[k]); else _bM[k] = src[k]; } }
+function _fA(_ce, src) { for (var k in src) if (src[k] !== undefined) { if (src[k] && typeof src[k] === 'object' && _ce[k] && typeof _ce[k] === 'object') _fA(_ce[k], src[k]); else _ce[k] = src[k]; } }
 function apply() {
-_ao.right = _dC('right', CASE.right); _ao.left = _dC('left', CASE.left);
-_k = buildBladder(CASE.bladder, CASE.sex);
-_A.K.BLADDER.renal = { c: _k.c.slice(), r: [_k.ax[0], _k.ax[2], _k.ax[1]], w: _k.wall, mL: _k.mL };
-_A.setCase({ volume: CASE.fluid || 0, source: 'pelvis', sex: CASE.sex, bladder: 'renal', position: 'supine' });
+_az.right = _ev('right', CASE.right); _az.left = _ev('left', CASE.left);
+_j = buildBladder(CASE.bladder, CASE.sex);
+_H.K.BLADDER.renal = { c: _j.c.slice(), r: [_j.ax[0], _j.ax[2], _j.ax[1]], w: _j.wall, mL: _j.mL };
+_H.setCase({ volume: CASE.fluid || 0, source: 'pelvis', sex: CASE.sex, bladder: 'renal', position: 'supine' });
 }
-function setCase(c) { if (c) _eA(CASE, c); apply(); return getCase(); }
+function setCase(c) { if (c) _fA(CASE, c); apply(); return getCase(); }
  
 function kidneyPreset(side, _b) {
 var k = {};
@@ -2043,49 +2057,49 @@ if (_b.hydro != null) k.hydro = _b.hydro; if (_b.echo != null) k.echo = _b.echo;
 var c = {}; c[side] = k; return setCase(c);
 }
  
-var _fs = _A.classify;
+var _gz = _H.classify;
 function classify(x, y, z) {
 var g;
 if (z > -275 && z < -90) {
-g = _eq(_ao.right, x, y, z); if (g) return g;
-g = _eq(_ao.left, x, y, z); if (g) return g;
-if (_ei(_b2.RKID, x, y, z) || _ei(_b2.LKID, x, y, z)) return 0;  
+g = _fn(_az.right, x, y, z); if (g) return g;
+g = _fn(_az.left, x, y, z); if (g) return g;
+if (_ff(_cy.RKID, x, y, z) || _ff(_cy.LKID, x, y, z)) return 0;  
 }
 if (z < -290) {
-g = _fE(_k, x, y, z); if (g) return g;
-var _E = _A.organs().BL;  
-if (_E) { var _c = x - _E.c[0], dy = y - _E.c[1], _g = z - _E.c[2]; if (_c * _c + dy * dy + _g * _g <= (_E.br + _E.w + 1) * (_E.br + _E.w + 1)) {
-var a = _E.ax, _U = (_c * a[0][0] + dy * a[0][1] + _g * a[0][2]) / (_E.r[0] + _E.w), _V = (_c * a[1][0] + dy * a[1][1] + _g * a[1][2]) / (_E.r[1] + _E.w), _F = (_c * a[2][0] + dy * a[2][1] + _g * a[2][2]) / (_E.r[2] + _E.w);
-if (_U * _U + _V * _V + _F * _F <= 1) return MAT.SOFT * 256 + _P.POUCH; } }
+g = _gM(_j, x, y, z); if (g) return g;
+var _B = _H.organs().BL;  
+if (_B) { var _c = x - _B.c[0], dy = y - _B.c[1], _h = z - _B.c[2]; if (_c * _c + dy * dy + _h * _h <= (_B.br + _B.w + 1) * (_B.br + _B.w + 1)) {
+var a = _B.ax, _3 = (_c * a[0][0] + dy * a[0][1] + _h * a[0][2]) / (_B.r[0] + _B.w), _4 = (_c * a[1][0] + dy * a[1][1] + _h * a[1][2]) / (_B.r[1] + _B.w), _N = (_c * a[2][0] + dy * a[2][1] + _h * a[2][2]) / (_B.r[2] + _B.w);
+if (_3 * _3 + _4 * _4 + _N * _N <= 1) return MAT.SOFT * 256 + _Z.POUCH; } }
 }
-return _fs(x, y, z);
+return _gz(x, y, z);
 }
 B.setAbdomen(classify);
  
-function _K(side) { return _ao[side]; }
-function _cd(_a, p, _cn) { var w = Math.sqrt(Math.max(0, 1 - p * p)), a = _cn * DEG; return world(_a, [_a.r[0] * p, -_a.r[1] * w * Math.cos(a), _a.r[2] * w * Math.sin(a)]); }
+function _U(side) { return _az[side]; }
+function _cN(_a, p, _cX) { var w = Math.sqrt(Math.max(0, 1 - p * p)), a = _cX * DEG; return world(_a, [_a.r[0] * p, -_a.r[1] * w * Math.cos(a), _a.r[2] * w * Math.sin(a)]); }
 var L = {};
 ['right', 'left'].forEach(function (side) {
 var P = side === 'right' ? 'RK_' : 'LK_';
-L[P + 'C'] = function () { return _K(side).c.slice(); };
-L[P + 'UP'] = function () { return world(_K(side), [_K(side).r[0] - 6, 0, 0]); };
-L[P + 'LO'] = function () { return world(_K(side), [6 - _K(side).r[0], 0, 0]); };
-L[P + 'HIL'] = function () { var _a = _K(side); return world(_a, V.add(_a.sinus.c, V.mul(_a.hil.dir, _a.hil.exit))); };
-L[P + 'SIN'] = function () { var _a = _K(side); return world(_a, _a.sinus.c); };
-L[P + 'LAT'] = function () { return _cd(_K(side), 0, 0); };
-L[P + 'ANT'] = function () { return _cd(_K(side), 0, 90); };
-L[P + 'POST'] = function () { return _cd(_K(side), 0, -90); };
-L[P + 'MED'] = function () { return _cd(_K(side), 0, 180); };
+L[P + 'C'] = function () { return _U(side).c.slice(); };
+L[P + 'UP'] = function () { return world(_U(side), [_U(side).r[0] - 6, 0, 0]); };
+L[P + 'LO'] = function () { return world(_U(side), [6 - _U(side).r[0], 0, 0]); };
+L[P + 'HIL'] = function () { var _a = _U(side); return world(_a, V.add(_a.sinus.c, V.mul(_a.hil.dir, _a.hil.exit))); };
+L[P + 'SIN'] = function () { var _a = _U(side); return world(_a, _a.sinus.c); };
+L[P + 'LAT'] = function () { return _cN(_U(side), 0, 0); };
+L[P + 'ANT'] = function () { return _cN(_U(side), 0, 90); };
+L[P + 'POST'] = function () { return _cN(_U(side), 0, -90); };
+L[P + 'MED'] = function () { return _cN(_U(side), 0, 180); };
 });
-L.BL_C = function () { return _k.c.slice(); };
-L.BL_DOME = function () { return [_k.c[0], _k.c[1], _k.c[2] + _k.ax[2]]; };
-L.BL_BASE = function () { return [_k.c[0], _k.c[1], _k.c[2] - _k.ax[2]]; };
-L.BL_R = function () { return [_k.c[0] - _k.ax[0], _k.c[1], _k.c[2]]; };
-L.BL_L = function () { return [_k.c[0] + _k.ax[0], _k.c[1], _k.c[2]]; };
-L.BL_NECK = function () { return [_k.c[0], _k.c[1] - 0.1 * _k.ax[1], _k.c[2] - _k.ax[2] + 5]; };
-L.BL_BACK = function () { return [_k.c[0], _k.c[1] - _k.ax[1] - 8, _k.c[2]]; };
-L.SPL_UP = _A.L.SPL_UP; L.SPL_C = _A.L.SPL_C; L.LDIA = _A.L.LDIA; L.RDOME = _A.L.RDOME; L.LTIP = _A.L.LTIP;
-L.UT_C = _A.L.UT_C; L.PR_C = _A.L.PR_C; L.RECT = _A.L.RECT;
+L.BL_C = function () { return _j.c.slice(); };
+L.BL_DOME = function () { return [_j.c[0], _j.c[1], _j.c[2] + _j.ax[2]]; };
+L.BL_BASE = function () { return [_j.c[0], _j.c[1], _j.c[2] - _j.ax[2]]; };
+L.BL_R = function () { return [_j.c[0] - _j.ax[0], _j.c[1], _j.c[2]]; };
+L.BL_L = function () { return [_j.c[0] + _j.ax[0], _j.c[1], _j.c[2]]; };
+L.BL_NECK = function () { return [_j.c[0], _j.c[1] - 0.1 * _j.ax[1], _j.c[2] - _j.ax[2] + 5]; };
+L.BL_BACK = function () { return [_j.c[0], _j.c[1] - _j.ax[1] - 8, _j.c[2]]; };
+L.SPL_UP = _H.L.SPL_UP; L.SPL_C = _H.L.SPL_C; L.LDIA = _H.L.LDIA; L.RDOME = _H.L.RDOME; L.LTIP = _H.L.LTIP;
+L.UT_C = _H.L.UT_C; L.PR_C = _H.L.PR_C; L.RECT = _H.L.RECT;
 function sampleCode(r, pose, pt) {
 var rel = V.sub(pt, pose.apex || pose.tip), x = V.dot(rel, pose.L), y = V.dot(rel, pose.n), d = Math.abs(V.dot(rel, pose.N));
 if (d > 2.5) return null;  
@@ -2094,98 +2108,98 @@ if (i < 0 || j < 0 || i >= r.W || j >= r.H || !r.inS[j * r.W + i]) return null;
 return r.codes[j * r.W + i];
 }
 function sinusFat(side, r, pose) {
-var _a = _ao[side], cav = _a.sids.CAV, sin = _a.sids.SN, hil = _a.sids.HIL, inSin = 0, fat = 0, _dG = 0, halfW = r.W * r.px / 2, _b = pose.apex || pose.tip;
+var _a = _az[side], cav = _a.sids.CAV, sin = _a.sids.SN, hil = _a.sids.HIL, inSin = 0, fat = 0, _ez = 0, halfW = r.W * r.px / 2, _b = pose.apex || pose.tip;
 for (var j = 0; j < r.H; j++) for (var i = 0; i < r.W; i++) {
 var k = j * r.W + i; if (!r.inS[k]) continue;
-var s = r.codes[k] & 255; if (s === cav) _dG++;
+var s = r.codes[k] & 255; if (s === cav) _ez++;
 var x = (i + 0.5) * r.px - halfW, y = r.yTop + (j + 0.5) * r.px;
 var l = local(_a, _b[0] + pose.n[0] * y + pose.L[0] * x, _b[1] + pose.n[1] * y + pose.L[1] * x, _b[2] + pose.n[2] * y + pose.L[2] * x);
-if (_au(l, _a.sinus.c, _a.sinus.r) <= 1) { inSin++; if (s === sin || s === hil) fat++; }
+if (_aG(l, _a.sinus.c, _a.sinus.r) <= 1) { inSin++; if (s === sin || s === hil) fat++; }
 }
-return { fatFrac: inSin ? fat / inSin : 0, cavArea: _dG * r.px * r.px / 100, sinusPx: inSin };
+return { fatFrac: inSin ? fat / inSin : 0, cavArea: _ez * r.px * r.px / 100, sinusPx: inSin };
 }
 var RULE = { severeFat: 0.08, moderateFat: 0.4, mildCav: 0.15 };  
 function gradeOnRaster(side, r, pose) {
-var _a = _ao[side], cav = _a.sids.CAV, seen = { papilla: 0, papillaTotal: 0, deep: 0, infund: 0, pelvis: 0, inPlane: 0 };
-_a.pyr.forEach(function (_f) {
-var _bl = sampleCode(r, pose, world(_a, V.add(_f.apex, V.mul(_f.out, 3)))), _eO = sampleCode(r, pose, world(_a, V.add(_f.apex, V.mul(_f.out, 8))));
-if (_bl == null) return;
+var _a = _az[side], cav = _a.sids.CAV, seen = { papilla: 0, papillaTotal: 0, deep: 0, infund: 0, pelvis: 0, inPlane: 0 };
+_a.pyr.forEach(function (_g) {
+var _bI = sampleCode(r, pose, world(_a, V.add(_g.apex, V.mul(_g.out, 3)))), _fP = sampleCode(r, pose, world(_a, V.add(_g.apex, V.mul(_g.out, 8))));
+if (_bI == null) return;
 seen.papillaTotal++; seen.inPlane++;
-if ((_bl & 255) === cav) seen.papilla++;
-if (_eO != null && (_eO & 255) === cav) seen.deep++;
+if ((_bI & 255) === cav) seen.papilla++;
+if (_fP != null && (_fP & 255) === cav) seen.deep++;
 });
-[_a.hubs.U, _a.hubs.L, _a.hubs.M].forEach(function (_aQ) { var c = sampleCode(r, pose, world(_a, V.lerp(_a.pelvisC, _aQ, 0.5))); if (c != null) { seen.inPlane++; if ((c & 255) === cav) seen.infund++; } });
-var _bp = sampleCode(r, pose, world(_a, _a.pelvisC)); if (_bp != null) { seen.inPlane++; if ((_bp & 255) === cav) seen.pelvis++; }
-var _M = sinusFat(side, r, pose), grade = 'none';
+[_a.hubs.U, _a.hubs.L, _a.hubs.M].forEach(function (hb) { var c = sampleCode(r, pose, world(_a, V.lerp(_a.pelvisC, hb, 0.5))); if (c != null) { seen.inPlane++; if ((c & 255) === cav) seen.infund++; } });
+var _v = sampleCode(r, pose, world(_a, _a.pelvisC)); if (_v != null) { seen.inPlane++; if ((_v & 255) === cav) seen.pelvis++; }
+var _J = sinusFat(side, r, pose), grade = 'none';
  
  
-if (_M.cavArea >= RULE.mildCav && _M.fatFrac < RULE.severeFat) grade = 'severe';
-else if (_M.cavArea >= RULE.mildCav && (seen.papilla >= 1 || _M.fatFrac < RULE.moderateFat)) grade = 'moderate';
-else if (_M.cavArea >= RULE.mildCav || seen.infund >= 1 || seen.pelvis) grade = 'mild';
-seen.fatFrac = _M.fatFrac; seen.cavArea = _M.cavArea;
+if (_J.cavArea >= RULE.mildCav && _J.fatFrac < RULE.severeFat) grade = 'severe';
+else if (_J.cavArea >= RULE.mildCav && (seen.papilla >= 1 || _J.fatFrac < RULE.moderateFat)) grade = 'moderate';
+else if (_J.cavArea >= RULE.mildCav || seen.infund >= 1 || seen.pelvis) grade = 'mild';
+seen.fatFrac = _J.fatFrac; seen.cavArea = _J.cavArea;
 return { grade: grade, seen: seen };
 }
  
 function traceKidney(side, log) {
-var _a = _ao[side], name = function (c) { return SIDS[c & 255] + '/' + (c >> 8); };
-function _q(title, _cS, dir, len) {
+var _a = _az[side], name = function (c) { return SIDS[c & 255] + '/' + (c >> 8); };
+function _t(title, _dA, dir, len) {
 var d = V.norm(dir), out = [], last = null, start = 0;
-for (var s = 0; s <= len; s += 0.5) { var w = world(_a, [_cS[0] + d[0] * s, _cS[1] + d[1] * s, _cS[2] + d[2] * s]); var m = name(A.classify(w[0], w[1], w[2])); if (m !== last) { if (last) out.push(last + ':' + start); last = m; start = s; } }
+for (var s = 0; s <= len; s += 0.5) { var w = world(_a, [_dA[0] + d[0] * s, _dA[1] + d[1] * s, _dA[2] + d[2] * s]); var m = name(A.classify(w[0], w[1], w[2])); if (m !== last) { if (last) out.push(last + ':' + start); last = m; start = s; } }
 out.push(last + ':' + start + '-'); log('    ' + title.padEnd(40) + out.join(' '));
 }
 log('\n' + side.toUpperCase() + ' KIDNEY  case ' + JSON.stringify(CASE[side]) + '  semi-axes ' + _a.r.map(function (x) { return x.toFixed(1); }).join(' × ') + '  sinus ' + _a.sinus.r.map(function (x) { return x.toFixed(1); }).join(' × ') + ' at +' + _a.sinus.c[1] + ' medial  hilum exit ' + _a.hil.exit.toFixed(1) + ' mm  cap keeps ' + (_a.r[0] - _a.cap[0]).toFixed(1) + ' mm');
 log('  pyramids (' + _a.pyr.length + '): p, angle → height, base radius');
-_a.pyr.forEach(function (_f) { log('    p ' + String(_f.p).padStart(5) + '  ' + String(_f.ang).padStart(4) + '°  h ' + _f.h.toFixed(1).padStart(5) + '  rb ' + _f.rb.toFixed(1)); });
+_a.pyr.forEach(function (_g) { log('    p ' + String(_g.p).padStart(5) + '  ' + String(_g.ang).padStart(4) + '°  h ' + _g.h.toFixed(1).padStart(5) + '  rb ' + _g.rb.toFixed(1)); });
 log('  collecting system: ' + _a.tree.length + ' elements (grade ' + _a.grade + ': pelvis AP ' + _a.g.ap + ', major r ' + _a.g.major + ', minor r ' + _a.g.minor + ')');
 log('  material along rays (mm from the sinus centre; sid/material):');
-_q('sinus centre → lateral (mid)', _a.sinus.c, [0, -1, 0], 40);
-_q('sinus centre → upper pole', _a.sinus.c, [1, 0, 0], 70);
-_q('sinus centre → lower pole', _a.sinus.c, [-1, 0, 0], 70);
-_q('sinus centre → hilum (out)', _a.sinus.c, _a.hil.dir, 60);
-_q('sinus centre → anterior', _a.sinus.c, [0, 0, 1], 30);
-_q('sinus centre → posterior', _a.sinus.c, [0, 0, -1], 30);
-_a.pyr.slice(0, 4).forEach(function (_f, i) { _q('pyramid ' + i + ' (p ' + _f.p + ', ' + _f.ang + '°): sinus → capsule', _a.sinus.c, V.sub(_f.base, _a.sinus.c), _9(_a.sinus.c, _f.base) + 15); });
+_t('sinus centre → lateral (mid)', _a.sinus.c, [0, -1, 0], 40);
+_t('sinus centre → upper pole', _a.sinus.c, [1, 0, 0], 70);
+_t('sinus centre → lower pole', _a.sinus.c, [-1, 0, 0], 70);
+_t('sinus centre → hilum (out)', _a.sinus.c, _a.hil.dir, 60);
+_t('sinus centre → anterior', _a.sinus.c, [0, 0, 1], 30);
+_t('sinus centre → posterior', _a.sinus.c, [0, 0, -1], 30);
+_a.pyr.slice(0, 4).forEach(function (_g, i) { _t('pyramid ' + i + ' (p ' + _g.p + ', ' + _g.ang + '°): sinus → capsule', _a.sinus.c, V.sub(_g.base, _a.sinus.c), _ag(_a.sinus.c, _g.base) + 15); });
 }
 function traceBladder(log) {
-var b = _k, name = function (c) { return SIDS[c & 255] + '/' + (c >> 8); };
+var b = _j, name = function (c) { return SIDS[c & 255] + '/' + (c >> 8); };
 log('\nBLADDER  case ' + JSON.stringify(CASE.bladder) + '  ' + b.mL + ' mL  shape ' + b.shape + ' (n ' + b.n + (b.taper ? ', taper ' + b.taper : '') + ', paper factor ' + b.f + ')  semi-axes ' + b.ax.map(function (x) { return x.toFixed(1); }).join(' × ') + '  centre ' + b.c.map(function (x) { return x.toFixed(0); }).join(',') + '  wall ' + b.wall + (b.balloon ? '  balloon r ' + b.balloon.r.toFixed(1) + ' at ' + b.balloon.c.map(function (x) { return x.toFixed(0); }).join(',') : ''));
-function _q(title, _I, dir, len) {
+function _t(title, _F, dir, len) {
 var d = V.norm(dir), out = [], last = null, start = 0;
-for (var s = 0; s <= len; s += 0.5) { var m = name(A.classify(_I[0] + d[0] * s, _I[1] + d[1] * s, _I[2] + d[2] * s)); if (m !== last) { if (last) out.push(last + ':' + start); last = m; start = s; } }
+for (var s = 0; s <= len; s += 0.5) { var m = name(A.classify(_F[0] + d[0] * s, _F[1] + d[1] * s, _F[2] + d[2] * s)); if (m !== last) { if (last) out.push(last + ':' + start); last = m; start = s; } }
 out.push(last + ':' + start + '-'); log('    ' + title.padEnd(40) + out.join(' '));
 }
-var _fq = b.c[2];
-_q('suprapubic skin → back, at the centre height', [X0, B.skinY(X0, _fq), _fq], [0, -1, 0], 160);
-_q('suprapubic skin → back, at the floor + 12', [X0, B.skinY(X0, K.BLADDER.floor + 12), K.BLADDER.floor + 12], [0, -1, 0], 160);
-_q('bladder centre → up (dome)', b.c, [0, 0, 1], 80);
-_q('bladder centre → down (floor)', b.c, [0, 0, -1], 70);
-_q('bladder centre → patient left', b.c, [1, 0, 0], 80);
+var _gx = b.c[2];
+_t('suprapubic skin → back, at the centre height', [X0, B.skinY(X0, _gx), _gx], [0, -1, 0], 160);
+_t('suprapubic skin → back, at the floor + 12', [X0, B.skinY(X0, K.BLADDER.floor + 12), K.BLADDER.floor + 12], [0, -1, 0], 160);
+_t('bladder centre → up (dome)', b.c, [0, 0, 1], 80);
+_t('bladder centre → down (floor)', b.c, [0, 0, -1], 70);
+_t('bladder centre → patient left', b.c, [1, 0, 0], 80);
 }
 Z$.Renal = {
 K: K, S: S, L: L, CASE: CASE, getCase: getCase, setCase: setCase, kidneyPreset: kidneyPreset, apply: apply,
-kidney: _K, bladder: function () { return _k; }, world: world, local: local, classify: classify,
+kidney: _U, bladder: function () { return _j; }, world: world, local: local, classify: classify,
 shapeVolumeFactor: shapeVolumeFactor, bladderScale: bladderScale, buildBladder: buildBladder, shapeQ: shapeQ,
 gradeOnRaster: gradeOnRaster, sinusFat: sinusFat, RULE: RULE, sampleCode: sampleCode, traceKidney: traceKidney, traceBladder: traceBladder,
-isUrine: function (_N) { var n = SIDS[_N]; return n === 'BLADDER' || n === 'BL_NECK'; }
+isUrine: function (_X) { var n = SIDS[_X]; return n === 'BLADDER' || n === 'BL_NECK'; }
 };
 apply();
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) { (_h.Z$ || (_h.Z$ = {})).BLADDER = JSON.parse(atob("eyJnZW5lcmF0ZWQiOiIyMDI2LTA5LTEyVDEyOjU0OjE2LjcyNloiLCJweCI6MSwiYmFzZSI6WzU1LDMwLDQ1XSwidGFibGVzIjp7ImVsbGlwc29pZCI6W1swLjI4LDEwLjddLFswLjMyLDE1LjldLFswLjM2LDIyLjVdLFswLjQsMzFdLFswLjQ1LDQzLjhdLFswLjUsNTkuOV0sWzAuNTUsNzkuOV0sWzAuNiwxMDQuM10sWzAuNjYsMTM4XSxbMC43MiwxNzkuOV0sWzAuNzgsMjI4XSxbMC44NSwyOTUuM10sWzAuOTIsMzc1LjJdLFsxLDQ4Mi4yXSxbMS4wOCw2MDYuOF0sWzEuMTYsNzUwLjFdLFsxLjI1LDkzNS44XV0sImN1Ym9pZCI6W1swLjI4LDExLjldLFswLjMyLDE3LjddLFswLjM2LDI1LjFdLFswLjQsMzQuNV0sWzAuNDUsNDguNV0sWzAuNSw2Ni4xXSxbMC41NSw4OC42XSxbMC42LDExNl0sWzAuNjYsMTUyLjddLFswLjcyLDE5OV0sWzAuNzgsMjUwLjRdLFswLjg1LDMyMy4xXSxbMC45Miw0MDkuNF0sWzEsNTIzLjZdLFsxLjA4LDY1Ni45XSxbMS4xNiw4MDkuMl0sWzEuMjUsMTAwNC45XV0sInVuZGVmaW5lZCI6W1swLjI4LDkuNV0sWzAuMzIsMTQuMV0sWzAuMzYsMjBdLFswLjQsMjcuNV0sWzAuNDUsMzguOV0sWzAuNSw1My4zXSxbMC41NSw3MS4xXSxbMC42LDkyLjZdLFswLjY2LDEyMi44XSxbMC43MiwxNTkuOF0sWzAuNzgsMjAyLjddLFswLjg1LDI2Mi41XSxbMC45MiwzMzMuM10sWzEsNDI4XSxbMS4wOCw1MzkuMV0sWzEuMTYsNjY3LjVdLFsxLjI1LDgzNC45XV0sInByaXNtIjpbWzAuMjgsOS4xXSxbMC4zMiwxMy42XSxbMC4zNiwxOS40XSxbMC40LDI2LjVdLFswLjQ1LDM3LjZdLFswLjUsNTEuNV0sWzAuNTUsNjguOF0sWzAuNiw4OS41XSxbMC42NiwxMTguN10sWzAuNzIsMTU0LjRdLFswLjc4LDE5NS45XSxbMC44NSwyNTMuN10sWzAuOTIsMzIyLjFdLFsxLDQxMy41XSxbMS4wOCw1MjAuM10sWzEuMTYsNjQzLjFdLFsxLjI1LDgwMi41XV19LCJmYWN0b3JzIjp7ImVsbGlwc29pZCI6MC44MSwiY3Vib2lkIjowLjg4NSwidW5kZWZpbmVkIjowLjcyLCJwcmlzbSI6MC42OTV9fQ==")); if (_h.Z$.Renal) _h.Z$.Renal.apply(); })(typeof window !== 'undefined' ? window : globalThis);
+(function (_e) { (_e.Z$ || (_e.Z$ = {})).BLADDER = JSON.parse(atob("eyJnZW5lcmF0ZWQiOiIyMDI2LTA5LTEyVDEyOjU0OjE2LjcyNloiLCJweCI6MSwiYmFzZSI6WzU1LDMwLDQ1XSwidGFibGVzIjp7ImVsbGlwc29pZCI6W1swLjI4LDEwLjddLFswLjMyLDE1LjldLFswLjM2LDIyLjVdLFswLjQsMzFdLFswLjQ1LDQzLjhdLFswLjUsNTkuOV0sWzAuNTUsNzkuOV0sWzAuNiwxMDQuM10sWzAuNjYsMTM4XSxbMC43MiwxNzkuOV0sWzAuNzgsMjI4XSxbMC44NSwyOTUuM10sWzAuOTIsMzc1LjJdLFsxLDQ4Mi4yXSxbMS4wOCw2MDYuOF0sWzEuMTYsNzUwLjFdLFsxLjI1LDkzNS44XV0sImN1Ym9pZCI6W1swLjI4LDExLjldLFswLjMyLDE3LjddLFswLjM2LDI1LjFdLFswLjQsMzQuNV0sWzAuNDUsNDguNV0sWzAuNSw2Ni4xXSxbMC41NSw4OC42XSxbMC42LDExNl0sWzAuNjYsMTUyLjddLFswLjcyLDE5OV0sWzAuNzgsMjUwLjRdLFswLjg1LDMyMy4xXSxbMC45Miw0MDkuNF0sWzEsNTIzLjZdLFsxLjA4LDY1Ni45XSxbMS4xNiw4MDkuMl0sWzEuMjUsMTAwNC45XV0sInVuZGVmaW5lZCI6W1swLjI4LDkuNV0sWzAuMzIsMTQuMV0sWzAuMzYsMjBdLFswLjQsMjcuNV0sWzAuNDUsMzguOV0sWzAuNSw1My4zXSxbMC41NSw3MS4xXSxbMC42LDkyLjZdLFswLjY2LDEyMi44XSxbMC43MiwxNTkuOF0sWzAuNzgsMjAyLjddLFswLjg1LDI2Mi41XSxbMC45MiwzMzMuM10sWzEsNDI4XSxbMS4wOCw1MzkuMV0sWzEuMTYsNjY3LjVdLFsxLjI1LDgzNC45XV0sInByaXNtIjpbWzAuMjgsOS4xXSxbMC4zMiwxMy42XSxbMC4zNiwxOS40XSxbMC40LDI2LjVdLFswLjQ1LDM3LjZdLFswLjUsNTEuNV0sWzAuNTUsNjguOF0sWzAuNiw4OS41XSxbMC42NiwxMTguN10sWzAuNzIsMTU0LjRdLFswLjc4LDE5NS45XSxbMC44NSwyNTMuN10sWzAuOTIsMzIyLjFdLFsxLDQxMy41XSxbMS4wOCw1MjAuM10sWzEuMTYsNjQzLjFdLFsxLjI1LDgwMi41XV19LCJmYWN0b3JzIjp7ImVsbGlwc29pZCI6MC44MSwiY3Vib2lkIjowLjg4NSwidW5kZWZpbmVkIjowLjcyLCJwcmlzbSI6MC42OTV9fQ==")); if (_e.Z$.Renal) _e.Z$.Renal.apply(); })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) {
+(function (_e) {
 'use strict';
-var Z$ = _h.Z$, V = Z$.V, A = Z$.Anatomy, B = Z$.Body, R = Z$.Renal, _e1 = R.L;
-var _b1 = { hydro: 'none', length: 110, cortex: 8, echo: 'normal', extra: 'none' };
-var REF = { right: _b1, left: _b1, bladder: { volume: 'full', shape: 'ellipsoid', foley: 'none', contents: 'clear', wall: 'normal' }, sex: 'f', fluid: 0 };
-var REF_M = { right: _b1, left: _b1, bladder: { volume: 'full', shape: 'ellipsoid', foley: 'none', contents: 'clear', wall: 'normal' }, sex: 'm', fluid: 0 };
-function _ds(p) { return typeof p === 'function' ? p() : p; }
-function under(ref, _y) { var _Q = R.getCase(); R.setCase(ref); try { return _y(); } finally { R.setCase(_Q); } }
+var Z$ = _e.Z$, V = Z$.V, A = Z$.Anatomy, B = Z$.Body, R = Z$.Renal, _f3 = R.L;
+var _cu = { hydro: 'none', length: 110, cortex: 8, echo: 'normal', extra: 'none' };
+var REF = { right: _cu, left: _cu, bladder: { volume: 'full', shape: 'ellipsoid', foley: 'none', contents: 'clear', wall: 'normal' }, sex: 'f', fluid: 0 };
+var REF_M = { right: _cu, left: _cu, bladder: { volume: 'full', shape: 'ellipsoid', foley: 'none', contents: 'clear', wall: 'normal' }, sex: 'm', fluid: 0 };
+function _a1(p) { return typeof p === 'function' ? p() : p; }
+function under(ref, _E) { var _K = R.getCase(); R.setCase(ref); try { return _E(); } finally { R.setCase(_K); } }
  
 var P = under(REF, function () {
-var _b = {}; Object.keys(_e1).forEach(function (k) { _b[k] = _ds(_e1[k]); });
+var _b = {}; Object.keys(_f3).forEach(function (k) { _b[k] = _a1(_f3[k]); });
 var rk = R.kidney('right'), lk = R.kidney('left');
  
  
@@ -2193,7 +2207,7 @@ _b.RK_LONG_N = rk.eA.slice(); _b.LK_LONG_N = lk.eA.slice();
 _b.RK_SHORT_N = rk.eL.slice(); _b.LK_SHORT_N = lk.eL.slice();
 return _b;
 });
-var _hI = V.norm([0, 0.5, -0.866]);  
+var _i8 = V.norm([0, 0.5, -0.866]);  
 var LIST = [
 { id: 'rk-long', name: 'Right kidney, long axis', short: 'R kidney · long', window: 'ruq', scoreDepth: 160,
 target: { normal: P.RK_LONG_N, normBand: 20, pts: [P.RK_UP, P.RK_LO, P.RK_C], centre: P.RK_C, right: [P.RK_LO], left: [P.RK_UP] },
@@ -2218,7 +2232,7 @@ anchor: P.LK_C, req: ['LKID', 'LK_HIL'], bonus: ['SPLEEN', 'LK_VEIN'], excl: ['L
 how: 'From the long axis, rotate 90° clockwise so the indicator points anteriorly: the left kidney in cross-section with its hilum toward the midline.',
 teach: 'Left kidney, short axis: the C-shaped section through the hilum; the spleen may sit at the upper edge of the picture.' },
 { id: 'bl-trans', name: 'Bladder, transverse', short: 'Bladder · transverse', window: 'pelvis', scoreDepth: 140,
-target: { normal: _hI, normBand: 22, pts: [P.BL_C, P.BL_R, P.BL_L], centre: P.BL_C, right: [P.BL_L], left: [P.BL_R] },
+target: { normal: _i8, normBand: 22, pts: [P.BL_C, P.BL_R, P.BL_L], centre: P.BL_C, right: [P.BL_L], left: [P.BL_R] },
 anchor: P.BL_C, req: [['BLADDER', 'FOLEY'], ['POUCH', 'FF_PEL'], ['UTERUS', 'PROST', 'SEMV', 'RECTUM']], bonus: [], excl: [], caudal: 'fan', want: { BLADDER: 14, POUCH: 1.5, FF_PEL: 1.5, UTERUS: 2.5, PROST: 1, SEMV: 0.3, RECTUM: 0.5, FOLEY: 0.5 }, ref: REF,
 how: 'Just above the pubic bone, indicator to the patient\'s right, beam aimed down into the pelvis behind the bone. The bladder fills the near field; its posterior wall and the tissue behind it lie deep.',
 teach: 'Bladder, transverse: the bladder in cross-section — measure its width and its anteroposterior depth here. A Foley balloon is a round anechoic ball with a bright rim inside the lumen.' },
@@ -2241,82 +2255,82 @@ var TOL = { pass: { plane: 25, beam: 40, anchor: 14 }, two: { plane: 12, anchor:
 var WANT = { DIAPHRAGM: 0.8, LTIP: 1.2, POUCH: 1.5, FF_PEL: 1.5, RECTUM: 0.5, SEMV: 0.3, PROST: 1 }, WANT_DEFAULT = 5.0;
 function want(v, s) { return (v.want && v.want[s] != null) ? v.want[s] : (WANT[s] != null ? WANT[s] : WANT_DEFAULT); }
  
-function _hc(r) { return Array.isArray(r) ? r[0] : r; }
+function _iC(r) { return Array.isArray(r) ? r[0] : r; }
 function reqArea(_o, r) { if (!Array.isArray(r)) return _o[r] || 0; var best = 0; r.forEach(function (s) { best = Math.max(best, _o[s] || 0); }); return best; }
-function reqWant(v, r) { return want(v, _hc(r)); }
+function reqWant(v, r) { return want(v, _iC(r)); }
 function reqKey(r) { return Array.isArray(r) ? r.join('|') : r; }
 function reqSatisfied(v, c, _o, r) {
-if (!Array.isArray(r)) { var key = r, _bh = c && c.req && c.req[key] != null ? c.req[key] : 0.3 * want(v, r); return (_o[r] || 0) >= _bh; }
+if (!Array.isArray(r)) { var key = r, need = c && c.req && c.req[key] != null ? c.req[key] : 0.3 * want(v, r); return (_o[r] || 0) >= need; }
 for (var i = 0; i < r.length; i++) if ((_o[r[i]] || 0) >= 0.3 * want(v, r[i])) return true;
 return false;
 }
 function canon(id) { return (Z$.CANON || {})[id]; }
  
-function withRef(v, _y) {
-var _Q = R.getCase(), _I = Z$.TTE.position();
+function withRef(v, _E) {
+var _K = R.getCase(), _F = Z$.TTE.position();
 R.setCase(v.ref || REF); Z$.TTE.setPosition('supine');
-try { return _y(); } finally { R.setCase(_Q); Z$.TTE.setPosition(_I); }
+try { return _E(); } finally { R.setCase(_K); Z$.TTE.setPosition(_F); }
 }
-var _be = {};
+var _bB = {};
 function health(id) {
-if (_be[id]) return _be[id];
+if (_bB[id]) return _bB[id];
 var v = BY[id], c = canon(id);
-if (!c) return (_be[id] = { ok: false, missing: ['no canonical state'], unwanted: [] });
-return (_be[id] = withRef(v, function () {
+if (!c) return (_bB[id] = { ok: false, missing: ['no canonical state'], unwanted: [] });
+return (_bB[id] = withRef(v, function () {
 var pose = Z$.TTE.pose(v.window, c.state);
-var r = Z$.Echo.raster(pose, v.scoreDepth, 1.2, { bins: 121, step: 1.4 }), _o = Z$.Echo.areas(r), _aH = [], extra = [];
+var r = Z$.Echo.raster(pose, v.scoreDepth, 1.2, { bins: 121, step: 1.4 }), _o = Z$.Echo.areas(r), _aW = [], extra = [];
 v.req.forEach(function (s) {
-if (!reqSatisfied(v, null, _o, s)) _aH.push({ sid: reqKey(s), area: reqArea(_o, s), want: reqWant(v, s) });
+if (!reqSatisfied(v, null, _o, s)) _aW.push({ sid: reqKey(s), area: reqArea(_o, s), want: reqWant(v, s) });
 });
 v.excl.forEach(function (s) { var a = _o[s] || 0; if (a > 1.5) extra.push({ sid: s, area: a }); });
 var self = score(id, c.state, false), selfOK = !!(self.pass && self.stars === 3);
 var cb = Z$.TTE.centreBlock(pose, 80);
-return { ok: !_aH.length && !extra.length && selfOK, selfOK: selfOK, self: self, missing: _aH, unwanted: extra, areas: _o, blocked: blockedFraction(r), centreBlocked: cb };
+return { ok: !_aW.length && !extra.length && selfOK, selfOK: selfOK, self: self, missing: _aW, unwanted: extra, areas: _o, blocked: blockedFraction(r), centreBlocked: cb };
 }));
 }
 function shown(v) { return v.tier !== 'advanced' || health(v.id).ok; }
 function planeMatch(v, pose) {
 var c = canon(v.id); if (!c) return null;
 var plane = V.angle(pose.Nc || pose.N, c.N) / V.DEG, beam = V.angle(pose.n, c.n) / V.DEG;
-var rel = V.sub(c.anchor, pose.apex || pose.tip), _2 = Math.abs(V.dot(rel, pose.N));
-var ax = V.dot(rel, pose.L), ay = V.dot(rel, pose.n), _aV = pose.R || 0, half = (pose.fov || 90) / 2 * V.DEG;
+var rel = V.sub(c.anchor, pose.apex || pose.tip), _aa = Math.abs(V.dot(rel, pose.N));
+var ax = V.dot(rel, pose.L), ay = V.dot(rel, pose.n), _bi = pose.R || 0, half = (pose.fov || 90) / 2 * V.DEG;
 var rho = Math.sqrt(ax * ax + ay * ay);
-var inSector = rho > _aV + 5 && Math.abs(Math.atan2(ax, ay)) < half * 0.95 && rho < _aV + v.scoreDepth;
-return { plane: plane, beam: beam, anchor: _2, inSector: inSector };
+var inSector = rho > _bi + 5 && Math.abs(Math.atan2(ax, ay)) < half * 0.95 && rho < _bi + v.scoreDepth;
+return { plane: plane, beam: beam, anchor: _aa, inSector: inSector };
 }
 function blockedFraction(r) {
-var _w = A.SIDX.SHADOW, tot = 0, k;
+var _C = A.SIDX.SHADOW, tot = 0, k;
 for (k = 0; k < r.inS.length; k++) if (r.inS[k]) tot++;
-return tot ? r.cnt[_w] / tot : 0;
+return tot ? r.cnt[_C] / tot : 0;
 }
-function structureCheck(v, pose, _g9) {
-var c = canon(v.id), r = Z$.Echo.raster(pose, v.scoreDepth, 1.2, _g9 || { bins: 121, step: 1.4 });
-var _o = Z$.Echo.areas(r), _aH = [], extra = [];
-v.req.forEach(function (s) { if (!reqSatisfied(v, c, _o, s)) _aH.push(reqKey(s)); });
+function structureCheck(v, pose, _iy) {
+var c = canon(v.id), r = Z$.Echo.raster(pose, v.scoreDepth, 1.2, _iy || { bins: 121, step: 1.4 });
+var _o = Z$.Echo.areas(r), _aW = [], extra = [];
+v.req.forEach(function (s) { if (!reqSatisfied(v, c, _o, s)) _aW.push(reqKey(s)); });
 v.excl.forEach(function (s) { var max = c && c.excl && c.excl[s] != null ? c.excl[s] : 1.5; if ((_o[s] || 0) > max) extra.push(s); });
-return { ok: !_aH.length && !extra.length, missing: _aH, unwanted: extra, areas: _o, blocked: blockedFraction(r), raster: r };
+return { ok: !_aW.length && !extra.length, missing: _aW, unwanted: extra, areas: _o, blocked: blockedFraction(r), raster: r };
 }
-function score(id, state, _ge) {
+function score(id, state, _hu) {
 var v = BY[id], pose = Z$.TTE.pose(v.window, state);
 if (!pose) return { pass: false, stars: 0, offTorso: true };
 var m = planeMatch(v, pose), s = structureCheck(v, pose);
-var _dY = m.plane <= TOL.pass.plane && m.beam <= TOL.pass.beam && m.anchor <= TOL.pass.anchor && m.inSector;
-var cb = Z$.TTE.centreBlock(pose, 80), _eK = cb != null && cb < 40;
-var pass = _dY && s.ok && !_eK, stars = 0;
+var _eW = m.plane <= TOL.pass.plane && m.beam <= TOL.pass.beam && m.anchor <= TOL.pass.anchor && m.inSector;
+var cb = Z$.TTE.centreBlock(pose, 80), _fM = cb != null && cb < 40;
+var pass = _eW && s.ok && !_fM, stars = 0;
 if (pass) {
 stars = 1;
 if (m.plane <= TOL.two.plane && m.anchor <= TOL.two.anchor) stars = 2;
 if (m.plane <= TOL.three.plane && m.anchor <= TOL.three.anchor) stars = 3;
-if (_ge && stars > 2) stars = 2;
+if (_hu && stars > 2) stars = 2;
 }
 var blockedWindow = false;
-if (_dY && !s.ok && s.missing.length) {
-var c = canon(id), _x = Z$.Echo.raster(pose, v.scoreDepth, 1.2, { bins: 121, step: 1.4, noBlock: true }), _fx = Z$.Echo.areas(_x);
-blockedWindow = v.req.every(function (_e2) { var key = reqKey(_e2); if (s.missing.indexOf(key) < 0) return true; return reqSatisfied(v, c, _fx, _e2); });
+if (_eW && !s.ok && s.missing.length) {
+var c = canon(id), _s = Z$.Echo.raster(pose, v.scoreDepth, 1.2, { bins: 121, step: 1.4, noBlock: true }), _gF = Z$.Echo.areas(_s);
+blockedWindow = v.req.every(function (_f4) { var key = reqKey(_f4); if (s.missing.indexOf(key) < 0) return true; return reqSatisfied(v, c, _gF, _f4); });
 }
 return {
 pass: pass, stars: stars, match: m, structures: s, pose: pose, state: pose.state,
-position: Z$.TTE.position(), mirrored: m.plane > 150, blockedWindow: blockedWindow, centreBlocked: _eK ? cb : null
+position: Z$.TTE.position(), mirrored: m.plane > 150, blockedWindow: blockedWindow, centreBlocked: _fM ? cb : null
 };
 }
 function nearest(win, state) { var p = Z$.TTE.pose(win, state); return p ? nearestPose(p) : { view: null }; }
@@ -2337,22 +2351,22 @@ return { view: b.v, quality: m.plane <= 6 && m.anchor <= 3 ? 3 : m.plane <= 12 &
 }
 return { view: null, closest: best[0] && best[0].v, cost: best[0] && best[0].cost };
 }
-function sweepFor(id, state, _bh) {
-var v = BY[id], key = v.caudal || 'rock', steps = [0, -8, 8, -16, 16, -24, 24, -32, 32, -40, 40], _cD = [0, -10, -20, 10];
-var W = Z$.TTE.WINDOWS[v.window], _eS = W.press ? [0, 15, 30] : [0];  
-for (var k = 0; k < _eS.length; k++) for (var i = 0; i < steps.length; i++) for (var j = 0; j < _cD.length; j++) {
-var st = Object.assign({}, state); st[key] += steps[i]; st.v += _cD[j]; if (W.press) st.press = Math.max(st.press || 0, _eS[k]);
+function sweepFor(id, state, need) {
+var v = BY[id], key = v.caudal || 'rock', steps = [0, -8, 8, -16, 16, -24, 24, -32, 32, -40, 40], _dh = [0, -10, -20, 10];
+var W = Z$.TTE.WINDOWS[v.window], presses = W.press ? [0, 15, 30] : [0];  
+for (var k = 0; k < presses.length; k++) for (var i = 0; i < steps.length; i++) for (var j = 0; j < _dh.length; j++) {
+var st = Object.assign({}, state); st[key] += steps[i]; st.v += _dh[j]; if (W.press) st.press = Math.max(st.press || 0, presses[k]);
 var sc = score(id, st); if (!sc.pass) continue;
-if (_bh && _bh.length) { var _o = sc.structures.areas, _gS = _bh.every(function (s) { return (_o[s] || 0) >= 0.3 * want(v, s); }); if (!_gS) continue; }
-return { state: st, moved: steps[i], dv: _cD[j], press: st.press || 0, score: sc };
+if (need && need.length) { var _o = sc.structures.areas, _ib = need.every(function (s) { return (_o[s] || 0) >= 0.3 * want(v, s); }); if (!_ib) continue; }
+return { state: st, moved: steps[i], dv: _dh[j], press: st.press || 0, score: sc };
 }
 return null;
 }
 function kidneyLength(r, side) {
-var pre = side === 'right' ? 'RK' : 'LK', _ad = {}, s;
-for (s = 1; s < A.SIDS.length; s++) { var n = A.SIDS[s]; if (n === pre + 'ID' || n === pre + 'ID_S' || n === pre + 'ID_C' || n.indexOf(pre + '_') === 0 && ['UP', 'LO', 'HIL', 'PYR', 'CAV'].indexOf(n.slice(3)) >= 0) _ad[s] = 1; }
+var pre = side === 'right' ? 'RK' : 'LK', _ak = {}, s;
+for (s = 1; s < A.SIDS.length; s++) { var n = A.SIDS[s]; if (n === pre + 'ID' || n === pre + 'ID_S' || n === pre + 'ID_C' || n.indexOf(pre + '_') === 0 && ['UP', 'LO', 'HIL', 'PYR', 'CAV'].indexOf(n.slice(3)) >= 0) _ak[s] = 1; }
 var pts = [], halfW = r.W * r.px / 2, W = r.W, i, j;
-for (j = 0; j < r.H; j++) for (i = 0; i < W; i++) { if (_ad[r.codes[j * W + i] & 255]) pts.push([(i + 0.5) * r.px - halfW, r.yTop + (j + 0.5) * r.px]); }
+for (j = 0; j < r.H; j++) for (i = 0; i < W; i++) { if (_ak[r.codes[j * W + i] & 255]) pts.push([(i + 0.5) * r.px - halfW, r.yTop + (j + 0.5) * r.px]); }
 if (pts.length < 2) return 0;
 var step = Math.max(1, Math.floor(pts.length / 900)), sub = pts.filter(function (_, k) { return k % step === 0; }), best = 0;
 for (i = 0; i < sub.length; i++) for (j = i + 1; j < sub.length; j++) { var _c = sub[i][0] - sub[j][0], dy = sub[i][1] - sub[j][1], d = _c * _c + dy * dy; if (d > best) best = d; }
@@ -2361,33 +2375,33 @@ return Math.sqrt(best);
 Z$.Views = { LIST: LIST, BASIC: BASIC, ADVANCED: [], BY: BY, GROUPS: GROUPS, PLANES: PLANES, forCase: forCase, TOL: TOL, REF: REF, REF_M: REF_M, P: P,
 WANT: WANT, WANT_DEFAULT: WANT_DEFAULT, want: want, reqKey: reqKey, reqArea: reqArea, reqWant: reqWant, reqSatisfied: reqSatisfied, health: health, shown: shown, withRef: withRef, blockedFraction: blockedFraction,
 planeMatch: planeMatch, structureCheck: structureCheck, score: score, nearest: nearest, nearestPose: nearestPose, canon: canon, kidneyLength: kidneyLength, sweepFor: sweepFor,
-resetHealth: function () { _be = {}; } };
+resetHealth: function () { _bB = {}; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) { (_h.Z$ || (_h.Z$ = {})).CANON = JSON.parse(atob("eyJyay1sb25nIjp7IndpbmRvdyI6InJ1cSIsInNleCI6bnVsbCwic3RhdGUiOnsidSI6LTU1LCJ2IjotMTk0LCJyb3QiOjEzLCJmYW4iOi0yNCwicm9jayI6MTV9LCJOIjpbLTAuMTUyMiwwLjk2NjgsMC4yMDU1XSwibiI6WzAuOTc5MywwLjExOTMsMC4xNjM4XSwiYW5jaG9yIjpbLTk3LjksLTU4LjY2LC0xNzUuMTRdLCJyZXEiOnsiUktJRCI6Mi41LCJSS19VUCI6MC42NSwiUktfTE8iOjAuNiwiTElWRVIiOjEuMTd9LCJleGNsIjp7IkxWIjowLjgsIlJWIjowLjh9LCJjb3N0IjoxMTIuOSwic2hhZG93IjowLjQ3NiwiY2VudHJlQmxvY2tlZCI6bnVsbH0sInJrLXNob3J0Ijp7IndpbmRvdyI6InJ1cSIsInNleCI6bnVsbCwic3RhdGUiOnsidSI6LTQyLjUsInYiOi0xNjUsInJvdCI6LTkwLCJmYW4iOjEwLCJyb2NrIjotMzAuNn0sIk4iOlstMC4xNTUyLC0wLjA3NzksLTAuOTg0OF0sIm4iOlswLjk4NiwtMC4wNzQyLC0wLjE0OTVdLCJhbmNob3IiOlstOTcuOTUsLTU3Ljk4LC0xNzQuNzFdLCJyZXEiOnsiUktJRCI6Mi41LCJSS19ISUwiOjAuMjksIkxJVkVSIjoyLjV9LCJleGNsIjp7IkxWIjowLjgsIlJWIjowLjh9LCJjb3N0Ijo2LjQsInNoYWRvdyI6MC4yNDgsImNlbnRyZUJsb2NrZWQiOm51bGx9LCJsay1sb25nIjp7IndpbmRvdyI6Imx1cSIsInNleCI6bnVsbCwic3RhdGUiOnsidSI6LTQwLCJ2IjotMTUxLCJyb3QiOi0xOSwiZmFuIjoyOC42LCJyb2NrIjotMC41fSwiTiI6Wy0wLjM0MzUsLTAuODk0NiwtMC4yODU4XSwibiI6Wy0wLjkwMjIsMC4zOTg5LC0wLjE2NDJdLCJhbmNob3IiOls1Mi4wOCwtNjcuNzksLTE1OS45M10sInJlcSI6eyJMS0lEIjoyLjUsIkxLX1VQIjowLjUzLCJMS19MTyI6MC45OSwiU1BMRUVOIjowLjY5fSwiZXhjbCI6eyJMViI6MC44LCJSViI6MC44fSwiY29zdCI6MzMuNSwic2hhZG93IjowLjU5MSwiY2VudHJlQmxvY2tlZCI6bnVsbH0sImxrLXNob3J0Ijp7IndpbmRvdyI6Imx1cSIsInNleCI6bnVsbCwic3RhdGUiOnsidSI6LTMxLCJ2IjotMTUwLjMsInJvdCI6ODguOCwiZmFuIjotOS4xLCJyb2NrIjotMzAuMn0sIk4iOlstMC4xMjI4LDAuMTAxLDAuOTg3M10sIm4iOlstMC45NDY1LDAuMjg3MywtMC4xNDcxXSwiYW5jaG9yIjpbNTEuOTYsLTY3Ljk2LC0xNTkuNjVdLCJyZXEiOnsiTEtJRCI6Mi41LCJMS19ISUwiOjAuMjh9LCJleGNsIjp7IkxWIjowLjgsIlJWIjowLjh9LCJjb3N0Ijo3LjgsInNoYWRvdyI6MC4yOTcsImNlbnRyZUJsb2NrZWQiOm51bGx9LCJibC10cmFucyI6eyJ3aW5kb3ciOiJwZWx2aXMiLCJzZXgiOm51bGwsInN0YXRlIjp7InUiOi0xMiwidiI6LTM1Ny44LCJyb3QiOjkwLCJmYW4iOi0yMCwicm9jayI6MCwicHJlc3MiOjIuNn0sIk4iOlswLC0wLjE3NDksMC45ODQ2XSwibiI6WzAsLTAuOTg0NiwtMC4xNzQ5XSwiYW5jaG9yIjpbLTEyLDE4LjA5LC0zNjguMTddLCJyZXEiOnsiQkxBRERFUiI6Mi41LCJQT1VDSHxGRl9QRUwiOjIuNSwiVVRFUlVTfFBST1NUfFNFTVZ8UkVDVFVNIjoyLjV9LCJleGNsIjp7fSwiY29zdCI6My42LCJzaGFkb3ciOjAuMDA5LCJjZW50cmVCbG9ja2VkIjpudWxsfSwiYmwtc2FnIjp7IndpbmRvdyI6InBlbHZpcyIsInNleCI6bnVsbCwic3RhdGUiOnsidSI6LTEyLCJ2IjotMzMwLCJyb3QiOjAsImZhbiI6MCwicm9jayI6LTM4LjMsInByZXNzIjowfSwiTiI6WzEsMCwwXSwibiI6WzAsLTAuODc5OCwtMC40NzU0XSwiYW5jaG9yIjpbLTEyLDE4LjA5LC0zNjguMTNdLCJyZXEiOnsiQkxBRERFUiI6Mi41LCJCTF9ORUNLIjowLjU3LCJVVEVSVVN8UkVDVFVNfFBST1NUIjoyLjV9LCJleGNsIjp7fSwiY29zdCI6MTMuOSwic2hhZG93IjowLjI1MSwiY2VudHJlQmxvY2tlZCI6bnVsbH19")); })(typeof window !== 'undefined' ? window : globalThis);
+(function (_e) { (_e.Z$ || (_e.Z$ = {})).CANON = JSON.parse(atob("eyJyay1sb25nIjp7IndpbmRvdyI6InJ1cSIsInNleCI6bnVsbCwic3RhdGUiOnsidSI6LTU1LCJ2IjotMTk0LCJyb3QiOjEzLCJmYW4iOi0yNCwicm9jayI6MTV9LCJOIjpbLTAuMTUyMiwwLjk2NjgsMC4yMDU1XSwibiI6WzAuOTc5MywwLjExOTMsMC4xNjM4XSwiYW5jaG9yIjpbLTk3LjksLTU4LjY2LC0xNzUuMTRdLCJyZXEiOnsiUktJRCI6Mi41LCJSS19VUCI6MC42NSwiUktfTE8iOjAuNiwiTElWRVIiOjEuMTd9LCJleGNsIjp7IkxWIjowLjgsIlJWIjowLjh9LCJjb3N0IjoxMTIuOSwic2hhZG93IjowLjQ3NiwiY2VudHJlQmxvY2tlZCI6bnVsbH0sInJrLXNob3J0Ijp7IndpbmRvdyI6InJ1cSIsInNleCI6bnVsbCwic3RhdGUiOnsidSI6LTQyLjUsInYiOi0xNjUsInJvdCI6LTkwLCJmYW4iOjEwLCJyb2NrIjotMzAuNn0sIk4iOlstMC4xNTUyLC0wLjA3NzksLTAuOTg0OF0sIm4iOlswLjk4NiwtMC4wNzQyLC0wLjE0OTVdLCJhbmNob3IiOlstOTcuOTUsLTU3Ljk4LC0xNzQuNzFdLCJyZXEiOnsiUktJRCI6Mi41LCJSS19ISUwiOjAuMjksIkxJVkVSIjoyLjV9LCJleGNsIjp7IkxWIjowLjgsIlJWIjowLjh9LCJjb3N0Ijo2LjQsInNoYWRvdyI6MC4yNDgsImNlbnRyZUJsb2NrZWQiOm51bGx9LCJsay1sb25nIjp7IndpbmRvdyI6Imx1cSIsInNleCI6bnVsbCwic3RhdGUiOnsidSI6LTQwLCJ2IjotMTUxLCJyb3QiOi0xOSwiZmFuIjoyOC42LCJyb2NrIjotMC41fSwiTiI6Wy0wLjM0MzUsLTAuODk0NiwtMC4yODU4XSwibiI6Wy0wLjkwMjIsMC4zOTg5LC0wLjE2NDJdLCJhbmNob3IiOls1Mi4wOCwtNjcuNzksLTE1OS45M10sInJlcSI6eyJMS0lEIjoyLjUsIkxLX1VQIjowLjUzLCJMS19MTyI6MC45OSwiU1BMRUVOIjowLjY5fSwiZXhjbCI6eyJMViI6MC44LCJSViI6MC44fSwiY29zdCI6MzMuNSwic2hhZG93IjowLjU5MSwiY2VudHJlQmxvY2tlZCI6bnVsbH0sImxrLXNob3J0Ijp7IndpbmRvdyI6Imx1cSIsInNleCI6bnVsbCwic3RhdGUiOnsidSI6LTMxLCJ2IjotMTUwLjMsInJvdCI6ODguOCwiZmFuIjotOS4xLCJyb2NrIjotMzAuMn0sIk4iOlstMC4xMjI4LDAuMTAxLDAuOTg3M10sIm4iOlstMC45NDY1LDAuMjg3MywtMC4xNDcxXSwiYW5jaG9yIjpbNTEuOTYsLTY3Ljk2LC0xNTkuNjVdLCJyZXEiOnsiTEtJRCI6Mi41LCJMS19ISUwiOjAuMjh9LCJleGNsIjp7IkxWIjowLjgsIlJWIjowLjh9LCJjb3N0Ijo3LjgsInNoYWRvdyI6MC4yOTcsImNlbnRyZUJsb2NrZWQiOm51bGx9LCJibC10cmFucyI6eyJ3aW5kb3ciOiJwZWx2aXMiLCJzZXgiOm51bGwsInN0YXRlIjp7InUiOi0xMiwidiI6LTM1Ny44LCJyb3QiOjkwLCJmYW4iOi0yMCwicm9jayI6MCwicHJlc3MiOjIuNn0sIk4iOlswLC0wLjE3NDksMC45ODQ2XSwibiI6WzAsLTAuOTg0NiwtMC4xNzQ5XSwiYW5jaG9yIjpbLTEyLDE4LjA5LC0zNjguMTddLCJyZXEiOnsiQkxBRERFUiI6Mi41LCJQT1VDSHxGRl9QRUwiOjIuNSwiVVRFUlVTfFBST1NUfFNFTVZ8UkVDVFVNIjoyLjV9LCJleGNsIjp7fSwiY29zdCI6My42LCJzaGFkb3ciOjAuMDA5LCJjZW50cmVCbG9ja2VkIjpudWxsfSwiYmwtc2FnIjp7IndpbmRvdyI6InBlbHZpcyIsInNleCI6bnVsbCwic3RhdGUiOnsidSI6LTEyLCJ2IjotMzMwLCJyb3QiOjAsImZhbiI6MCwicm9jayI6LTM4LjMsInByZXNzIjowfSwiTiI6WzEsMCwwXSwibiI6WzAsLTAuODc5OCwtMC40NzU0XSwiYW5jaG9yIjpbLTEyLDE4LjA5LC0zNjguMTNdLCJyZXEiOnsiQkxBRERFUiI6Mi41LCJCTF9ORUNLIjowLjU3LCJVVEVSVVN8UkVDVFVNfFBST1NUIjoyLjV9LCJleGNsIjp7fSwiY29zdCI6MTMuOSwic2hhZG93IjowLjI1MSwiY2VudHJlQmxvY2tlZCI6bnVsbH19")); })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) { (_h.Z$ || (_h.Z$ = {})).FLUID = JSON.parse(atob("eyJnZW5lcmF0ZWQiOiIyMDI2LTA5LTEyVDA0OjM5OjA4LjE4MloiLCJweCI6MiwibGFkZGVyIjpbMiwzLDQsNSw2LDgsMTAsMTIsMTUsMTgsMjIsMjYsMzAsMzYsNDIsNTAsNjBdLCJ0YWJsZXMiOnsiTU9SIjpbWzAsMF0sWzIsOS45OF0sWzMsMTUuNl0sWzQsMjAuOTddLFs1LDI2Ljk5XSxbNiwzMi45XSxbOCw0NS43NF0sWzEwLDU5LjczXSxbMTIsNzQuNjFdLFsxNSw5OS4zOV0sWzE4LDEyNi42OF0sWzIyLDE2Ny44Nl0sWzI2LDIxMy44OV0sWzMwLDI2NC4xOV0sWzM2LDM0Ny4yM10sWzQyLDQzOC44XSxbNTAsNTY5Ljg0XSxbNjAsNzIwLjMzXV0sIlJTVUIiOltbMCwwXSxbMiwxNy40NF0sWzMsMjYuNTRdLFs0LDM1LjA3XSxbNSw0My40XSxbNiw1Mi4zN10sWzgsNjkuNzZdLFsxMCw4Ni45MV0sWzEyLDEwMy45MV0sWzE1LDEyOS44M10sWzE4LDE1Ni4wNV0sWzIyLDE5MC40NV0sWzI2LDIyNC45XSxbMzAsMjU5LjI1XSxbMzYsMzExLjJdLFs0MiwzNjIuOTRdLFs1MCw0MzIuMDRdLFs2MCw1MTguMzFdXSwiTFNVQiI6W1swLDBdLFsyLDQuNDVdLFszLDYuNjRdLFs0LDguOV0sWzUsMTEuMzldLFs2LDEzLjddLFs4LDE4LjU1XSxbMTAsMjMuMTRdLFsxMiwyOC4wOF0sWzE1LDM1LjQ2XSxbMTgsNDMuMDFdLFsyMiw1My41NV0sWzI2LDY0LjM0XSxbMzAsNzUuODhdLFszNiw5MS42XSxbNDIsMTA1LjRdLFs1MCwxMjEuMDZdLFs2MCwxMzcuNDJdXSwiU1BSIjpbWzAsMF0sWzIsMy45NF0sWzMsNS44XSxbNCw3LjkzXSxbNSwxMC40MV0sWzYsMTIuNjNdLFs4LDE3LjhdLFsxMCwyMy4yNl0sWzEyLDI5LjIzXSxbMTUsMzkuM10sWzE4LDUwLjY2XSxbMjIsNjcuNjddLFsyNiw4Ny4zNF0sWzMwLDEwOS4zMl0sWzM2LDE0NC45NV0sWzQyLDE4My45OF0sWzUwLDI0MC4yOV0sWzYwLDMxMy4xNF1dLCJQRUxfZW1wdHlfZiI6W1swLDBdLFsyLDMuMTldLFszLDQuNjZdLFs0LDYuNDZdLFs1LDguMjRdLFs2LDEwLjE1XSxbOCwxMy44Nl0sWzEwLDE4LjA5XSxbMTIsMjIuNzRdLFsxNSwzMC4xNF0sWzE4LDM3LjkxXSxbMjIsNDkuOTddLFsyNiw2My4zMV0sWzMwLDc4LjUxXSxbMzYsMTAzLjk0XSxbNDIsMTMxLjUzXSxbNTAsMTY4Ljk0XSxbNjAsMjE4Ljk4XV0sIlBFTF9lbXB0eV9tIjpbWzAsMF0sWzIsMi4wM10sWzMsMy4wN10sWzQsNC4zNF0sWzUsNS43Nl0sWzYsNi45Nl0sWzgsMTAuMThdLFsxMCwxNC4yNV0sWzEyLDE4LjQxXSxbMTUsMjYuMzhdLFsxOCwzNi4wM10sWzIyLDUxLjY3XSxbMjYsNzAuNjldLFszMCw5Mi45M10sWzM2LDEzMi41Ml0sWzQyLDE4MC4wNF0sWzUwLDI1NS40NV0sWzYwLDM3My42Nl1dLCJMT09QX2VtcHR5IjpbWzAsMF0sWzIsMC4wNl0sWzMsMC4xOV0sWzQsMC4zOF0sWzUsMC45XSxbNiwxLjQxXSxbOCwzLjUyXSxbMTAsNi42Nl0sWzEyLDExLjVdLFsxNSwyMS43NF0sWzE4LDM1LjkyXSxbMjIsNjMuMDJdLFsyNiwxMDIuMjhdLFszMCwxNTQuNzVdLFszNiwyNjQuOTldLFs0Miw0MzMuNzhdLFs1MCw3NDIuOV0sWzYwLDExNzEuMzZdXSwiUEVMX2hhbGZfZiI6W1swLDBdLFsyLDUuNTddLFszLDguNzRdLFs0LDExLjU2XSxbNSwxNC45Ml0sWzYsMTcuODFdLFs4LDI0LjA2XSxbMTAsMzAuN10sWzEyLDM3LjE5XSxbMTUsNDguMjVdLFsxOCw1OC42Nl0sWzIyLDc0LjM3XSxbMjYsOTMuMjhdLFszMCwxMTMuM10sWzM2LDE0My4wNl0sWzQyLDE2Ny42NV0sWzUwLDE5Ni43M10sWzYwLDIzMS40OF1dLCJQRUxfaGFsZl9tIjpbWzAsMF0sWzIsOC4wMl0sWzMsMTIuNTVdLFs0LDE3LjI2XSxbNSwyMi4xNF0sWzYsMjcuMTddLFs4LDM4LjAxXSxbMTAsNDkuNDddLFsxMiw2MS44OV0sWzE1LDgzLjIyXSxbMTgsMTA2XSxbMjIsMTQwLjk5XSxbMjYsMTgxLjExXSxbMzAsMjI2LjM5XSxbMzYsMzAxLjY0XSxbNDIsMzg0LjA1XSxbNTAsNDk2LjU4XSxbNjAsNjMyLjU4XV0sIkxPT1BfaGFsZiI6W1swLDBdLFsyLDAuMDZdLFszLDAuMTldLFs0LDAuMzhdLFs1LDAuOV0sWzYsMS40MV0sWzgsMy41Ml0sWzEwLDYuNjZdLFsxMiwxMS41XSxbMTUsMjEuNzRdLFsxOCwzNS45Ml0sWzIyLDYzLjAyXSxbMjYsMTAyLjI4XSxbMzAsMTU0Ljc1XSxbMzYsMjY0Ljk5XSxbNDIsNDMzLjc4XSxbNTAsNzQyLjldLFs2MCwxMTcxLjM2XV0sIlBFTF9mdWxsX2YiOltbMCwwXSxbMiw2LjE0XSxbMyw5LjQ2XSxbNCwxMy4xMV0sWzUsMTYuMjZdLFs2LDE5LjgzXSxbOCwyNi45OF0sWzEwLDM0LjQ2XSxbMTIsNDIuMjJdLFsxNSw1NC40Nl0sWzE4LDY3LjkxXSxbMjIsODcuMjhdLFsyNiwxMDcuNTZdLFszMCwxMjkuNTddLFszNiwxNjEuNzFdLFs0MiwxOTAuMjZdLFs1MCwyMjYuMjddLFs2MCwyNjguNTZdXSwiUEVMX2Z1bGxfbSI6W1swLDBdLFsyLDEzLjU0XSxbMywyMS4xNV0sWzQsMjguNzZdLFs1LDM2LjQyXSxbNiw0NC45NF0sWzgsNjIuMDFdLFsxMCw4MC4xOV0sWzEyLDk5Ljg3XSxbMTUsMTMxLjVdLFsxOCwxNjUuMDZdLFsyMiwyMTMuMzFdLFsyNiwyNjUuMTVdLFszMCwzMTcuNjVdLFszNiwzOTUuMDRdLFs0Miw0NzEuNDJdLFs1MCw1NzMuNjFdLFs2MCw2OTkuOTVdXSwiTE9PUF9mdWxsIjpbWzAsMF0sWzIsMC4wNl0sWzMsMC4xOV0sWzQsMC4zOF0sWzUsMC45XSxbNiwxLjQxXSxbOCwzLjUyXSxbMTAsNi42Nl0sWzEyLDExLjVdLFsxNSwyMS43NF0sWzE4LDM1LjkyXSxbMjIsNjMuMDJdLFsyNiwxMDIuMjhdLFszMCwxNTQuNzVdLFszNiwyNjQuOTldLFs0Miw0MzMuNzhdLFs1MCw3NDIuOV0sWzYwLDExNzEuMzZdXX19")); if (_h.Z$.Abdomen) _h.Z$.Abdomen.apply(); })(typeof window !== 'undefined' ? window : globalThis);
+(function (_e) { (_e.Z$ || (_e.Z$ = {})).FLUID = JSON.parse(atob("eyJnZW5lcmF0ZWQiOiIyMDI2LTA5LTEyVDA0OjM5OjA4LjE4MloiLCJweCI6MiwibGFkZGVyIjpbMiwzLDQsNSw2LDgsMTAsMTIsMTUsMTgsMjIsMjYsMzAsMzYsNDIsNTAsNjBdLCJ0YWJsZXMiOnsiTU9SIjpbWzAsMF0sWzIsOS45OF0sWzMsMTUuNl0sWzQsMjAuOTddLFs1LDI2Ljk5XSxbNiwzMi45XSxbOCw0NS43NF0sWzEwLDU5LjczXSxbMTIsNzQuNjFdLFsxNSw5OS4zOV0sWzE4LDEyNi42OF0sWzIyLDE2Ny44Nl0sWzI2LDIxMy44OV0sWzMwLDI2NC4xOV0sWzM2LDM0Ny4yM10sWzQyLDQzOC44XSxbNTAsNTY5Ljg0XSxbNjAsNzIwLjMzXV0sIlJTVUIiOltbMCwwXSxbMiwxNy40NF0sWzMsMjYuNTRdLFs0LDM1LjA3XSxbNSw0My40XSxbNiw1Mi4zN10sWzgsNjkuNzZdLFsxMCw4Ni45MV0sWzEyLDEwMy45MV0sWzE1LDEyOS44M10sWzE4LDE1Ni4wNV0sWzIyLDE5MC40NV0sWzI2LDIyNC45XSxbMzAsMjU5LjI1XSxbMzYsMzExLjJdLFs0MiwzNjIuOTRdLFs1MCw0MzIuMDRdLFs2MCw1MTguMzFdXSwiTFNVQiI6W1swLDBdLFsyLDQuNDVdLFszLDYuNjRdLFs0LDguOV0sWzUsMTEuMzldLFs2LDEzLjddLFs4LDE4LjU1XSxbMTAsMjMuMTRdLFsxMiwyOC4wOF0sWzE1LDM1LjQ2XSxbMTgsNDMuMDFdLFsyMiw1My41NV0sWzI2LDY0LjM0XSxbMzAsNzUuODhdLFszNiw5MS42XSxbNDIsMTA1LjRdLFs1MCwxMjEuMDZdLFs2MCwxMzcuNDJdXSwiU1BSIjpbWzAsMF0sWzIsMy45NF0sWzMsNS44XSxbNCw3LjkzXSxbNSwxMC40MV0sWzYsMTIuNjNdLFs4LDE3LjhdLFsxMCwyMy4yNl0sWzEyLDI5LjIzXSxbMTUsMzkuM10sWzE4LDUwLjY2XSxbMjIsNjcuNjddLFsyNiw4Ny4zNF0sWzMwLDEwOS4zMl0sWzM2LDE0NC45NV0sWzQyLDE4My45OF0sWzUwLDI0MC4yOV0sWzYwLDMxMy4xNF1dLCJQRUxfZW1wdHlfZiI6W1swLDBdLFsyLDMuMTldLFszLDQuNjZdLFs0LDYuNDZdLFs1LDguMjRdLFs2LDEwLjE1XSxbOCwxMy44Nl0sWzEwLDE4LjA5XSxbMTIsMjIuNzRdLFsxNSwzMC4xNF0sWzE4LDM3LjkxXSxbMjIsNDkuOTddLFsyNiw2My4zMV0sWzMwLDc4LjUxXSxbMzYsMTAzLjk0XSxbNDIsMTMxLjUzXSxbNTAsMTY4Ljk0XSxbNjAsMjE4Ljk4XV0sIlBFTF9lbXB0eV9tIjpbWzAsMF0sWzIsMi4wM10sWzMsMy4wN10sWzQsNC4zNF0sWzUsNS43Nl0sWzYsNi45Nl0sWzgsMTAuMThdLFsxMCwxNC4yNV0sWzEyLDE4LjQxXSxbMTUsMjYuMzhdLFsxOCwzNi4wM10sWzIyLDUxLjY3XSxbMjYsNzAuNjldLFszMCw5Mi45M10sWzM2LDEzMi41Ml0sWzQyLDE4MC4wNF0sWzUwLDI1NS40NV0sWzYwLDM3My42Nl1dLCJMT09QX2VtcHR5IjpbWzAsMF0sWzIsMC4wNl0sWzMsMC4xOV0sWzQsMC4zOF0sWzUsMC45XSxbNiwxLjQxXSxbOCwzLjUyXSxbMTAsNi42Nl0sWzEyLDExLjVdLFsxNSwyMS43NF0sWzE4LDM1LjkyXSxbMjIsNjMuMDJdLFsyNiwxMDIuMjhdLFszMCwxNTQuNzVdLFszNiwyNjQuOTldLFs0Miw0MzMuNzhdLFs1MCw3NDIuOV0sWzYwLDExNzEuMzZdXSwiUEVMX2hhbGZfZiI6W1swLDBdLFsyLDUuNTddLFszLDguNzRdLFs0LDExLjU2XSxbNSwxNC45Ml0sWzYsMTcuODFdLFs4LDI0LjA2XSxbMTAsMzAuN10sWzEyLDM3LjE5XSxbMTUsNDguMjVdLFsxOCw1OC42Nl0sWzIyLDc0LjM3XSxbMjYsOTMuMjhdLFszMCwxMTMuM10sWzM2LDE0My4wNl0sWzQyLDE2Ny42NV0sWzUwLDE5Ni43M10sWzYwLDIzMS40OF1dLCJQRUxfaGFsZl9tIjpbWzAsMF0sWzIsOC4wMl0sWzMsMTIuNTVdLFs0LDE3LjI2XSxbNSwyMi4xNF0sWzYsMjcuMTddLFs4LDM4LjAxXSxbMTAsNDkuNDddLFsxMiw2MS44OV0sWzE1LDgzLjIyXSxbMTgsMTA2XSxbMjIsMTQwLjk5XSxbMjYsMTgxLjExXSxbMzAsMjI2LjM5XSxbMzYsMzAxLjY0XSxbNDIsMzg0LjA1XSxbNTAsNDk2LjU4XSxbNjAsNjMyLjU4XV0sIkxPT1BfaGFsZiI6W1swLDBdLFsyLDAuMDZdLFszLDAuMTldLFs0LDAuMzhdLFs1LDAuOV0sWzYsMS40MV0sWzgsMy41Ml0sWzEwLDYuNjZdLFsxMiwxMS41XSxbMTUsMjEuNzRdLFsxOCwzNS45Ml0sWzIyLDYzLjAyXSxbMjYsMTAyLjI4XSxbMzAsMTU0Ljc1XSxbMzYsMjY0Ljk5XSxbNDIsNDMzLjc4XSxbNTAsNzQyLjldLFs2MCwxMTcxLjM2XV0sIlBFTF9mdWxsX2YiOltbMCwwXSxbMiw2LjE0XSxbMyw5LjQ2XSxbNCwxMy4xMV0sWzUsMTYuMjZdLFs2LDE5LjgzXSxbOCwyNi45OF0sWzEwLDM0LjQ2XSxbMTIsNDIuMjJdLFsxNSw1NC40Nl0sWzE4LDY3LjkxXSxbMjIsODcuMjhdLFsyNiwxMDcuNTZdLFszMCwxMjkuNTddLFszNiwxNjEuNzFdLFs0MiwxOTAuMjZdLFs1MCwyMjYuMjddLFs2MCwyNjguNTZdXSwiUEVMX2Z1bGxfbSI6W1swLDBdLFsyLDEzLjU0XSxbMywyMS4xNV0sWzQsMjguNzZdLFs1LDM2LjQyXSxbNiw0NC45NF0sWzgsNjIuMDFdLFsxMCw4MC4xOV0sWzEyLDk5Ljg3XSxbMTUsMTMxLjVdLFsxOCwxNjUuMDZdLFsyMiwyMTMuMzFdLFsyNiwyNjUuMTVdLFszMCwzMTcuNjVdLFszNiwzOTUuMDRdLFs0Miw0NzEuNDJdLFs1MCw1NzMuNjFdLFs2MCw2OTkuOTVdXSwiTE9PUF9mdWxsIjpbWzAsMF0sWzIsMC4wNl0sWzMsMC4xOV0sWzQsMC4zOF0sWzUsMC45XSxbNiwxLjQxXSxbOCwzLjUyXSxbMTAsNi42Nl0sWzEyLDExLjVdLFsxNSwyMS43NF0sWzE4LDM1LjkyXSxbMjIsNjMuMDJdLFsyNiwxMDIuMjhdLFszMCwxNTQuNzVdLFszNiwyNjQuOTldLFs0Miw0MzMuNzhdLFs1MCw3NDIuOV0sWzYwLDExNzEuMzZdXX19")); if (_e.Z$.Abdomen) _e.Z$.Abdomen.apply(); })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) {
+(function (_e) {
 'use strict';
-if (!_h.document) return;  
-var Z$ = _h.Z$, V = Z$.V, B = Z$.Body, TTE = Z$.TTE, P = B.P, DEG = V.DEG;
-var _gR = 'http://www.w3.org/2000/svg';
+if (!_e.document) return;  
+var Z$ = _e.Z$, V = Z$.V, B = Z$.Body, TTE = Z$.TTE, P = B.P, DEG = V.DEG;
+var _ia = 'http://www.w3.org/2000/svg';
 var WIN_LABEL = { ruq: 'Right flank', luq: 'Left flank', pelvis: 'Suprapubic' };
 var WIN_SHORT = { ruq: 'RUQ', luq: 'LUQ', pelvis: 'Pelvis' };
 var POS_LABEL = { supine: 'Supine', trend: 'Trendelenburg' };
-function _d(tag, _a3, _eP) {
-var e = document.createElementNS(_gR, tag);
-for (var k in _a3) e.setAttribute(k, _a3[k]);
-if (_eP) _eP.appendChild(e);
+function _d(tag, _bp, _fQ) {
+var e = document.createElementNS(_ia, tag);
+for (var k in _bp) e.setAttribute(k, _bp[k]);
+if (_fQ) _fQ.appendChild(e);
 return e;
 }
 function pts(list) { return list.map(function (p) { return p[0].toFixed(1) + ',' + (-p[1]).toFixed(1); }).join(' '); }
-function _a1(a) { return ((a + 180) % 360 + 360) % 360 - 180; }
-function _0(x, a, b) { return x < a ? a : x > b ? b : x; }
+function _a2(a) { return ((a + 180) % 360 + 360) % 360 - 180; }
+function _8(x, a, b) { return x < a ? a : x > b ? b : x; }
 function indicatorSay(i, short) {
 var ax = [
 { k: Math.abs(i[2]), s: i[2] > 0 ? 'head' : 'feet' },
@@ -2399,109 +2413,109 @@ return ax[1].k > 0.45 ? ax[0].s + ' + ' + ax[1].s : ax[0].s;
  
 function skin(w, u, v) { return B.surface(u, v, TTE.WINDOWS[w]); }
 function uForPhi(w, phi, v) {
-var W = TTE.WINDOWS[w], _j = W.u[0], _i = W.u[1];
-function _c5(u) { var s = skin(w, u, v); return s ? s.phi : null; }
-var pLo = _c5(_j), pHi = _c5(_i);
+var W = TTE.WINDOWS[w], _i = W.u[0], hi = W.u[1];
+function _dQ(u) { var s = skin(w, u, v); return s ? s.phi : null; }
+var pLo = _dQ(_i), pHi = _dQ(hi);
 if (pLo == null || pHi == null) return null;
-var _cM = pHi > pLo;
-if (_cM ? phi <= pLo : phi >= pLo) return _j;
-if (_cM ? phi >= pHi : phi <= pHi) return _i;
+var _du = pHi > pLo;
+if (_du ? phi <= pLo : phi >= pLo) return _i;
+if (_du ? phi >= pHi : phi <= pHi) return hi;
 for (var k = 0; k < 40; k++) {
-var mid = (_j + _i) / 2, _c7 = _c5(mid);
-if (_c7 == null) return null;
-if (_cM ? _c7 < phi : _c7 > phi) _j = mid; else _i = mid;
+var mid = (_i + hi) / 2, _dT = _dQ(mid);
+if (_dT == null) return null;
+if (_du ? _dT < phi : _dT > phi) _i = mid; else hi = mid;
 }
-return (_j + _i) / 2;
+return (_i + hi) / 2;
 }
-var _fB = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-function _eT(E, n) {
-var ax = E.ax || _fB, r = E.r, c = E.c, out = [], k, i;
+var _gJ = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+function _fU(E, n) {
+var ax = E.ax || _gJ, r = E.r, c = E.c, out = [], k, i;
 for (k = 0; k < (n || 40); k++) {
-var a = 2 * Math.PI * k / (n || 40), _c = Math.cos(a), _g = Math.sin(a);
+var a = 2 * Math.PI * k / (n || 40), _c = Math.cos(a), _h = Math.sin(a);
 var w = [], h = 0;
-for (i = 0; i < 3; i++) { w[i] = ax[i][0] * _c + ax[i][2] * _g; h += r[i] * r[i] * w[i] * w[i]; }
+for (i = 0; i < 3; i++) { w[i] = ax[i][0] * _c + ax[i][2] * _h; h += r[i] * r[i] * w[i] * w[i]; }
 h = Math.sqrt(h) || 1e-9;
-var px = c[0], _v = c[2];
-for (i = 0; i < 3; i++) { var t = r[i] * r[i] * w[i] / h; px += ax[i][0] * t; _v += ax[i][2] * t; }
-out.push([px, _v]);
+var px = c[0], _A = c[2];
+for (i = 0; i < 3; i++) { var t = r[i] * r[i] * w[i] / h; px += ax[i][0] * t; _A += ax[i][2] * t; }
+out.push([px, _A]);
 }
 return out;
 }
-function _hu(test, v, _e6) {
-var b = B.by(v), cx = P.X0, cy = P.YC, seed = null, _ab, _ac;
-if (_e6) { var _ay = _e6(v); if (_ay && test(_ay[0], _ay[1], v)) seed = _ay; }
-for (_ab = -0.9; _ab <= 0.9 && !seed; _ab += 0.1) for (_ac = -0.9; _ac <= 0.9; _ac += 0.1) {
-var x = cx + P.AX * _ab, y = cy + b * _ac;
+function _iT(test, v, _f9) {
+var b = B.by(v), cx = P.X0, cy = P.YC, seed = null, _ai, _aj;
+if (_f9) { var _aJ = _f9(v); if (_aJ && test(_aJ[0], _aJ[1], v)) seed = _aJ; }
+for (_ai = -0.9; _ai <= 0.9 && !seed; _ai += 0.1) for (_aj = -0.9; _aj <= 0.9; _aj += 0.1) {
+var x = cx + P.AX * _ai, y = cy + b * _aj;
 if (test(x, y, v)) { seed = [x, y]; break; }
 }
 if (!seed) return null;
 var out = [], n = 28;
 for (var k = 0; k < n; k++) {
 var a = 2 * Math.PI * k / n, _c = Math.cos(a), dy = Math.sin(a);
-var _j = 0, _i = 4;
-while (_i < 260 && test(seed[0] + _c * _i, seed[1] + dy * _i, v)) { _j = _i; _i *= 1.7; }
-if (_i >= 260) _i = 260;
-for (var s = 0; s < 14; s++) { var m = (_j + _i) / 2; if (test(seed[0] + _c * m, seed[1] + dy * m, v)) _j = m; else _i = m; }
-out.push([seed[0] + _c * _j, seed[1] + dy * _j]);
+var _i = 0, hi = 4;
+while (hi < 260 && test(seed[0] + _c * hi, seed[1] + dy * hi, v)) { _i = hi; hi *= 1.7; }
+if (hi >= 260) hi = 260;
+for (var s = 0; s < 14; s++) { var m = (_i + hi) / 2; if (test(seed[0] + _c * m, seed[1] + dy * m, v)) _i = m; else hi = m; }
+out.push([seed[0] + _c * _i, seed[1] + dy * _i]);
 }
 return out;
 }
-function _dj(names) {
+function _d9(names) {
 var A = Z$.Anatomy, set = {};
 names.forEach(function (n) { if (n != null && A.SIDX[n] != null) set[A.SIDX[n]] = 1; else if (typeof n === 'number') set[n] = 1; });
 return set;
 }
-function _cx(set) { var R = Z$.Renal; return function (x, y, z) { return !!set[R.classify(x, y, z) & 255]; }; }
-function _er(side) {
-var R = Z$.Renal, _a = R.kidney(side), _s = _a.sids, ids = [];
-['K', 'C', 'SN', 'UP', 'LO', 'HIL', 'PYR', 'CAV', 'ERP', 'CYST', 'CYSTW', 'MASS', 'STONE'].forEach(function (k) { if (_s[k] != null) ids.push(_s[k]); });
-var test = _cx(_dj(ids));
+function _c9(set) { var R = Z$.Renal; return function (x, y, z) { return !!set[R.classify(x, y, z) & 255]; }; }
+function _fo(side) {
+var R = Z$.Renal, _a = R.kidney(side), _y = _a.sids, ids = [];
+['K', 'C', 'SN', 'UP', 'LO', 'HIL', 'PYR', 'CAV', 'ERP', 'CYST', 'CYSTW', 'MASS', 'STONE'].forEach(function (k) { if (_y[k] != null) ids.push(_y[k]); });
+var test = _c9(_d9(ids));
 return {
 id: side === 'right' ? 'RKID' : 'LKID', name: side === 'right' ? 'R kidney' : 'L kidney', cls: 'kidney', dy: 30,
-front: _eT({ c: _a.c, ax: [_a.eL, _a.eM, _a.eA], r: _a.r }, 40), anchor: _a.c, test: test,
+front: _fU({ c: _a.c, ax: [_a.eL, _a.eM, _a.eA], r: _a.r }, 40), anchor: _a.c, test: test,
 seed: function (v) { var t = (v - _a.c[2]) / (_a.eL[2] || 1e-9); return [_a.c[0] + _a.eL[0] * t, _a.c[1] + _a.eL[1] * t]; }
 };
 }
-function _eM() {
-var _eI = Z$.Abdomen.organs(), R = Z$.Renal, b = R.bladder();
-var _dz = _cx(_dj(['BLADDER', 'BLADDER_W', 'BL_NECK', 'CLOT', 'FOLEY', 'FOLEY_W']));
+function _fN() {
+var _fK = Z$.Abdomen.organs(), R = Z$.Renal, b = R.bladder();
+var _es = _c9(_d9(['BLADDER', 'BLADDER_W', 'BL_NECK', 'CLOT', 'FOLEY', 'FOLEY_W']));
 var list = [
 { id: 'LIVER', name: 'liver', cls: 'liver ctx', ell: [P.liver, P.liverL, P.liverR2], test: function (x, y, z) { return B.insideLiver(x, y, z); } },
-{ id: 'SPLEEN', name: 'spleen', cls: 'spleen ctx', dy: -26, ell: [_eI.SPL], test: function (x, y, z) { return B.inEll(_eI.SPL, x, y, z); } },
-_er('right'), _er('left'),
-{ id: 'BLADDER', name: 'bladder', cls: 'bladder', dy: b.balloon ? -24 : -4, anchor: b.c, test: _dz,
-front: _gJ(function (x, z) { return _dz(x, b.c[1], z); }, [b.c[0], b.c[2]], 32),
+{ id: 'SPLEEN', name: 'spleen', cls: 'spleen ctx', dy: -26, ell: [_fK.SPL], test: function (x, y, z) { return B.inEll(_fK.SPL, x, y, z); } },
+_fo('right'), _fo('left'),
+{ id: 'BLADDER', name: 'bladder', cls: 'bladder', dy: b.balloon ? -24 : -4, anchor: b.c, test: _es,
+front: _h0(function (x, z) { return _es(x, b.c[1], z); }, [b.c[0], b.c[2]], 32),
 seed: function () { return [b.c[0], b.c[1]]; } }
 ];
 if (b.balloon) {
-var _Y = b.balloon, _f7 = _cx(_dj(['FOLEY', 'FOLEY_W']));
-list.push({ id: 'FOLEY', name: '', cls: 'balloon', test: _f7,
-front: circle(_Y.c[0], _Y.c[2], _Y.r, 24),
-seed: function (v) { return Math.abs(v - _Y.c[2]) < _Y.r ? [_Y.c[0], _Y.c[1]] : null; } });
+var _6 = b.balloon, _hl = _c9(_d9(['FOLEY', 'FOLEY_W']));
+list.push({ id: 'FOLEY', name: '', cls: 'balloon', test: _hl,
+front: circle(_6.c[0], _6.c[2], _6.r, 24),
+seed: function (v) { return Math.abs(v - _6.c[2]) < _6.r ? [_6.c[0], _6.c[1]] : null; } });
 }
 return list;
 }
-function circle(cx, _bI, r, n) { var out = []; for (var k = 0; k < n; k++) { var a = 2 * Math.PI * k / n; out.push([cx + r * Math.cos(a), _bI + r * Math.sin(a)]); } return out; }
+function circle(cx, _b9, r, n) { var out = []; for (var k = 0; k < n; k++) { var a = 2 * Math.PI * k / n; out.push([cx + r * Math.cos(a), _b9 + r * Math.sin(a)]); } return out; }
  
-function _gJ(_dn, seed, n) {
-if (!_dn(seed[0], seed[1])) return null;
+function _h0(_ed, seed, n) {
+if (!_ed(seed[0], seed[1])) return null;
 var out = [];
 for (var k = 0; k < n; k++) {
-var a = 2 * Math.PI * k / n, _c = Math.cos(a), dy = Math.sin(a), _j = 0, _i = 4;
-while (_i < 260 && _dn(seed[0] + _c * _i, seed[1] + dy * _i)) { _j = _i; _i *= 1.7; }
-if (_i >= 260) _i = 260;
-for (var s = 0; s < 14; s++) { var m = (_j + _i) / 2; if (_dn(seed[0] + _c * m, seed[1] + dy * m)) _j = m; else _i = m; }
-out.push([seed[0] + _c * _j, seed[1] + dy * _j]);
+var a = 2 * Math.PI * k / n, _c = Math.cos(a), dy = Math.sin(a), _i = 0, hi = 4;
+while (hi < 260 && _ed(seed[0] + _c * hi, seed[1] + dy * hi)) { _i = hi; hi *= 1.7; }
+if (hi >= 260) hi = 260;
+for (var s = 0; s < 14; s++) { var m = (_i + hi) / 2; if (_ed(seed[0] + _c * m, seed[1] + dy * m)) _i = m; else hi = m; }
+out.push([seed[0] + _c * _i, seed[1] + dy * _i]);
 }
 return out;
 }
-function _dF() { return JSON.stringify(Z$.Renal.getCase()); }
+function _ey() { return JSON.stringify(Z$.Renal.getCase()); }
  
 function TorsoUI(host, app) {
 this.app = app; this.host = host;
 var X0 = P.X0, AX = P.AX;
-var _fr = -30, _hT = P.zPubis - 13;
-var vb = [X0 - AX - 26, -_fr - 16, 2 * AX + 52, (_fr - _hT) + 32].map(function (n) { return Math.round(n); });
+var _gy = -30, _jj = P.zPubis - 13;
+var vb = [X0 - AX - 26, -_gy - 16, 2 * AX + 52, (_gy - _jj) + 32].map(function (n) { return Math.round(n); });
 this.vb = vb;  
 var svg = this.svg = _d('svg', { viewBox: vb.join(' '), class: 'torso-svg', role: 'img', 'aria-label': 'The torso from the front, with the three windows, the kidneys, the bladder and the probe' });
 host.appendChild(svg);
@@ -2527,16 +2541,16 @@ _d('polygon', { points: pts(outline), class: 'skin' }, g);
  
 var ribs = [];
 for (k = 0; k < P.ribN; k++) for (side = -1; side <= 1; side += 2) {
-var _6 = [];
+var _D = [];
 for (d = P.sternHalf; d <= AX; d += 4) {
 z = P.ribZ0 - k * P.ribPitch - P.ribSlope * d;
-if (z < B.costalMargin(d) || z > -18) { if (_6.length > 1) ribs.push(_6); _6 = []; continue; }
-_6.push([X0 + side * d, z]);
+if (z < B.costalMargin(d) || z > -18) { if (_D.length > 1) ribs.push(_D); _D = []; continue; }
+_D.push([X0 + side * d, z]);
 }
-if (_6.length > 1) ribs.push(_6);
+if (_D.length > 1) ribs.push(_D);
 }
-ribs.forEach(function (_6) { _d('polyline', { points: pts(_6), class: 'rib-edge' }, g); });
-ribs.forEach(function (_6) { _d('polyline', { points: pts(_6), class: 'bone rib' }, g); });
+ribs.forEach(function (_D) { _d('polyline', { points: pts(_D), class: 'rib-edge' }, g); });
+ribs.forEach(function (_D) { _d('polyline', { points: pts(_D), class: 'bone rib' }, g); });
  
 _d('rect', { x: X0 - P.sternHalf, y: 18, width: 2 * P.sternHalf, height: -18 - P.xiphoid, rx: 7, class: 'bone sternum' }, g);
 _d('path', { d: 'M' + (X0 - 9) + ' ' + (-P.xiphoid) + ' L' + X0 + ' ' + (-P.xiphoid + 18) + ' L' + (X0 + 9) + ' ' + (-P.xiphoid) + ' z', class: 'bone sternum' }, g);
@@ -2545,35 +2559,35 @@ var cm = [];
 for (d = 0; d <= AX; d += 6) cm.push([X0 - d, B.costalMargin(d)]);
 _d('polyline', { points: pts(cm.slice().reverse().concat(cm.map(function (p) { return [2 * X0 - p[0], p[1]]; }).slice(1))), class: 'costal' }, g);
  
-var _bo = P.pubis, _bW = P.ilium;
-_d('rect', { x: X0 - 16, y: -_bo.z[1], width: 32, height: _bo.z[1] - _bo.z[0], rx: 5, class: 'bone sternum' }, g);
+var _bM = P.pubis, _co = P.ilium;
+_d('rect', { x: X0 - 16, y: -_bM.z[1], width: 32, height: _bM.z[1] - _bM.z[0], rx: 5, class: 'bone sternum' }, g);
 [-1, 1].forEach(function (s) {
  
  
-var x0 = X0 + s * AX * Math.sin(_bW.deg[0] * DEG), x1 = X0 + s * AX;
-_d('polyline', { points: pts([[x0, _bW.z[0]], [x1, _bW.z[1]]]), class: 'bone thin' }, g);
-_d('polyline', { points: pts([[x0, _bW.z[0]], [X0 + s * 26, _bo.z[1] - 4]]), class: 'bone thin' }, g);
+var x0 = X0 + s * AX * Math.sin(_co.deg[0] * DEG), x1 = X0 + s * AX;
+_d('polyline', { points: pts([[x0, _co.z[0]], [x1, _co.z[1]]]), class: 'bone thin' }, g);
+_d('polyline', { points: pts([[x0, _co.z[0]], [X0 + s * 26, _bM.z[1] - 4]]), class: 'bone thin' }, g);
 });
  
 _d('line', { x1: X0, y1: -P.xiphoid + 18, x2: X0, y2: -(P.zPubis + 24), class: 'midline' }, g);
 _d('circle', { cx: X0, cy: 200, r: 3.5, class: 'navel' }, g);
-var _hE = _d('text', { x: X0 + 8, y: 203, class: 'tag' }, g); _hE.textContent = 'umbilicus';
-var _aY = _d('text', { x: X0 + 12, y: -P.xiphoid + 2, class: 'tag' }, g); _aY.textContent = 'xiphoid';
-var _dl = _d('text', { x: X0 + 22, y: -_bo.z[1] + 4, class: 'tag' }, g); _dl.textContent = 'pubis';
+var _i5 = _d('text', { x: X0 + 8, y: 203, class: 'tag' }, g); _i5.textContent = 'umbilicus';
+var _bl = _d('text', { x: X0 + 12, y: -P.xiphoid + 2, class: 'tag' }, g); _bl.textContent = 'xiphoid';
+var _eb = _d('text', { x: X0 + 22, y: -_bM.z[1] + 4, class: 'tag' }, g); _eb.textContent = 'pubis';
  
-var _hg = _d('text', { x: X0 - P.AX + 4, y: 12, class: 'tag side-tag' }, g); _hg.textContent = "patient's right";
-var _gC = _d('text', { x: X0 + P.AX - 4, y: 12, class: 'tag side-tag', 'text-anchor': 'end' }, g); _gC.textContent = "patient's left";
+var rl = _d('text', { x: X0 - P.AX + 4, y: 12, class: 'tag side-tag' }, g); rl.textContent = "patient's right";
+var _hT = _d('text', { x: X0 + P.AX - 4, y: 12, class: 'tag side-tag', 'text-anchor': 'end' }, g); _hT.textContent = "patient's left";
 this.posTag = _d('text', { x: X0 - P.AX + 4, y: -P.zPubis + 24, class: 'tag' }, g);
 this.posTag.textContent = '';
 };
 TorsoUI.prototype.drawOrgans = function () {
-var g = this.gOrgans, _bw = _dF();
-if (this.organSig === _bw) return;
-this.organSig = _bw;
+var g = this.gOrgans, _bT = _ey();
+if (this.organSig === _bT) return;
+this.organSig = _bT;
 while (g.firstChild) g.removeChild(g.firstChild);
-_eM().forEach(function (_b) {
+_fN().forEach(function (_b) {
 if (_b.front) { if (_b.front.length) _d('polygon', { points: pts(_b.front), class: 'organ ' + _b.cls }, g); }
-else _b.ell.forEach(function (E) { if (E) _d('polygon', { points: pts(_eT(E, 40)), class: 'organ ' + _b.cls }, g); });
+else _b.ell.forEach(function (E) { if (E) _d('polygon', { points: pts(_fU(E, 40)), class: 'organ ' + _b.cls }, g); });
 var c = _b.anchor || (_b.ell && _b.ell[0] && _b.ell[0].c);
 if (c && _b.name) { var t = _d('text', { x: c[0], y: -c[2] + (_b.dy || 0), class: 'organ-lbl' + (/ctx/.test(_b.cls) ? ' ctx' : ''), 'text-anchor': 'middle' }, g); t.textContent = _b.name; }
 });
@@ -2590,8 +2604,8 @@ t.textContent = WIN_LABEL[w];
 } else {
 var s = W.side === 'right' ? -1 : 1, x = X0 + s * AX;
 r = _d('rect', { x: x - (s < 0 ? 0 : 22), y: -W.v[1], width: 22, height: W.v[1] - W.v[0], rx: 7, class: 'win flank', 'data-win': w }, g);
-var _aY = _d('text', { x: x - s * 8, y: -W.v[1] - 8, class: 'win-lbl', 'text-anchor': s < 0 ? 'start' : 'end' }, g);
-_aY.textContent = WIN_LABEL[w];
+var _bl = _d('text', { x: x - s * 8, y: -W.v[1] - 8, class: 'win-lbl', 'text-anchor': s < 0 ? 'start' : 'end' }, g);
+_bl.textContent = WIN_LABEL[w];
 }
 r.setAttribute('tabindex', '0'); r.setAttribute('role', 'button');
 r.setAttribute('aria-label', WIN_LABEL[w] + ' window: tap to put the probe there');
@@ -2627,7 +2641,7 @@ var vb = this.vb, x0 = vb[0] + 8, x1 = vb[0] + vb[2] - 8, y1 = vb[1] + vb[3] - 4
 var w = 0;
 try { w = t.getComputedTextLength(); } catch (e) { }
 var half = w / 2;
-t.setAttribute('x', _0(cx, x0 + half, Math.max(x0 + half, x1 - half)).toFixed(1));
+t.setAttribute('x', _8(cx, x0 + half, Math.max(x0 + half, x1 - half)).toFixed(1));
 t.setAttribute('y', Math.min(cy, y1).toFixed(1));
 };
 TorsoUI.prototype.update = function (pose) {
@@ -2639,27 +2653,27 @@ Object.keys(this.winEls).forEach(function (k) { self.winEls[k].classList.toggle(
 var s = skin(w, st.u, st.v), x = s ? s.p[0] : st.u;
 this.gRot.setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + (-st.v).toFixed(1) + ')');
 if (pose) {
-var _ej = Math.hypot(pose.i[0], pose.i[2]), out = pose.i[1];
-var ang = _ej > 1e-6 ? Math.atan2(pose.i[2], pose.i[0]) / DEG : this.lastAng || 0;
+var _fg = Math.hypot(pose.i[0], pose.i[2]), out = pose.i[1];
+var ang = _fg > 1e-6 ? Math.atan2(pose.i[2], pose.i[0]) / DEG : this.lastAng || 0;
 this.lastAng = ang;
 this.gFoot.setAttribute('transform', 'rotate(' + (-ang).toFixed(1) + ')');
-var _bN = Math.abs(out) > _ej;
-this.gOut.style.display = _bN ? '' : 'none';
-this.indDot.style.opacity = _bN ? 0 : 1;
-if (_bN) {
+var _cf = Math.abs(out) > _fg;
+this.gOut.style.display = _cf ? '' : 'none';
+this.indDot.style.opacity = _cf ? 0 : 1;
+if (_cf) {
 var toward = out > 0;  
 this.outDot.style.display = toward ? '' : 'none';
 this.outX1.style.display = this.outX2.style.display = toward ? 'none' : '';
 this.gOut.setAttribute('aria-label', 'indicator pointing ' + (toward ? 'anteriorly, toward you' : 'posteriorly, away from you'));
 }
 this.indLbl.textContent = 'indicator → ' + indicatorSay(pose.i);
-this.indNote.textContent = _bN ? (out > 0 ? '(toward you, out of this page)' : '(away from you, into this page)') : '';
+this.indNote.textContent = _cf ? (out > 0 ? '(toward you, out of this page)' : '(away from you, into this page)') : '';
 this.place(this.indLbl, x, -st.v + 34);
 this.place(this.indNote, x, -st.v + 47);
-var k = 58, _bi = pose.n[0], _bj = pose.n[2];
+var k = 58, _bF = pose.n[0], _bG = pose.n[2];
 this.aim.setAttribute('x1', x); this.aim.setAttribute('y1', -st.v);
-this.aim.setAttribute('x2', x + _bi * k); this.aim.setAttribute('y2', -(st.v + _bj * k));
-this.aim.style.opacity = Math.hypot(_bi, _bj) < 0.08 ? 0 : 1;
+this.aim.setAttribute('x2', x + _bF * k); this.aim.setAttribute('y2', -(st.v + _bG * k));
+this.aim.style.opacity = Math.hypot(_bF, _bG) < 0.08 ? 0 : 1;
 }
 this.gProbe.classList.toggle('pressed', (st.press || 0) > 8);
 this.posTag.textContent = pos === 'trend' ? 'head down (Trendelenburg)' : 'patient supine';
@@ -2695,8 +2709,8 @@ var m = self.mm(e), st = app.state;
 if (drag.kind === 'slide') {
 app.set(anterior(app.win) ? { u: m.x + drag.du, v: m.z + drag.dv } : { v: m.z + drag.dv });
 } else if (drag.kind === 'rotate') {
-var a = Math.atan2(m.z - st.v, m.x - drag.cx) / DEG, _fQ = _a1(a - drag.a0);
-drag.rot0 = _a1(drag.rot0 + _fQ); drag.a0 = a;
+var a = Math.atan2(m.z - st.v, m.x - drag.cx) / DEG, _g3 = _a2(a - drag.a0);
+drag.rot0 = _a2(drag.rot0 + _g3); drag.a0 = a;
 app.set({ rot: drag.rot0 });
 } else if (drag.kind === 'place') {
 if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 4) drag.moved = true;
@@ -2727,10 +2741,10 @@ this.gBody = _d('g', { class: 'body' }, svg);
 this.outline = _d('ellipse', { cx: 0, cy: 0, rx: P.AX, ry: P.BY, class: 'skin' }, this.gBody);
 this.spine = _d('circle', { cx: 0, cy: 0, r: 20, class: 'bone' }, this.gBody);
 var fr = _d('text', { x: 0, y: -P.BY - 14, class: 'tag', 'text-anchor': 'middle' }, this.gBody); fr.textContent = 'front';
-var _fD = _d('text', { x: 0, y: P.BY + 26, class: 'tag', 'text-anchor': 'middle' }, this.gBody); _fD.textContent = 'back';
-var _hi = _d('text', { x: -P.AX - 36, y: 4, class: 'tag side-tag', 'text-anchor': 'middle' }, this.gBody); _hi.textContent = 'right';
+var _gL = _d('text', { x: 0, y: P.BY + 26, class: 'tag', 'text-anchor': 'middle' }, this.gBody); _gL.textContent = 'back';
+var _iH = _d('text', { x: -P.AX - 36, y: 4, class: 'tag side-tag', 'text-anchor': 'middle' }, this.gBody); _iH.textContent = 'right';
 var lt = _d('text', { x: P.AX + 36, y: 4, class: 'tag side-tag', 'text-anchor': 'middle' }, this.gBody); lt.textContent = 'left';
-var _bx = _d('text', { x: 0, y: 0, class: 'tag', 'text-anchor': 'middle' }, this.gBody); _bx.textContent = 'spine'; this.spineLbl = _bx;
+var _bV = _d('text', { x: 0, y: 0, class: 'tag', 'text-anchor': 'middle' }, this.gBody); _bV.textContent = 'spine'; this.spineLbl = _bV;
 this.gOrgans = _d('g', { class: 'organs' }, svg);
 this.gWins = _d('g', { class: 'windows' }, svg);
 this.arcs = {};
@@ -2759,58 +2773,58 @@ d.push((d.length ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1));
 return d.join(' ');
 };
 RingUI.prototype.drawSliceOrgans = function (v) {
-var _bw = Math.round(v / 3) + '|' + _dF();
-if (this.sliceSig === _bw) return;
-this.sliceSig = _bw;
+var _bT = Math.round(v / 3) + '|' + _ey();
+if (this.sliceSig === _bT) return;
+this.sliceSig = _bT;
 var g = this.gOrgans, self = this;
 while (g.firstChild) g.removeChild(g.firstChild);
-_eM().forEach(function (_b) {
-var _br = _hu(_b.test, v, _b.seed);
-if (!_br) return;
-var d = _br.map(function (q) { var p = self.pt(q[0], q[1]); return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+_fN().forEach(function (_b) {
+var _bO = _iT(_b.test, v, _b.seed);
+if (!_bO) return;
+var d = _bO.map(function (q) { var p = self.pt(q[0], q[1]); return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
 _d('polygon', { points: d, class: 'organ ' + _b.cls }, g);
 var cx = 0, cy = 0;
-_br.forEach(function (q) { cx += q[0]; cy += q[1]; });
-var _bp = self.pt(cx / _br.length, cy / _br.length);
+_bO.forEach(function (q) { cx += q[0]; cy += q[1]; });
+var _v = self.pt(cx / _bO.length, cy / _bO.length);
 if (!_b.name) return;
-var t = _d('text', { x: _bp[0].toFixed(1), y: (_bp[1] + 5).toFixed(1), class: 'organ-lbl' + (/ctx/.test(_b.cls) ? ' ctx' : ''), 'text-anchor': 'middle' }, g);
+var t = _d('text', { x: _v[0].toFixed(1), y: (_v[1] + 5).toFixed(1), class: 'organ-lbl' + (/ctx/.test(_b.cls) ? ' ctx' : ''), 'text-anchor': 'middle' }, g);
 t.textContent = _b.name;
 });
 };
 RingUI.prototype.update = function (pose) {
 var app = this.app, st = app.state, w = app.win, self = this;
-var v = st.v, _ay = skin(w, st.u, v);
+var v = st.v, _aJ = skin(w, st.u, v);
  
 var ry = B.by(v);
 this.outline.setAttribute('ry', ry.toFixed(1));
  
-var _M = v < P.sacrumTop ? B.sacrumFront(v) : B.spineFront(v);
-var _e5 = -(_M - 20 - P.YC);
-this.spine.setAttribute('cy', _e5.toFixed(1));
-this.spineLbl.setAttribute('y', (_e5 + 38).toFixed(1));
+var _J = v < P.sacrumTop ? B.sacrumFront(v) : B.spineFront(v);
+var _f8 = -(_J - 20 - P.YC);
+this.spine.setAttribute('cy', _f8.toFixed(1));
+this.spineLbl.setAttribute('y', (_f8 + 38).toFixed(1));
 this.drawSliceOrgans(v);
 TTE.ORDER.forEach(function (k) { self.arcs[k].setAttribute('d', self.arcPath(k, v)); self.arcs[k].classList.toggle('active', k === w); });
-if (_ay) {
-var p = this.pt(_ay.p[0], _ay.p[1]);
+if (_aJ) {
+var p = this.pt(_aJ.p[0], _aJ.p[1]);
 this.dot.setAttribute('cx', p[0].toFixed(1)); this.dot.setAttribute('cy', p[1].toFixed(1));
 if (pose) {
 var L = 70;
 this.beam.setAttribute('x1', p[0]); this.beam.setAttribute('y1', p[1]);
 this.beam.setAttribute('x2', (p[0] + pose.n[0] * L).toFixed(1));
 this.beam.setAttribute('y2', (p[1] - pose.n[1] * L).toFixed(1));
-var _cP = pose.i[0], _cQ = pose.i[1], _eh = Math.hypot(_cP, _cQ);
-var A = 52 * _eh;
+var _dx = pose.i[0], _dy = pose.i[1], _fe = Math.hypot(_dx, _dy);
+var A = 52 * _fe;
 this.ind.setAttribute('x1', p[0]); this.ind.setAttribute('y1', p[1]);
-this.ind.setAttribute('x2', (p[0] + _cP * A).toFixed(1));
-this.ind.setAttribute('y2', (p[1] - _cQ * A).toFixed(1));
-this.ind.style.opacity = _eh < 0.12 ? 0 : 1;
+this.ind.setAttribute('x2', (p[0] + _dx * A).toFixed(1));
+this.ind.setAttribute('y2', (p[1] - _dy * A).toFixed(1));
+this.ind.style.opacity = _fe < 0.12 ? 0 : 1;
 var say = 'indicator → ' + indicatorSay(pose.i);
 this.indLbl.textContent = say;
-var _gH = p[0] + _cP * (A + 30), _gI = p[1] - _cQ * (A + 30) + 5, _b0 = 0;
-try { _b0 = this.indLbl.getComputedTextLength(); } catch (e) { }
+var _hY = p[0] + _dx * (A + 30), _hZ = p[1] - _dy * (A + 30) + 5, _cs = 0;
+try { _cs = this.indLbl.getComputedTextLength(); } catch (e) { }
 this.indLbl.setAttribute('text-anchor', 'middle');
-this.indLbl.setAttribute('x', _0(_gH, -207 + _b0 / 2, Math.max(-207 + _b0 / 2, 207 - _b0 / 2)).toFixed(1));
-this.indLbl.setAttribute('y', _0(_gI, -150, 155).toFixed(1));
+this.indLbl.setAttribute('x', _8(_hY, -207 + _cs / 2, Math.max(-207 + _cs / 2, 207 - _cs / 2)).toFixed(1));
+this.indLbl.setAttribute('y', _8(_hZ, -150, 155).toFixed(1));
 this.say = say;
 }
 }
@@ -2826,7 +2840,7 @@ var _c = q.x, dy = -q.y;
 var phi = Math.atan2(_c / P.AX, dy / B.by(app.state.v));
 var W = TTE.WINDOWS[app.win];
 if (!W.side || W.side === 'front') {
-app.set({ u: _0(P.X0 + P.AX * Math.sin(phi), W.u[0], W.u[1]) });
+app.set({ u: _8(P.X0 + P.AX * Math.sin(phi), W.u[0], W.u[1]) });
 } else {
 var u = uForPhi(app.win, phi, app.state.v);
 if (u != null) app.set({ u: u });
@@ -2857,7 +2871,7 @@ _d('line', { x1: 8, y1: 50, x2: 92, y2: 50, class: 'pad-axis' }, svg);
 _d('line', { x1: p, y1: 47, x2: p, y2: 53, class: 'pad-tick' }, svg);
 _d('line', { x1: 47, y1: p, x2: 53, y2: p, class: 'pad-tick' }, svg);
 });
-var _cf = _d('text', { x: 50, y: 15, class: 'pad-lbl', 'text-anchor': 'middle' }, svg); _cf.textContent = 'fan';
+var _cP = _d('text', { x: 50, y: 15, class: 'pad-lbl', 'text-anchor': 'middle' }, svg); _cP.textContent = 'fan';
 var tr = _d('text', { x: 90, y: 46, class: 'pad-lbl', 'text-anchor': 'end' }, svg); tr.textContent = 'rock ▶';
 var tl = _d('text', { x: 10, y: 46, class: 'pad-lbl' }, svg); tl.textContent = '◀ rock';
 this.dot = _d('circle', { cx: 50, cy: 50, r: 7, class: 'pad-dot' }, svg);
@@ -2865,7 +2879,7 @@ var drag = false;
 function from(e) {
 var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; var p = pt.matrixTransform(svg.getScreenCTM().inverse());
 var lim = TTE.WINDOWS[app.win].lim;
-app.set({ rock: _0((p.x - 50) / 42, -1, 1) * lim.rock, fan: _0((50 - p.y) / 42, -1, 1) * lim.fan });
+app.set({ rock: _8((p.x - 50) / 42, -1, 1) * lim.rock, fan: _8((50 - p.y) / 42, -1, 1) * lim.fan });
 }
 svg.addEventListener('pointerdown', function (e) { if (app.locked) return; drag = true; svg.setPointerCapture(e.pointerId); app.beginInteraction(); from(e); e.preventDefault(); });
 svg.addEventListener('pointermove', function (e) { if (drag) from(e); });
@@ -2897,7 +2911,7 @@ var drag = false;
 function from(e) {
 var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; var p = pt.matrixTransform(svg.getScreenCTM().inverse());
 var W = TTE.WINDOWS[app.win]; if (!W.press) return;
-app.set({ press: W.press[0] + _0((90 - p.y) / 84, 0, 1) * (W.press[1] - W.press[0]) });
+app.set({ press: W.press[0] + _8((90 - p.y) / 84, 0, 1) * (W.press[1] - W.press[0]) });
 }
 svg.addEventListener('pointerdown', function (e) { if (app.locked) return; drag = true; svg.setPointerCapture(e.pointerId); app.beginInteraction(); from(e); e.preventDefault(); });
 svg.addEventListener('pointermove', function (e) { if (drag) from(e); });
@@ -2922,7 +2936,7 @@ document.addEventListener('keydown', function (e) {
 var t = e.target, tag = t && t.tagName;
 if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'BUTTON' && e.key === ' ') || (t && t.isContentEditable)) return;
 if (e.metaKey || e.ctrlKey || e.altKey) return;
-var f = e.shiftKey ? 0.5 : 2, k = e.key, _d2 = true;
+var f = e.shiftKey ? 0.5 : 2, k = e.key, _e1 = true;
 switch (k) {
 case 'ArrowUp': app.nudge('v', f); break;
 case 'ArrowDown': app.nudge('v', -f); break;
@@ -2946,9 +2960,9 @@ case 'f': case 'F': if (app.keyFreeze) app.keyFreeze(); break;
 case '[': case '-': if (app.nudgeDepth) app.nudgeDepth(-10); break;
 case ']': case '=': if (app.nudgeDepth) app.nudgeDepth(10); break;
 case ' ': if (app.keyFreeze) app.keyFreeze(); break;
-default: _d2 = false;
+default: _e1 = false;
 }
-if (_d2) e.preventDefault();
+if (_e1) e.preventDefault();
 });
 }
 Z$.TorsoUI = { TorsoUI: TorsoUI, RingUI: RingUI, TiltPad: TiltPad, PressGauge: PressGauge, keys: keys,
@@ -2957,56 +2971,56 @@ indicatorSay: indicatorSay };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) {
+(function (_e) {
 'use strict';
-var Z$ = _h.Z$;
-var _eo = 'renalsim.profiles.v1', _dM = 'renalsim.current.v1', GUEST = 'guest';
-var _f0 = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
-var _ad = null;  
-function _cs() { return { created: new Date().toISOString(), acquire: {}, measure: { n: 0, passed: 0, best: null, last: null }, identify: {}, explored: {}, rounds: [] }; }
-function _bs() {
-try { var s = localStorage.getItem(_eo); return s ? JSON.parse(s) : {}; } catch (e) { return _ad || (_ad = {}); }
+var Z$ = _e.Z$;
+var _fl = 'renalsim.profiles.v1', _eG = 'renalsim.current.v1', GUEST = 'guest';
+var _he = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
+var _ak = null;  
+function _c4() { return { created: new Date().toISOString(), acquire: {}, measure: { n: 0, passed: 0, best: null, last: null }, identify: {}, explored: {}, rounds: [] }; }
+function _bP() {
+try { var s = localStorage.getItem(_fl); return s ? JSON.parse(s) : {}; } catch (e) { return _ak || (_ak = {}); }
 }
-function _cl(all) {
-try { localStorage.setItem(_eo, JSON.stringify(all)); } catch (e) { _ad = all; }
+function _cU(all) {
+try { localStorage.setItem(_fl, JSON.stringify(all)); } catch (e) { _ak = all; }
 }
-function current() { try { return localStorage.getItem(_dM) || GUEST; } catch (e) { return GUEST; } }
-function _dg(id) { try { localStorage.setItem(_dM, id); } catch (e) {   } }
+function current() { try { return localStorage.getItem(_eG) || GUEST; } catch (e) { return GUEST; } }
+function _d6(id) { try { localStorage.setItem(_eG, id); } catch (e) {   } }
 var P = {
 GUEST: GUEST,
-valid: function (email) { return _f0.test(String(email || '').trim()); },
+valid: function (email) { return _he.test(String(email || '').trim()); },
 id: function () { return current(); },
 isGuest: function () { return current() === GUEST; },
-list: function () { return Object.keys(_bs()).filter(function (k) { return k !== GUEST; }).sort(); },
+list: function () { return Object.keys(_bP()).filter(function (k) { return k !== GUEST; }).sort(); },
 data: function () {
-var all = _bs(), id = current();
-if (!all[id]) { all[id] = _cs(); _cl(all); }
+var all = _bP(), id = current();
+if (!all[id]) { all[id] = _c4(); _cU(all); }
 if (!all[id].measure) all[id].measure = { n: 0, passed: 0, best: null, last: null };
 return all[id];
 },
-update: function (_y) {
-var all = _bs(), id = current();
-if (!all[id]) all[id] = _cs();
-_y(all[id]);
-_cl(all);
+update: function (_E) {
+var all = _bP(), id = current();
+if (!all[id]) all[id] = _c4();
+_E(all[id]);
+_cU(all);
 return all[id];
 },
 signIn: function (email) {
-var id = String(email).trim().toLowerCase(), all = _bs();
+var id = String(email).trim().toLowerCase(), all = _bP();
 if (!all[id]) {
-all[id] = _cs();
+all[id] = _c4();
  
 if (all[GUEST] && current() === GUEST) { var g = all[GUEST]; all[id] = g; all[id].created = new Date().toISOString(); delete all[GUEST]; }
 }
-_cl(all); _dg(id);
+_cU(all); _d6(id);
 },
-signOut: function () { _dg(GUEST); },
+signOut: function () { _d6(GUEST); },
 exportJSON: function () {
 return JSON.stringify({ app: 'Renal-GU POCUS Simulator', exported: new Date().toISOString(), profile: current(), data: P.data() }, null, 2);
 },
 erase: function () {
-var all = _bs(), id = current();
-delete all[id]; _cl(all); _dg(GUEST);
+var all = _bP(), id = current();
+delete all[id]; _cU(all); _d6(GUEST);
 },
  
 summary: function (views) {
@@ -3022,11 +3036,11 @@ Z$.Profile = P;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) {
+(function (_e) {
 'use strict';
-var Z$ = _h.Z$, FORM = 'view-feedback';
-function isLocal() { return _h.location && _h.location.protocol === 'file:'; }
-function _f1(p) {
+var Z$ = _e.Z$, FORM = 'view-feedback';
+function isLocal() { return _e.location && _e.location.protocol === 'file:'; }
+function _hf(p) {
 var u = new URLSearchParams();
 u.set('form-name', FORM);
 u.set('viewId', p.viewId || '');
@@ -3045,13 +3059,13 @@ return ['Renal-GU POCUS Simulator — view feedback', 'View:   ' + p.viewName + 
 }
 function copy(text) {
 if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
-return new Promise(function (_5, _hb) {
-try { var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); _5(); } catch (e) { _hb(e); }
+return new Promise(function (_n, _iA) {
+try { var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); _n(); } catch (e) { _iA(e); }
 });
 }
 function submit(p) {
 if (isLocal()) return Promise.reject({ reason: 'local', message: 'Sending needs the published site — this copy is running from a file on your computer.' });
-return fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: _f1(p) })
+return fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: _hf(p) })
 .then(function (r) { if (!r.ok) throw 0; return true; })
 .catch(function () { throw { reason: 'unavailable', message: 'Could not send right now.' }; });
 }
@@ -3059,16 +3073,513 @@ Z$.Feedback = { submit: submit, asText: asText, copy: copy, isLocal: isLocal, FO
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_h) {
+(function (_e) {
 'use strict';
-if (!_h.document) return;  
-var Z$ = _h.Z$, Views = Z$.Views, TTE = Z$.TTE, Echo = Z$.Echo, R = Z$.Renal,
-Profile = Z$.Profile, Feedback = Z$.Feedback;
+var Z$ = _e.Z$ || (_e.Z$ = {});
+var _ca = Math.PI / 180, _d0 = 180 / Math.PI;
+ 
+function quatFromEuler(alpha, beta, gamma) {
+var a = (alpha || 0) * _ca / 2, b = (beta || 0) * _ca / 2, g = (gamma || 0) * _ca / 2;
+var _av = Math.cos(a), _aK = Math.sin(a), cb = Math.cos(b), _B = Math.sin(b), _b7 = Math.cos(g), _cH = Math.sin(g);
+return [  
+_B * _av * _b7 - cb * _aK * _cH,
+cb * _av * _cH + _B * _aK * _b7,
+cb * _aK * _b7 + _B * _av * _cH,
+cb * _av * _b7 - _B * _aK * _cH
+];
+}
+ 
+function adjustForScreen(q, _d4) {
+var h = -(_d4 || 0) * _ca / 2, c = Math.cos(h), s = Math.sin(h);
+return [  
+q[0] * c + q[1] * s,
+q[1] * c - q[0] * s,
+q[2] * c + q[3] * s,
+q[3] * c - q[2] * s
+];
+}
+function matFromQuat(q) {
+var x = q[0], y = q[1], z = q[2], w = q[3];
+return [
+1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y),
+2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x),
+2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)
+];
+}
+function matT(m) { return [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]; }
+function matMul(a, b) {
+var _b = new Array(9);
+for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++)
+_b[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
+return _b;
+}
+function _gY(x) { return x < -1 ? -1 : x > 1 ? 1 : x; }
+ 
+function decompose(M) {
+ 
+var n = [-M[1], -M[4], -M[7]], i = [M[0], M[3], M[6]];
+ 
+var _bg = [n[0], n[2], -n[1]], _T = [i[0], i[2], -i[1]];
+var _dj = [_bg[1] * _T[2] - _bg[2] * _T[1], _bg[2] * _T[0] - _bg[0] * _T[2], _bg[0] * _T[1] - _bg[1] * _T[0]];
+var fan = Math.asin(_gY(_dj[2]));
+var rot = Math.atan2(-_dj[0], _dj[1]);
+var _a7 = Math.cos(rot), sr = Math.sin(rot), _J = Math.sin(fan), _gW = Math.cos(fan);
+var _bc = [_a7, sr, 0], n2 = [sr * _J, -_a7 * _J, _gW];
+var rock = Math.atan2(-(_T[0] * n2[0] + _T[1] * n2[1] + _T[2] * n2[2]),
+_T[0] * _bc[0] + _T[1] * _bc[1] + _T[2] * _bc[2]);
+return { rot: rot * _d0, fan: fan * _d0, rock: rock * _d0 };
+}
+function Tracker() {
+this.q = null; this.M0T = null;
+}
+Tracker.prototype.feed = function (alpha, beta, gamma, _d4) {
+if (alpha == null && beta == null && gamma == null) return;
+this.q = adjustForScreen(quatFromEuler(alpha, beta, gamma), _d4);
+if (!this.M0T) this.zero();  
+};
+Tracker.prototype.zero = function () {
+if (this.q) this.M0T = matT(matFromQuat(this.q));
+};
+Tracker.prototype.read = function () {
+if (!this.q || !this.M0T) return null;
+return decompose(matMul(this.M0T, matFromQuat(this.q)));
+};
+Z$.Motion = { quatFromEuler: quatFromEuler, adjustForScreen: adjustForScreen, matFromQuat: matFromQuat,
+matT: matT, matMul: matMul, decompose: decompose, Tracker: Tracker };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+;
+(function (_e) {
+'use strict';
+var Z$ = _e.Z$ || (_e.Z$ = {});
+var _gR = [
+'wss://broker.emqx.io:8084/mqtt',
+'wss://broker.hivemq.com:8884/mqtt',
+'wss://test.mosquitto.org:8081/mqtt'
+];
+var _cW = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';  
+function makeCode(n) {
+var s = '', i, A = _cW.length;
+if (_e.crypto && _e.crypto.getRandomValues) {
+var b = new Uint8Array(n); _e.crypto.getRandomValues(b);
+for (i = 0; i < n; i++) s += _cW[b[i] % A];
+} else for (i = 0; i < n; i++) s += _cW[Math.floor(Math.random() * A)];
+return s;
+}
+ 
+function _gp(s) {
+var out = [], i, c;
+for (i = 0; i < s.length; i++) {
+c = s.charCodeAt(i);
+if (c < 128) out.push(c);
+else if (c < 2048) out.push(192 | c >> 6, 128 | c & 63);
+else out.push(224 | c >> 12, 128 | (c >> 6) & 63, 128 | c & 63);
+}
+return out;
+}
+function _cM(s) { var b = _gp(s); return [b.length >> 8, b.length & 255].concat(b); }
+function _iB(n) { var out = []; do { var d = n % 128; n = Math.floor(n / 128); out.push(n ? d | 128 : d); } while (n); return out; }
+function _bK(type, body) { return new Uint8Array([type].concat(_iB(body.length)).concat(body)); }
+function _ct(url, _ie, _cx, _id) {
+var self = this;
+this.ok = false; this.closed = false; this.pid = 1;
+var ws;
+try { ws = new WebSocket(url, 'mqtt'); } catch (e) { setTimeout(_cx, 0); return; }
+this.ws = ws;
+ws.binaryType = 'arraybuffer';
+var _S = new Uint8Array(0);
+var _eE = setTimeout(function () { self.close(); _cx(); }, 6000);
+ws.onopen = function () {
+var body = _cM('MQTT').concat([4, 2, 0, 60]).concat(_cM('pcs-' + makeCode(8).toLowerCase()));
+ws.send(_bK(0x10, body));
+};
+ws.onclose = ws.onerror = function () { if (self.closed) return; self.closed = true; clearTimeout(_eE); clearInterval(self.ping); _cx(); };
+ws.onmessage = function (_u) {
+var _dJ = new Uint8Array(_S.length + _u.data.byteLength);
+_dJ.set(_S); _dJ.set(new Uint8Array(_u.data), _S.length); _S = _dJ;
+for (; ;) {  
+if (_S.length < 2) return;
+var _fG = 1, len = 0, pos = 1, d;
+do {
+if (pos >= _S.length) return;
+d = _S[pos++]; len += (d & 127) * _fG; _fG *= 128;
+} while (d & 128);
+if (_S.length < pos + len) return;
+var type = _S[0] >> 4, body = _S.subarray(pos, pos + len);
+_S = _S.slice(pos + len);
+if (type === 2) {  
+clearTimeout(_eE);
+if (body[1] === 0) { self.ok = true; self.ping = setInterval(function () { try { ws.send(_bK(0xC0, [])); } catch (e) { } }, 25000); _ie(); }
+else { self.close(); _cx(); }
+} else if (type === 3) {  
+var tl = body[0] << 8 | body[1], _a0 = '', i;
+for (i = 0; i < tl; i++) _a0 += String.fromCharCode(body[2 + i]);
+var _fR = body.subarray(2 + tl), _ao = '';
+try { _ao = decodeURIComponent(escape(String.fromCharCode.apply(null, _fR))); } catch (e) { _ao = String.fromCharCode.apply(null, _fR); }
+_id(_a0, _ao);
+}
+}
+};
+}
+_ct.prototype.sub = function (_a0) {
+var body = [this.pid >> 8, this.pid & 255].concat(_cM(_a0)).concat([0]); this.pid++;
+try { this.ws.send(_bK(0x82, body)); } catch (e) { }
+};
+_ct.prototype.pub = function (_a0, text) {
+var body = _cM(_a0).concat(_gp(text));
+try { this.ws.send(_bK(0x30, body)); } catch (e) { }
+};
+_ct.prototype.close = function () {
+this.closed = true; clearInterval(this.ping);
+try { this.ws.send(_bK(0xE0, [])); } catch (e) { }
+try { this.ws.close(); } catch (e) { }
+};
+ 
+var _f5 = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
+function _Q(role, code, _al) {
+var self = this;
+_al = _al || {};
+this.code = code;
+this.state = 'connecting';
+this.onstatus = null; this.onmessage = null;
+this._mine = role === 'host' ? '/c2h' : '/h2c';  
+this._theirs = role === 'host' ? '/h2c' : '/c2h';
+this._base = 'renal1/' + code;  
+this._role = role;
+this._peerSeen = 0; this._dc = null; this._pc = null; this._mq = null;
+this._closed = false;
+var brokers = (_al.brokers || _gR).slice(), _q = 0;
+function _gl() {
+if (self._closed) return;
+if (_q >= brokers.length) { self._set('failed', 'No pairing server reachable — check the internet connection.'); return; }
+var url = brokers[_q++];
+var _dF = new _ct(url,
+function () {  
+self._mq = _dF;
+_dF.sub(self._base + self._mine);
+self._set(role === 'host' ? 'waiting' : 'searching');
+if (role === 'join') self._hello();
+},
+function () {  
+if (self._closed) return;
+if (self._mq === _dF) { self._mq = null; if (self.state !== 'direct') self._set('connecting'); }
+_gl();
+},
+function (_a0, _ao) { self._recv(_ao); });
+}
+_gl();
+this._hb = setInterval(function () {
+if (self._closed) return;
+self._raw({ t: 'hb' });
+if (self._peerSeen && Date.now() - self._peerSeen > 15000 && (self.state === 'relay' || self.state === 'direct')) {
+self._peerSeen = 0;
+self._teardownRtc();
+self._set(role === 'host' ? 'waiting' : 'searching', 'Connection to the other device lost.');
+if (role === 'join') self._hello();
+}
+}, 5000);
+}
+_Q.prototype._set = function (s, d) { this.state = s; if (this.onstatus) try { this.onstatus(s, d); } catch (e) { } };
+_Q.prototype._hello = function () {
+var self = this;
+self._raw({ t: 'hello' });
+clearInterval(self._helloT);
+self._helloT = setInterval(function () {
+if (self._closed || self.state === 'relay' || self.state === 'direct') { clearInterval(self._helloT); return; }
+self._raw({ t: 'hello' });
+}, 2000);
+};
+_Q.prototype._raw = function (_cw) {  
+if (this._mq && this._mq.ok) this._mq.pub(this._base + this._theirs, JSON.stringify(_cw));
+};
+_Q.prototype.send = function (_cw) {  
+if (this._dc && this._dc.readyState === 'open') { try { this._dc.send(JSON.stringify(_cw)); return; } catch (e) { } }
+this._raw(_cw);
+};
+_Q.prototype._alive = function () {
+var first = !this._peerSeen;
+this._peerSeen = Date.now();
+if (first || (this.state !== 'relay' && this.state !== 'direct')) {
+this._set('relay');
+if (this._role === 'host' && !this._pc) this._offer();
+}
+};
+_Q.prototype._recv = function (_ao) {
+var m; try { m = JSON.parse(_ao); } catch (e) { return; }
+if (!m || !m.t) return;
+var self = this;
+this._alive();
+if (m.t === 'hb' || m.t === 'hi') return;
+if (m.t === 'hello' && this._role === 'host') { this._raw({ t: 'hi' }); this._teardownRtc(); this._offer(); return; }
+if (m.t === 'offer' && this._role === 'join') { this._answer(m.sdp); return; }
+if (m.t === 'answer' && this._role === 'host' && this._pc) {
+this._pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).catch(function () { });
+return;
+}
+if (this.onmessage) try { this.onmessage(m); } catch (e) { }
+};
+function _eV(_v) {  
+return new Promise(function (_n) {
+if (_v.iceGatheringState === 'complete') return _n();
+var t = setTimeout(_n, 2500);
+_v.addEventListener('icegatheringstatechange', function () {
+if (_v.iceGatheringState === 'complete') { clearTimeout(t); _n(); }
+});
+});
+}
+_Q.prototype._wireDc = function (_a8) {
+var self = this;
+this._dc = _a8;
+_a8.onopen = function () { self._set('direct'); };
+_a8.onmessage = function (_u) { self._recv(_u.data); };
+_a8.onclose = _a8.onerror = function () {
+if (self._closed) return;
+if (self._dc === _a8) { self._dc = null; if (self.state === 'direct') self._set(self._peerSeen ? 'relay' : (self._role === 'host' ? 'waiting' : 'searching')); }
+};
+};
+_Q.prototype._offer = function () {
+var self = this;
+if (!_e.RTCPeerConnection) return;  
+try {
+var _v = this._pc = new RTCPeerConnection(_f5);
+this._wireDc(_v.createDataChannel('probe'));
+_v.createOffer().then(function (_b) { return _v.setLocalDescription(_b); })
+.then(function () { return _eV(_v); })
+.then(function () { self._raw({ t: 'offer', sdp: _v.localDescription.sdp }); })
+.catch(function () { });
+} catch (e) { this._pc = null; }
+};
+_Q.prototype._answer = function (sdp) {
+var self = this;
+if (!_e.RTCPeerConnection) return;
+this._teardownRtc();
+try {
+var _v = this._pc = new RTCPeerConnection(_f5);
+_v.ondatachannel = function (_u) { self._wireDc(_u.channel); };
+_v.setRemoteDescription({ type: 'offer', sdp: sdp })
+.then(function () { return _v.createAnswer(); })
+.then(function (a) { return _v.setLocalDescription(a); })
+.then(function () { return _eV(_v); })
+.then(function () { self._raw({ t: 'answer', sdp: _v.localDescription.sdp }); })
+.catch(function () { });
+} catch (e) { this._pc = null; }
+};
+_Q.prototype._teardownRtc = function () {
+if (this._dc) { try { this._dc.close(); } catch (e) { } this._dc = null; }
+if (this._pc) { try { this._pc.close(); } catch (e) { } this._pc = null; }
+};
+_Q.prototype.close = function () {
+this._closed = true;
+clearInterval(this._hb); clearInterval(this._helloT);
+this._teardownRtc();
+if (this._mq) this._mq.close();
+this._set('closed');
+};
+Z$.Link = {
+host: function (_al) { return new _Q('host', (_al && _al.code) || makeCode(5), _al); },
+join: function (code, _al) { return new _Q('join', String(code || '').toUpperCase().replace(/[^A-Z2-9]/g, ''), _al); },
+makeCode: makeCode
+};
+})(typeof window !== 'undefined' ? window : globalThis);
+
+;
+(function (_e) {
+'use strict';
+var Z$ = _e.Z$ || (_e.Z$ = {});
+ 
+var _bW = [null,
+[26, 7, 1, 19, 0, 0], [44, 10, 1, 34, 0, 0], [70, 15, 1, 55, 0, 0], [100, 20, 1, 80, 0, 0], [134, 26, 1, 108, 0, 0],
+[172, 18, 2, 68, 0, 0], [196, 20, 2, 78, 0, 0], [242, 24, 2, 97, 0, 0], [292, 30, 2, 116, 0, 0], [346, 18, 2, 68, 2, 69]];
+var _el = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+ 
+var _bv = new Uint8Array(512), _dC = new Uint8Array(256);
+(function () {
+var x = 1;
+for (var i = 0; i < 255; i++) { _bv[i] = x; _dC[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+for (i = 255; i < 512; i++) _bv[i] = _bv[i - 255];
+})();
+function _eZ(a, b) { return a && b ? _bv[_dC[a] + _dC[b]] : 0; }
+function _hm(n) {
+var p = [1];
+for (var i = 0; i < n; i++) {
+var q = new Array(p.length + 1).fill(0);
+for (var j = 0; j < p.length; j++) { q[j] ^= _eZ(p[j], _bv[i]); q[j + 1] ^= p[j]; }
+p = q;
+}
+return p;
+}
+function rs(data, n) {
+var g = _hm(n), _am = new Array(n).fill(0);
+for (var i = 0; i < data.length; i++) {
+var f = data[i] ^ _am[0];
+_am.shift(); _am.push(0);
+if (f) for (var j = 0; j < n; j++) _am[j] ^= _eZ(g[n - 1 - j], f);
+}
+return _am;
+}
+function _gU(text) {
+var out = [], i, c;
+for (i = 0; i < text.length; i++) {
+c = text.charCodeAt(i);
+if (c < 128) out.push(c);
+else if (c < 2048) out.push(192 | c >> 6, 128 | c & 63);
+else out.push(224 | c >> 12, 128 | (c >> 6) & 63, 128 | c & 63);
+}
+return out;
+}
+function matrix(text) {
+var data = _gU(text), v;
+for (v = 1; v <= 10; v++) {
+var cap = _bW[v][2] * _bW[v][3] + _bW[v][4] * _bW[v][5];
+if (cap - 2 >= data.length + (v > 9 ? 1 : 0)) break;  
+}
+if (v > 10) return null;
+var T = _bW[v], _eH = T[2] * T[3] + T[4] * T[5];
+ 
+var _w = [], push = function (_a1, n) { for (var b = n - 1; b >= 0; b--) _w.push((_a1 >> b) & 1); };
+push(4, 4); push(data.length, v <= 9 ? 8 : 16);
+for (var i = 0; i < data.length; i++) push(data[i], 8);
+for (i = 0; i < 4 && _w.length < _eH * 8; i++) _w.push(0);
+while (_w.length % 8) _w.push(0);
+var _bs = [];
+for (i = 0; i < _w.length; i += 8) { var _c5 = 0; for (var b = 0; b < 8; b++) _c5 = _c5 << 1 | _w[i + b]; _bs.push(_c5); }
+for (i = 0; _bs.length < _eH; i++) _bs.push(i % 2 ? 17 : 236);
+ 
+var _b4 = [], _eM = [], p = 0, _q;
+for (_q = 0; _q < T[2]; _q++) { _b4.push(_bs.slice(p, p + T[3])); p += T[3]; }
+for (_q = 0; _q < T[4]; _q++) { _b4.push(_bs.slice(p, p + T[5])); p += T[5]; }
+_b4.forEach(function (blk) { _eM.push(rs(blk, T[1])); });
+var _d5 = [], _h2 = Math.max(T[3], T[5]);
+for (i = 0; i < _h2; i++) _b4.forEach(function (blk) { if (i < blk.length) _d5.push(blk[i]); });
+for (i = 0; i < T[1]; i++) _eM.forEach(function (_di) { _d5.push(_di[i]); });
+var N = 17 + 4 * v;
+var m = [], _n = [];  
+for (i = 0; i < N; i++) { m.push(new Uint8Array(N)); _n.push(new Uint8Array(N)); }
+function set(x, y, _a1) { m[y][x] = _a1 ? 1 : 0; _n[y][x] = 1; }
+function _dk(cx, cy) {
+for (var dy = -1; dy <= 7; dy++) for (var _c = -1; _c <= 7; _c++) {
+var x = cx + _c, y = cy + dy;
+if (x < 0 || y < 0 || x >= N || y >= N) continue;
+var on = _c >= 0 && _c <= 6 && dy >= 0 && dy <= 6 &&
+(_c === 0 || _c === 6 || dy === 0 || dy === 6 || (_c >= 2 && _c <= 4 && dy >= 2 && dy <= 4));
+set(x, y, on);
+}
+}
+_dk(0, 0); _dk(N - 7, 0); _dk(0, N - 7);
+_el[v].forEach(function (cy) {
+_el[v].forEach(function (cx) {
+if (_n[cy][cx]) return;  
+for (var dy = -2; dy <= 2; dy++) for (var _c = -2; _c <= 2; _c++)
+set(cx + _c, cy + dy, Math.max(Math.abs(_c), Math.abs(dy)) !== 1);
+});
+});
+for (i = 8; i < N - 8; i++) { if (!_n[6][i]) set(i, 6, i % 2 === 0); if (!_n[i][6]) set(6, i, i % 2 === 0); }
+set(8, N - 8, 1);  
+ 
+for (i = 0; i < 9; i++) { if (!_n[8][i]) _n[8][i] = 1; if (!_n[i][8]) _n[i][8] = 1; }
+for (i = 0; i < 8; i++) { _n[8][N - 1 - i] = 1; _n[N - 1 - i][8] = 1; }
+if (v >= 7) for (i = 0; i < 6; i++) for (var j = 0; j < 3; j++) { _n[i][N - 11 + j] = 1; _n[N - 11 + j][i] = 1; }
+ 
+var _c3 = [];
+_d5.forEach(function (c) { for (var b = 7; b >= 0; b--) _c3.push((c >> b) & 1); });
+var _bC = 0, col, row, up = true;
+for (col = N - 1; col > 0; col -= 2) {
+if (col === 6) col--;
+for (var r0 = 0; r0 < N; r0++) {
+row = up ? N - 1 - r0 : r0;
+for (var _K = 0; _K < 2; _K++) {
+var x = col - _K;
+if (_n[row][x]) continue;
+m[row][x] = _bC < _c3.length ? _c3[_bC++] : 0;
+}
+}
+up = !up;
+}
+ 
+function _h1(k, x, y) {
+switch (k) {
+case 0: return (x + y) % 2 === 0; case 1: return y % 2 === 0; case 2: return x % 3 === 0;
+case 3: return (x + y) % 3 === 0; case 4: return (Math.floor(y / 2) + Math.floor(x / 3)) % 2 === 0;
+case 5: return (x * y) % 2 + (x * y) % 3 === 0; case 6: return ((x * y) % 2 + (x * y) % 3) % 2 === 0;
+default: return ((x + y) % 2 + (x * y) % 3) % 2 === 0;
+}
+}
+function _gE(k) {
+var out = [];
+for (var y = 0; y < N; y++) { out.push(new Uint8Array(N)); for (var x = 0; x < N; x++) out[y][x] = _n[y][x] ? m[y][x] : (m[y][x] ^ (_h1(k, x, y) ? 1 : 0)); }
+return out;
+}
+function _ij(g) {
+var s = 0, x, y, _D, dark = 0;
+for (y = 0; y < N; y++) {  
+for (x = 0, _D = 1; x < N; x++) { dark += g[y][x]; if (x && g[y][x] === g[y][x - 1]) { if (++_D === 5) s += 3; else if (_D > 5) s++; } else _D = 1; }
+for (x = 0, _D = 1; x < N; x++) { if (x && g[x][y] === g[x - 1][y]) { if (++_D === 5) s += 3; else if (_D > 5) s++; } else _D = 1; }
+}
+for (y = 0; y < N - 1; y++) for (x = 0; x < N - 1; x++)
+if (g[y][x] === g[y][x + 1] && g[y][x] === g[y + 1][x] && g[y][x] === g[y + 1][x + 1]) s += 3;
+var _dN = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0], _f2 = _dN.slice().reverse();
+for (y = 0; y < N; y++) for (x = 0; x + 11 <= N; x++) {
+var a = true, b = true, c = true, d = true;
+for (var _O = 0; _O < 11; _O++) {
+if (g[y][x + _O] !== _dN[_O]) a = false; if (g[y][x + _O] !== _f2[_O]) b = false;
+if (g[x + _O][y] !== _dN[_O]) c = false; if (g[x + _O][y] !== _f2[_O]) d = false;
+}
+s += 40 * ((a ? 1 : 0) + (b ? 1 : 0) + (c ? 1 : 0) + (d ? 1 : 0));
+}
+var _ih = dark * 100 / (N * N), _g6 = Math.floor(Math.abs(_ih - 50) / 5);
+return s + _g6 * 10;
+}
+var best = null, _eq = 1e9, _c2 = 0;
+for (var k = 0; k < 8; k++) { var g = _gE(k), sc = _ij(g); if (sc < _eq) { _eq = sc; best = g; _c2 = k; } }
+ 
+var _ch = (1 << 3 | _c2) << 10, _hn = 0x537;
+var r = _ch;
+for (i = 14; i >= 10; i--) if (r >> i & 1) r ^= _hn << (i - 10);
+_ch = ((_ch | r) ^ 0x5412) & 0x7fff;
+function _aU(_bd) { return _ch >> _bd & 1; }
+for (i = 0; i < 6; i++) best[8][i] = _aU(14 - i);  
+best[8][7] = _aU(8); best[8][8] = _aU(7); best[7][8] = _aU(6);
+for (i = 0; i < 6; i++) best[5 - i][8] = _aU(5 - i);
+for (i = 0; i < 7; i++) best[N - 1 - i][8] = _aU(14 - i);  
+for (i = 0; i < 8; i++) best[8][N - 8 + i] = _aU(7 - i);
+best[N - 8][8] = 1;  
+if (v >= 7) {  
+var _aL = v << 12, _s = _aL;
+for (i = 17; i >= 12; i--) if (_s >> i & 1) _s ^= 0x1f25 << (i - 12);
+_aL |= _s;
+for (i = 0; i < 18; i++) {
+var _er = _aL >> i & 1, _aN = Math.floor(i / 3), _ep = N - 11 + i % 3;
+best[_aN][_ep] = _er; best[_ep][_aN] = _er;
+}
+}
+return { size: N, version: v, mask: _c2, get: function (x, y) { return best[y][x] === 1; } };
+}
+function draw(canvas, text, _iu) {
+var q = matrix(text);
+if (!q) return null;
+var px = _iu || 4, _dY = 4, S = (q.size + _dY * 2) * px;
+canvas.width = S; canvas.height = S;
+var ctx = canvas.getContext('2d');
+ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, S, S);
+ctx.fillStyle = '#000';
+for (var y = 0; y < q.size; y++) for (var x = 0; x < q.size; x++)
+if (q.get(x, y)) ctx.fillRect((x + _dY) * px, (y + _dY) * px, px, px);
+return q;
+}
+Z$.QR = { matrix: matrix, draw: draw };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+;
+(function (_e) {
+'use strict';
+if (!_e.document) return;  
+var Z$ = _e.Z$, Views = Z$.Views, TTE = Z$.TTE, Echo = Z$.Echo, R = Z$.Renal,
+Profile = Z$.Profile, Feedback = Z$.Feedback, V = Z$.V;
 function $(id) { return document.getElementById(id); }
-function _a8(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-function _hz(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
+function _a9(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function _iZ(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
 var POS_LABEL = Z$.TorsoUI.POS_LABEL, WIN_LABEL = Z$.TorsoUI.WIN_LABEL;
-var _hr = { ruq: 'right', luq: 'left' };
+var _iQ = { ruq: 'right', luq: 'left' };
  
 var app = {
 win: 'ruq', states: {}, mode: 'explore', imgDepth: TTE.WINDOWS.ruq.depth, labels: true,
@@ -3076,74 +3587,74 @@ interacting: 0, locked: false, anim: null, frozen: null, kside: 'right'
 };
 TTE.ORDER.forEach(function (w) { app.states[w] = TTE.clampState(w, TTE.WINDOWS[w].home); });
 Object.defineProperty(app, 'state', { get: function () { return app.states[app.win]; }, set: function (s) { app.states[app.win] = s; } });
-_h.RenalApp = app;
+_e.RenalApp = app;
  
-var _dQ = $('echo'), _fZ = _dQ.getContext('2d');
-var off = document.createElement('canvas'), _eJ = off.getContext('2d');
-var last = { raster: null, pose: null }, _dc = 0, _ck = false, _e8 = 0;
-var _cE = null;  
-function _dh(D) { return Math.max(0.5, D / 300); }
-function _ax(fine) {
-_ck = _ck || !!fine;
-if (_dc) return;
-_dc = requestAnimationFrame(function () { _dc = 0; var f = _ck; _ck = false; _e0(f); });
+var _eL = $('echo'), _hd = _eL.getContext('2d');
+var off = document.createElement('canvas'), _fL = off.getContext('2d');
+var last = { raster: null, pose: null }, _d1 = 0, _cT = false, _gb = 0;
+var _dl = null;  
+function _d7(D) { return Math.max(0.5, D / 300); }
+function _aI(fine) {
+_cT = _cT || !!fine;
+if (_d1) return;
+_d1 = requestAnimationFrame(function () { _d1 = 0; var f = _cT; _cT = false; _f1(f); });
 }
-function paint(_p, cx, r) {
-_p.width = r.W; _p.height = r.H;
+function paint(_r, cx, r) {
+_r.width = r.W; _r.height = r.H;
 cx.putImageData(new ImageData(Echo.shade(r), r.W, r.H), 0, 0);
 }
-function _e0(fine) {
-_dE();
-if (app.frozen) { _aF(); return; }
+function _f1(fine) {
+_ex();
+if (app.frozen) { _aT(); return; }
 var pose = TTE.pose(app.win, app.state), D = app.imgDepth;
 if (!pose) { $('offTorso').hidden = false; return; }
 $('offTorso').hidden = true;
  
  
-var r = fine ? Echo.raster(pose, D, _dh(D), { bins: 161, step: 1 })
+var r = fine ? Echo.raster(pose, D, _d7(D), { bins: 161, step: 1 })
 : Echo.raster(pose, D, D / 130, { bins: 91, step: 1.6 });
-paint(off, _eJ, r);
+paint(off, _fL, r);
 last.raster = r; last.pose = pose;
-_aF();
+_aT();
 readouts(pose);
-if (fine) { last.settled = r; _gm(); _hA(pose, D); }
+if (fine) { last.settled = r; _hC(); _i0(pose, D); }
 }
-var _C = { gen: 0, ms2: null };
+var _L = { gen: 0, ms2: null };
 app.detail = (function () { try { var d = localStorage.getItem('renalsim.detail'); if (d === 'auto' || d === '2' || d === '4' || d === 'off') return d; } catch (e) { } return 'auto'; })();
-function _dE() { _C.gen++; }
-function _hA(pose, D) {
+function _ex() { _L.gen++; }
+function _i0(pose, D) {
 if (app.detail === 'off' || app.frozen) return;
-var gen = ++_C.gen;
-var _gy = app.detail === '2' ? [2] : [2, 4];
-var _x = null;  
-_e3(0);
-function _e3(_ef) {
-var F = _gy[_ef];
-if (!F || gen !== _C.gen) return;
+var gen = ++_L.gen;
+var _hP = app.detail === '2' ? [2] : [2, 4];
+var _s = null;  
+_f6(0);
+function _f6(_bC) {
+var F = _hP[_bC];
+if (!F || gen !== _L.gen) return;
  
-if (F === 4 && app.detail === 'auto' && !(_C.ms2 != null && _C.ms2 < 500)) return;
-var r = Echo.rasterBegin(pose, D, _dh(D) / F, { bins: 161 * F, step: 1, keepBins: true });
+if (F === 4 && app.detail === 'auto' && !(_L.ms2 != null && _L.ms2 < 500)) return;
+var r = Echo.rasterBegin(pose, D, _d7(D) / F, { bins: 161 * F, step: 1, keepBins: true });
 var img = new Uint8ClampedArray(r.W * r.H * 4);
-var j = 0, _b3 = 0, _fC = Math.max(4, Math.round(r.H / 48)), _ce = performance.now();
+var j = 0, _cz = 0, _gK = Math.max(4, Math.round(r.H / 48)), _cO = performance.now();
 (function slice() {
-if (gen !== _C.gen) return;
-var _hJ = performance.now();
-while (_b3 < 2 && performance.now() - _hJ < 12) {
-var _B = Math.min(r.H, j + _fC);
-if (_b3 === 0) { if (F === 4 && _x) Echo.rasterRefineRows(r, _x, j, _B); else Echo.rasterRows(r, j, _B); }
-else Echo.shadeRows(r, img, j, _B, 1, { noiseGrid: F });
-j = _B;
-if (j >= r.H) { _b3++; j = 0; }
+if (gen !== _L.gen) return;
+var _i9 = performance.now();
+while (_cz < 2 && performance.now() - _i9 < 12) {
+var _I = Math.min(r.H, j + _gK);
+if (_cz === 0) { if (F === 4 && _s) Echo.rasterRefineRows(r, _s, j, _I); else Echo.rasterRows(r, j, _I); }
+else Echo.shadeRows(r, img, j, _I, 1, { noiseGrid: F });
+j = _I;
+if (j >= r.H) { _cz++; j = 0; }
 }
-if (_b3 < 2) { setTimeout(slice, 0); return; }
-if (gen !== _C.gen || app.frozen) return;
-if (F === 2) { _C.ms2 = performance.now() - _ce; _x = r; }
-app.hdLast = { W: r.W, H: r.H, F: F, ms: Math.round(performance.now() - _ce) };
+if (_cz < 2) { setTimeout(slice, 0); return; }
+if (gen !== _L.gen || app.frozen) return;
+if (F === 2) { _L.ms2 = performance.now() - _cO; _s = r; }
+app.hdLast = { W: r.W, H: r.H, F: F, ms: Math.round(performance.now() - _cO) };
 off.width = r.W; off.height = r.H;
-_eJ.putImageData(new ImageData(img, r.W, r.H), 0, 0);
+_fL.putImageData(new ImageData(img, r.W, r.H), 0, 0);
 last.raster = r;
-_aF();
-_e3(_ef + 1);
+_aT();
+_f6(_bC + 1);
 })();
 }
 }
@@ -3153,28 +3664,28 @@ app.detail = d;
 try { localStorage.setItem('renalsim.detail', d); } catch (e) {   }
 var lbl = { auto: 'Auto', 2: 'High', 4: 'Max', off: 'Off' };
 var b = $('btnDetail'); if (b) { b.textContent = 'Detail: ' + lbl[d]; b.setAttribute('aria-pressed', d !== 'off'); }
-if (!app.frozen) _ax(true);
+if (!app.frozen) _aI(true);
 };
-function _f4(_p) {
-var dpr = _h.devicePixelRatio || 1, w = _p.clientWidth, h = _p.clientHeight;
-if (_p.width !== Math.round(w * dpr) || _p.height !== Math.round(h * dpr)) { _p.width = Math.round(w * dpr); _p.height = Math.round(h * dpr); }
+function _hi(_r) {
+var dpr = _e.devicePixelRatio || 1, w = _r.clientWidth, h = _r.clientHeight;
+if (_r.width !== Math.round(w * dpr) || _r.height !== Math.round(h * dpr)) { _r.width = Math.round(w * dpr); _r.height = Math.round(h * dpr); }
 return { w: w, h: h, dpr: dpr };
 }
  
-function _gZ(r, W, _D) {
-var top = 22, bot = 28, _aV = r.R || 0, half = r.half || Math.PI / 4, yTop = r.yTop || 0;
-var _hQ = 2 * (_aV + r.D) * Math.sin(half), _gf = _aV + r.D - yTop;
-var s = Math.min((W - 66) / _hQ, (_D - top - bot) / _gf);
-return { ax: W / 2, ay: top - yTop * s, s: s, R: _aV, half: half, yTop: yTop, D: r.D, top: top };
+function _in(r, W, _M) {
+var top = 22, bot = 28, _bi = r.R || 0, half = r.half || Math.PI / 4, yTop = r.yTop || 0;
+var _jg = 2 * (_bi + r.D) * Math.sin(half), _hv = _bi + r.D - yTop;
+var s = Math.min((W - 66) / _jg, (_M - top - bot) / _hv);
+return { ax: W / 2, ay: top - yTop * s, s: s, R: _bi, half: half, yTop: yTop, D: r.D, top: top };
 }
-function _dO(ctx, img, r, W, _D) {
-var g = _gZ(r, W, _D), ax = g.ax, ay = g.ay, s = g.s, halfW = r.W * r.px / 2;
-_cE = g;
+function _eJ(ctx, img, r, W, _M) {
+var g = _in(r, W, _M), ax = g.ax, ay = g.ay, s = g.s, halfW = r.W * r.px / 2;
+_dl = g;
 ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
 ctx.drawImage(img, ax - halfW * s, ay + g.yTop * s, r.W * r.px * s, r.H * r.px * s);
-var _gT = Echo.outline(r, 40);
+var _ic = Echo.outline(r, 40);
 ctx.strokeStyle = 'rgba(160,170,180,.28)'; ctx.lineWidth = 1;
-ctx.beginPath(); _gT.forEach(function (q, k) { if (k) ctx.lineTo(ax + q[0] * s, ay + q[1] * s); else ctx.moveTo(ax + q[0] * s, ay + q[1] * s); }); ctx.closePath(); ctx.stroke();
+ctx.beginPath(); _ic.forEach(function (q, k) { if (k) ctx.lineTo(ax + q[0] * s, ay + q[1] * s); else ctx.moveTo(ax + q[0] * s, ay + q[1] * s); }); ctx.closePath(); ctx.stroke();
 var sx = Math.min(W - 28, ax + (g.R + g.D) * Math.sin(g.half) * s + 10);
 ctx.fillStyle = '#8a929c'; ctx.font = '10px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
 for (var cm = 0; cm * 10 <= g.D; cm++) {
@@ -3183,31 +3694,31 @@ ctx.fillRect(sx, y - 0.5, major ? 8 : 4, major ? 1.5 : 1);
 if (major && cm) ctx.fillText(cm, sx + 10, y);
 }
  
-var side = TTE.convention() === 'cardiac' ? 1 : -1, an = g.half * 0.8, _r = g.R + g.D * 0.06;
+var side = TTE.convention() === 'cardiac' ? 1 : -1, an = g.half * 0.8, _x = g.R + g.D * 0.06;
 ctx.fillStyle = '#f2ae2e';
-ctx.beginPath(); ctx.arc(ax + side * (Math.sin(an) * _r * s + 8), ay + Math.cos(an) * _r * s + 4, 4.5, 0, Math.PI * 2); ctx.fill();
+ctx.beginPath(); ctx.arc(ax + side * (Math.sin(an) * _x * s + 8), ay + Math.cos(an) * _x * s + 4, 4.5, 0, Math.PI * 2); ctx.fill();
 if (app.labels) {
-var _gx = Echo.labels(r, 0.8);
+var _hO = Echo.labels(r, 0.8);
 ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-_gx.forEach(function (l) {
-var x = ax + l.x * s, _a2 = ay + l.y * s;
-ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(l.name, x, _a2);
-ctx.fillStyle = '#9fe3ff'; ctx.fillText(l.name, x, _a2);
+_hO.forEach(function (l) {
+var x = ax + l.x * s, _bo = ay + l.y * s;
+ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(l.name, x, _bo);
+ctx.fillStyle = '#9fe3ff'; ctx.fillText(l.name, x, _bo);
 });
 }
 }
-function _aF() {
+function _aT() {
 var r = app.frozen ? app.frozen.raster : last.raster; if (!r) return;
 var img = app.frozen ? app.frozen.canvas : off;
-var c = _f4(_dQ), ctx = _fZ;
+var c = _hi(_eL), ctx = _hd;
 if (c.w < 80 || c.h < 90) return;  
 ctx.setTransform(c.dpr, 0, 0, c.dpr, 0, 0);
 ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, c.w, c.h);
-_dO(ctx, img, r, c.w, c.h);
+_eJ(ctx, img, r, c.w, c.h);
 }
-function _f6(f) { return Math.abs(f) < 0.5 ? '0°' : (f > 0 ? '↺ ' : '↻ ') + Math.abs(f).toFixed(0) + '°'; }
-function _go(i) { return Z$.TorsoUI.indicatorSay(i, true); }
-function _dV(f, pos, _gP) { return Math.abs(f) < 0.5 ? '0°' : (f > 0 ? pos : _gP) + ' ' + Math.abs(f).toFixed(0) + '°'; }
+function _hk(f) { return Math.abs(f) < 0.5 ? '0°' : (f > 0 ? '↺ ' : '↻ ') + Math.abs(f).toFixed(0) + '°'; }
+function _hE(i) { return Z$.TorsoUI.indicatorSay(i, true); }
+function _eS(f, pos, _h8) { return Math.abs(f) < 0.5 ? '0°' : (f > 0 ? pos : _h8) + ' ' + Math.abs(f).toFixed(0) + '°'; }
 function readouts(pose) {
 var s = app.state, W = TTE.WINDOWS[app.win];
 var flank = W.side && W.side !== 'front';
@@ -3217,82 +3728,84 @@ $('roPos').textContent = flank
 $('roPos').title = flank
 ? Math.round(Math.abs(s.u)) + ' mm ' + (s.u >= 0 ? 'in front of' : 'behind') + ' the window centre line, ' + Math.round(-s.v - 62) + ' mm below the xiphoid'
 : Math.round(s.u - Z$.Body.P.X0) + ' mm from the midline, ' + Math.round(-s.v - 62) + ' mm below the xiphoid';
-$('roInd').textContent = pose ? _go(pose.i) : '—';
-$('roRot').textContent = _f6(s.rot);
-$('roFan').textContent = _dV(s.fan, '+', '−');
-$('roRock').textContent = _dV(s.rock, '▲ head', '▼ feet');
+$('roInd').textContent = pose ? _hE(pose.i) : '—';
+$('roRot').textContent = _hk(s.rot);
+$('roFan').textContent = _eS(s.fan, '+', '−');
+$('roRock').textContent = _eS(s.rock, '▲ head', '▼ feet');
 $('roPress').textContent = Math.round(s.press || 0) + ' mm';
 $('roPressWrap').hidden = !W.press;
 $('scrPos').textContent = POS_LABEL[TTE.position()] + ' · ' + WIN_LABEL[app.win];
 $('scrImgDepth').textContent = (app.imgDepth / 10).toFixed(0) + ' cm';
 $('scrConv').textContent = TTE.convention() === 'cardiac' ? 'indicator right ▶' : '◀ indicator left';
-$('scrCase').textContent = _fK();
+$('scrCase').textContent = _gV();
 torso.update(pose);
 }
  
-var _gB = function (mm) { var L = R.K.LENGTH; for (var k in L) if (L[k] === mm) return k; return null; };
-var _fO = function (mm) { var C = R.K.CORTEX; for (var k in C) if (C[k] === mm) return k; return null; };
-var _dS = { none: '', cyst: 'simple cyst', complex: 'complex cyst', parapelvic: 'parapelvic cyst', mass: 'mass', erp: 'extra-renal pelvis',
+var _hS = function (mm) { var L = R.K.LENGTH; for (var k in L) if (L[k] === mm) return k; return null; };
+var _g1 = function (mm) { var C = R.K.CORTEX; for (var k in C) if (C[k] === mm) return k; return null; };
+var _eP = { none: '', cyst: 'simple cyst', complex: 'complex cyst', parapelvic: 'parapelvic cyst', mass: 'mass', erp: 'extra-renal pelvis',
 stone: 'stone', vessels: 'dilated hilar vessels', prominent: 'prominent pyramids' };
-function _et(k) {
-var _H = [];
-_H.push(k.hydro === 'none' ? 'no hydronephrosis' : k.hydro + ' hydronephrosis');
-_H.push(k.length + ' mm');
-_H.push('cortex ' + k.cortex + ' mm');
-if (k.echo === 'increased') _H.push('bright cortex');
-if (k.extra && k.extra !== 'none') _H.push(_dS[k.extra] || k.extra);
-return _H.join(', ');
+function _fr(k) {
+var _w = [];
+_w.push(k.hydro === 'none' ? 'no hydronephrosis' : k.hydro + ' hydronephrosis');
+_w.push(k.length + ' mm');
+_w.push('cortex ' + k.cortex + ' mm');
+if (k.echo === 'increased') _w.push('bright cortex');
+if (k.extra && k.extra !== 'none') _w.push(_eP[k.extra] || k.extra);
+return _w.join(', ');
 }
-function _es(k) {
+function _fq(k) {
 var n = k.hydro === 'none' ? '' : k.hydro + ' hydro';
 var chronic = (k.length < R.K.LENGTH.normal || k.cortex < R.K.CORTEX.normal || k.echo === 'increased') ? 'chronic' : '';
-var x = k.extra && k.extra !== 'none' ? (_dS[k.extra] || k.extra) : '';
+var x = k.extra && k.extra !== 'none' ? (_eP[k.extra] || k.extra) : '';
 return [n, chronic, x].filter(Boolean).join(', ') || 'normal';
 }
-function _fF() {
-var c = R.getCase(), b = R.bladder(), _w = R.K.BLADDER.shapes[b.shape];
-return 'bladder ' + b.mL + ' mL (' + c.bladder.volume + '), ' + _w.name + ' shape, ' + (b.foley ? 'Foley balloon in place' : 'no Foley') +
+function _gN() {
+var c = R.getCase(), b = R.bladder(), _C = R.K.BLADDER.shapes[b.shape];
+return 'bladder ' + b.mL + ' mL (' + c.bladder.volume + '), ' + _C.name + ' shape, ' + (b.foley ? 'Foley balloon in place' : 'no Foley') +
 (b.contents === 'clot' ? ', echodensity in the lumen' : '') + ', wall ' + b.wall + ' mm';
 }
-function _cw() {
+function _c8() {
 var c = R.getCase();
-return 'Right kidney: ' + _et(c.right) + '. Left kidney: ' + _et(c.left) + '. ' +
-_fF().replace(/^b/, 'B') + '. ' + (c.sex === 'm' ? 'Male.' : 'Female.');
+return 'Right kidney: ' + _fr(c.right) + '. Left kidney: ' + _fr(c.left) + '. ' +
+_gN().replace(/^b/, 'B') + '. ' + (c.sex === 'm' ? 'Male.' : 'Female.');
 }
-function _fK() {
+function _gV() {
 var c = R.getCase(), b = R.bladder();
-return 'R ' + _es(c.right) + ' · L ' + _es(c.left) + ' · bladder ' + b.mL + ' mL' + (b.foley ? ' + Foley' : '') + ' · ' + (c.sex === 'm' ? 'male' : 'female');
+return 'R ' + _fq(c.right) + ' · L ' + _fq(c.left) + ' · bladder ' + b.mL + ' mL' + (b.foley ? ' + Foley' : '') + ' · ' + (c.sex === 'm' ? 'male' : 'female');
 }
-app.caseLine = _cw;
+app.caseLine = _c8;
  
 var torso = new Z$.TorsoUI.TorsoUI($('torsoHost'), app);
 torso.ringUI = new Z$.TorsoUI.RingUI($('ringHost'), app);
 torso.pad = new Z$.TorsoUI.TiltPad($('padHost'), app);
 torso.gauge = new Z$.TorsoUI.PressGauge($('gaugeHost'), app);
-function _a1(a) { return ((a + 180) % 360 + 360) % 360 - 180; }
+function _a2(a) { return ((a + 180) % 360 + 360) % 360 - 180; }
 app.nudge = function (k, dv) {
 if (app.locked) return;
 var _b = {}; _b[k] = (app.state[k] || 0) + dv; app.set(_b);
 };
-app.set = function (_bn, _hm) {
+app.set = function (_bL, _iL) {
 if (app.locked) return;
-_cu();
-var s = Object.assign({}, app.state, _bn);
-if (_bn.rot != null) s.rot = _a1(s.rot);
+_c6();
+var s = Object.assign({}, app.state, _bL);
+if (_bL.rot != null) s.rot = _a2(s.rot);
 app.state = TTE.clampState(app.win, s);
-_aD();
-if (_hm) app.settleSoon();
+_aR();
+if (_iL) app.settleSoon();
 };
-app.setWindow = function (w, _bn) {
+app.setWindow = function (w, _bL) {
 if (app.locked || !TTE.WINDOWS[w]) return;
+var _gX = w !== app.win;
 app.win = w;
-if (_bn) app.states[w] = TTE.clampState(w, Object.assign({}, app.states[w], _bn));
+if (_bL) app.states[w] = TTE.clampState(w, Object.assign({}, app.states[w], _bL));
 app.imgDepth = TTE.WINDOWS[w].depth;
-_dt();
-_dX();
-_aD(); app.settleSoon();
+_ei();
+_eU();
+if (_gX && phone.session) _dR();
+_aR(); app.settleSoon();
 };
-function _dt() {
+function _ei() {
 document.querySelectorAll('#winSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-win') === app.win); });
 $('winHint').textContent = TTE.WINDOWS[app.win].hint;
 }
@@ -3301,48 +3814,48 @@ TTE.setConvention(c);
 try { localStorage.setItem('renalsim.convention', TTE.convention()); } catch (e) {   }
 document.querySelectorAll('#convSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-conv') === TTE.convention()); });
 if (app.frozen) unfreeze();
-_ax(true);
+_aI(true);
 };
 app.beginInteraction = function () { app.interacting++; };
 app.endInteraction = function () { app.interacting = Math.max(0, app.interacting - 1); app.settleSoon(); };
-app.settleSoon = function () { clearTimeout(_e8); _e8 = setTimeout(settled, 150); };
+app.settleSoon = function () { clearTimeout(_gb); _gb = setTimeout(settled, 150); };
 app.resetProbe = function () { if (app.locked) return; app.set(Object.assign({}, TTE.WINDOWS[app.win].home), true); };
-app.toggleLabels = function () { _e7(!app.labels); _aF(); };
-function _aD() {
-_ax(false);
+app.toggleLabels = function () { _ga(!app.labels); _aT(); };
+function _aR() {
+_aI(false);
 app.settleSoon();
 }
 function settled() {
 if (app.interacting || app.anim) return;
-_ax(true);
-setTimeout(_fi, 0);
+_aI(true);
+setTimeout(_go, 0);
 }
-function _cu() { if (app.anim) { cancelAnimationFrame(app.anim.raf); app.anim = null; $('sweepCaption').textContent = ''; } }
-function _dw(target, ms, _bL, tick) {
-_cu();
-var from = Object.assign({}, app.state), _ce = performance.now(), a = { raf: 0 }, w = app.win;
-if (target.rot != null) { var d = _a1(target.rot - from.rot); target = Object.assign({}, target, { rot: from.rot + d }); }
+function _c6() { if (app.anim) { cancelAnimationFrame(app.anim.raf); app.anim = null; $('sweepCaption').textContent = ''; } }
+function _em(target, ms, _cd, tick) {
+_c6();
+var from = Object.assign({}, app.state), _cO = performance.now(), a = { raf: 0 }, w = app.win;
+if (target.rot != null) { var d = _a2(target.rot - from.rot); target = Object.assign({}, target, { rot: from.rot + d }); }
 app.anim = a;
 function step(now) {
 if (app.anim !== a) return;
-var f = Math.min(1, (now - _ce) / ms), e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2, s = {};
+var f = Math.min(1, (now - _cO) / ms), e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2, s = {};
 for (var k in from) s[k] = from[k] + ((target[k] == null ? from[k] : target[k]) - from[k]) * e;
-s.rot = _a1(s.rot);
+s.rot = _a2(s.rot);
 app.states[w] = TTE.clampState(w, s);
-_e0(false);
+_f1(false);
 if (tick) tick(f);
 if (f < 1) a.raf = requestAnimationFrame(step);
-else { app.anim = null; _ax(true); _fi(); if (_bL) _bL(); }
+else { app.anim = null; _aI(true); _go(); if (_cd) _cd(); }
 }
 a.raf = requestAnimationFrame(step);
 }
  
-function goToView(id, ms, _bL) {
+function goToView(id, ms, _cd) {
 var v = Views.BY[id], c = Views.canon(id); if (!c) return;
 if (app.frozen) unfreeze();
-if (v.window !== app.win) { app.win = v.window; _dt(); _dX(); }
+if (v.window !== app.win) { app.win = v.window; _ei(); _eU(); if (phone.session) _dR(); }
 app.imgDepth = v.scoreDepth;
-_dw(c.state, ms || 1500, _bL);
+_em(c.state, ms || 1500, _cd);
 }
 app.goToView = goToView;
  
@@ -3350,15 +3863,15 @@ document.querySelectorAll('#winSeg button').forEach(function (b) { b.onclick = f
 document.querySelectorAll('#convSeg button').forEach(function (b) { b.onclick = function () { app.setConvention(b.getAttribute('data-conv')); }; });
 app.nudgeDepth = function (dv) {
 if (app.frozen) unfreeze();
-var _dN = TTE.WINDOWS[app.win].depthRange || [80, 240];
-var d = Math.max(_dN[0], Math.min(_dN[1], app.imgDepth + dv));
+var _eI = TTE.WINDOWS[app.win].depthRange || [80, 240];
+var d = Math.max(_eI[0], Math.min(_eI[1], app.imgDepth + dv));
 if (d === app.imgDepth) return;
 app.imgDepth = d; $('scrImgDepth').textContent = (d / 10).toFixed(0) + ' cm';
-_ax(true);
+_aI(true);
 };
 $('btnDepthMinus').onclick = function () { app.nudgeDepth(-10); };
 $('btnDepthPlus').onclick = function () { app.nudgeDepth(10); };
-$('btnFreezeAny').onclick = function () { _fe(); };
+$('btnFreezeAny').onclick = function () { _gj(); };
 $('btnSave').onclick = function () { saveImage(); };
 $('btnLabels').onclick = function () { app.toggleLabels(); };
 $('btnDetail').onclick = function () {
@@ -3367,19 +3880,19 @@ app.setDetail(next[app.detail] || 'auto');
 };
 app.setDetail(app.detail);  
 $('btnResetProbe').onclick = function () { app.resetProbe(); };
-function _e7(on) { app.labels = on; $('btnLabels').setAttribute('aria-pressed', on); }
-function _dX() { var s = _hr[app.win]; if (s && s !== app.kside) { app.kside = s; _b8(); } }
-app.setKidneySide = function (s) { if (s !== 'right' && s !== 'left') return; app.kside = s; _b8(); };
-function press(_bv, _cr, _ds) {
-document.querySelectorAll(_bv + ' button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute(_cr) === String(_ds)); });
+function _ga(on) { app.labels = on; $('btnLabels').setAttribute('aria-pressed', on); }
+function _eU() { var s = _iQ[app.win]; if (s && s !== app.kside) { app.kside = s; _cF(); } }
+app.setKidneySide = function (s) { if (s !== 'right' && s !== 'left') return; app.kside = s; _cF(); };
+function press(_bS, _c1, _a1) {
+document.querySelectorAll(_bS + ' button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute(_c1) === String(_a1)); });
 }
-function _b8() {
+function _cF() {
 var c = R.getCase(), k = c[app.kside];
 press('#kSideSeg', 'data-kside', app.kside);
 $('kidneyHead').textContent = app.kside === 'right' ? 'Right kidney' : 'Left kidney';
 press('#hydroSeg', 'data-hydro', k.hydro);
-press('#sizeSeg', 'data-size', _gB(k.length));
-press('#cortexSeg', 'data-cortex', _fO(k.cortex));
+press('#sizeSeg', 'data-size', _hS(k.length));
+press('#cortexSeg', 'data-cortex', _g1(k.cortex));
 press('#echoSeg', 'data-echo', k.echo);
 press('#extraSeg', 'data-extra', k.extra);
 press('#volSeg', 'data-vol', c.bladder.volume);
@@ -3388,71 +3901,71 @@ press('#foleySeg', 'data-foley', c.bladder.foley);
 press('#contentsSeg', 'data-contents', c.bladder.contents);
 press('#wallSeg', 'data-wall', c.bladder.wall);
 press('#sexSeg', 'data-sex', c.sex);
-$('caseLine').textContent = _cw();
+$('caseLine').textContent = _c8();
 }
-function _bA() {
-_b8();
+function _bZ() {
+_cF();
 if (app.frozen) unfreeze();
-_aD();
+_aR();
 }
-function setKidney(_b) { R.kidneyPreset(app.kside, _b); _bA(); }
-function setBladder(_b) { R.setCase({ bladder: _b }); _bA(); }
+function setKidney(_b) { R.kidneyPreset(app.kside, _b); _bZ(); }
+function setBladder(_b) { R.setCase({ bladder: _b }); _bZ(); }
 app.setKidney = setKidney; app.setBladder = setBladder;
-app.setSex = function (s) { R.setCase({ sex: s }); _bA(); };
-function _J(_bv, _cr, _y) { document.querySelectorAll(_bv + ' button').forEach(function (b) { b.onclick = function () { _y(b.getAttribute(_cr)); }; }); }
-_J('#kSideSeg', 'data-kside', app.setKidneySide);
-_J('#hydroSeg', 'data-hydro', function (v) { setKidney({ hydro: v }); });
-_J('#sizeSeg', 'data-size', function (v) { setKidney({ length: v }); });
-_J('#cortexSeg', 'data-cortex', function (v) { setKidney({ cortex: v }); });
-_J('#echoSeg', 'data-echo', function (v) { setKidney({ echo: v }); });
-_J('#extraSeg', 'data-extra', function (v) { setKidney({ extra: v }); });
-_J('#volSeg', 'data-vol', function (v) { setBladder({ volume: v }); });
-_J('#shapeSeg', 'data-shape', function (v) { setBladder({ shape: v }); });
-_J('#foleySeg', 'data-foley', function (v) { setBladder({ foley: v }); });
-_J('#contentsSeg', 'data-contents', function (v) { setBladder({ contents: v }); });
-_J('#wallSeg', 'data-wall', function (v) { setBladder({ wall: v }); });
-_J('#sexSeg', 'data-sex', app.setSex);
+app.setSex = function (s) { R.setCase({ sex: s }); _bZ(); };
+function _R(_bS, _c1, _E) { document.querySelectorAll(_bS + ' button').forEach(function (b) { b.onclick = function () { _E(b.getAttribute(_c1)); }; }); }
+_R('#kSideSeg', 'data-kside', app.setKidneySide);
+_R('#hydroSeg', 'data-hydro', function (v) { setKidney({ hydro: v }); });
+_R('#sizeSeg', 'data-size', function (v) { setKidney({ length: v }); });
+_R('#cortexSeg', 'data-cortex', function (v) { setKidney({ cortex: v }); });
+_R('#echoSeg', 'data-echo', function (v) { setKidney({ echo: v }); });
+_R('#extraSeg', 'data-extra', function (v) { setKidney({ extra: v }); });
+_R('#volSeg', 'data-vol', function (v) { setBladder({ volume: v }); });
+_R('#shapeSeg', 'data-shape', function (v) { setBladder({ shape: v }); });
+_R('#foleySeg', 'data-foley', function (v) { setBladder({ foley: v }); });
+_R('#contentsSeg', 'data-contents', function (v) { setBladder({ contents: v }); });
+_R('#wallSeg', 'data-wall', function (v) { setBladder({ wall: v }); });
+_R('#sexSeg', 'data-sex', app.setSex);
 $('btnCaseReset').onclick = function () {
 var N = { hydro: 'none', length: 'normal', cortex: 'normal', echo: 'normal', extra: 'none' };
 R.kidneyPreset('right', N); R.kidneyPreset('left', N);
 R.setCase({ bladder: { volume: 'full', shape: 'ellipsoid', foley: 'none', contents: 'clear', wall: 'normal' } });
-_bA();
+_bZ();
 };
  
-function _fi() {
-var _5 = Views.nearest(app.win, app.state), v = _5.view, name, teach, stars = '';
-if (v) { name = v.name; teach = v.teach; stars = _hz(_5.quality); }
-else { name = 'No standard view'; teach = _5.closest ? 'Closest: ' + _5.closest.name + ' — ' + _5.closest.how : ''; }
+function _go() {
+var _n = Views.nearest(app.win, app.state), v = _n.view, name, teach, stars = '';
+if (v) { name = v.name; teach = v.teach; stars = _iZ(_n.quality); }
+else { name = 'No standard view'; teach = _n.closest ? 'Closest: ' + _n.closest.name + ' — ' + _n.closest.how : ''; }
 $('nearName').textContent = name;
 $('nearStars').textContent = stars;
 $('nearTeach').textContent = teach;
-$('scrNearest').innerHTML = v ? '<span class="nv">≈ ' + _a8(v.short) + ' ' + stars + '</span>' : '<span class="nv none">no standard view</span>';
+$('scrNearest').innerHTML = v ? '<span class="nv">≈ ' + _a9(v.short) + ' ' + stars + '</span>' : '<span class="nv none">no standard view</span>';
 if (v) Profile.update(function (d) { d.explored[v.id] = true; });
-_hl(v);
+_iK(v);
 }
-function _gm() {
+function _hC() {
 var r = last.settled || last.raster; if (!r) return;
 var _o = Echo.areas(r), W = TTE.WINDOWS[app.win], tot = 0, k;
 for (k in _o) tot += _o[k];
-var _w = tot ? Math.round(100 * (_o.SHADOW || 0) / tot) : 0, parts = [];
+var _C = tot ? Math.round(100 * (_o.SHADOW || 0) / tot) : 0, parts = [];
 if (W.side === 'right' || W.side === 'left') {
-var pre = W.side === 'right' ? 'RK' : 'LK', _ep = 0;
-for (k in _o) if ((k === pre + 'ID' || k.indexOf(pre + '_') === 0) && k !== pre + '_VEIN') _ep += _o[k];
-parts.push((W.side === 'right' ? 'right' : 'left') + ' kidney ' + _ep.toFixed(1) + ' cm²');
+var pre = W.side === 'right' ? 'RK' : 'LK', _fm = 0;
+for (k in _o) if ((k === pre + 'ID' || k.indexOf(pre + '_') === 0) && k !== pre + '_VEIN') _fm += _o[k];
+parts.push((W.side === 'right' ? 'right' : 'left') + ' kidney ' + _fm.toFixed(1) + ' cm²');
 if (_o[pre + '_CAV']) parts.push('collecting system ' + _o[pre + '_CAV'].toFixed(1) + ' cm²');
 } else {
 var bl = (_o.BLADDER || 0) + (_o.BL_NECK || 0);
 parts.push(bl ? 'bladder ' + bl.toFixed(1) + ' cm²' : 'no bladder in this image');
 if (R.bladder().foley) parts.push(_o.FOLEY ? 'Foley balloon ' + _o.FOLEY.toFixed(1) + ' cm²' : 'the balloon is not in this plane — sweep to find it');
 }
-parts.push(_w + ' % of the frame in shadow');
-$('imgLine').innerHTML = '<b>In this image:</b> ' + _a8(parts.join(' · '));
+parts.push(_C + ' % of the frame in shadow');
+$('imgLine').innerHTML = '<b>In this image:</b> ' + _a9(parts.join(' · '));
 }
 (function () {
-var _bv = $('gotoSelect');
+var _bS = $('gotoSelect');
 Views.PLANES.forEach(function (p) {
 var v = Views.forCase(p); if (!v) return;
-var _b = document.createElement('option'); _b.value = p; _b.textContent = v.name; _bv.appendChild(_b);
+var _b = document.createElement('option'); _b.value = p; _b.textContent = v.name; _bS.appendChild(_b);
 });
 })();
 $('btnGoto').onclick = function () {
@@ -3460,87 +3973,87 @@ var v = Views.forCase($('gotoSelect').value);
 if (v) goToView(v.id, 1500);
 };
 function caption(t) { $('sweepCaption').textContent = t; }
-function _dH(ids, _gt, _gV, gap) {
-caption(_gt);
+function _eA(ids, _hJ, _ig, gap) {
+caption(_hJ);
 (function next(i) {
-if (i >= ids.length) { caption(_gV); return; }
+if (i >= ids.length) { caption(_ig); return; }
 goToView(ids[i], i ? (gap || 2200) : 900, function () { setTimeout(function () { next(i + 1); }, 550); });
 })(0);
 }
-var _hB = {
-exam: function () { _dH(Views.PLANES.slice(), 'The six views, in order: each kidney in long and short axis, then the bladder in two planes…', 'That is the exam: right kidney, left kidney, then the bladder in two planes.'); },
-turn: function () { _dH(['rk-long', 'rk-short'], 'Right kidney, long axis — now rotating a quarter turn to the short axis…', 'From the long axis a quarter turn gives the short axis through the hilum.', 2600); },
+var _i2 = {
+exam: function () { _eA(Views.PLANES.slice(), 'The six views, in order: each kidney in long and short axis, then the bladder in two planes…', 'That is the exam: right kidney, left kidney, then the bladder in two planes.'); },
+turn: function () { _eA(['rk-long', 'rk-short'], 'Right kidney, long axis — now rotating a quarter turn to the short axis…', 'From the long axis a quarter turn gives the short axis through the hilum.', 2600); },
 balloon: function () {
 var foley = R.bladder().foley, st = Views.canon('bl-trans').state;
 caption(foley ? 'Bladder, transverse — now sweeping down toward the bladder floor, where the balloon sits…' : 'This case has no Foley. Sweeping down toward the bladder floor anyway…');
 goToView('bl-trans', 900, function () {
 var sw = Views.sweepFor('bl-trans', st, foley ? ['FOLEY'] : []);
 if (!sw) { caption('No sweep from the transverse view reaches the balloon in this case.'); return; }
-_dw(Object.assign({}, app.state, sw.state), 2600, function () {
+_em(Object.assign({}, app.state, sw.state), 2600, function () {
 caption(foley ? 'The balloon: the plane now catches it, at the bladder floor.' : 'The bladder floor — with a Foley in place, the balloon would sit here.');
 });
 });
 }
 };
-document.querySelectorAll('[data-sweep]').forEach(function (b) { b.onclick = function () { var f = _hB[b.getAttribute('data-sweep')]; if (f) f(); }; });
-app.keyFreeze = function () { _fe(); };
-function _fe() { if (app.frozen) unfreeze(); else freeze(); }
-function _hk(a, b) {
+document.querySelectorAll('[data-sweep]').forEach(function (b) { b.onclick = function () { var f = _i2[b.getAttribute('data-sweep')]; if (f) f(); }; });
+app.keyFreeze = function () { _gj(); };
+function _gj() { if (app.frozen) unfreeze(); else freeze(); }
+function _iJ(a, b) {
 return Math.abs(a.tip[0] - b.tip[0]) + Math.abs(a.tip[1] - b.tip[1]) + Math.abs(a.tip[2] - b.tip[2]) < 1e-6 &&
 Math.abs(a.n[0] - b.n[0]) + Math.abs(a.n[1] - b.n[1]) + Math.abs(a.n[2] - b.n[2]) +
 Math.abs(a.L[0] - b.L[0]) + Math.abs(a.L[1] - b.L[1]) + Math.abs(a.L[2] - b.L[2]) < 1e-9;
 }
 function freeze() {
 if (!last.raster) return;
-_cu(); _dE();
-var pose = TTE.pose(app.win, app.state), D = app.imgDepth, _eV = _dh(D), r, _p;
+_c6(); _ex();
+var pose = TTE.pose(app.win, app.state), D = app.imgDepth, _fW = _d7(D), r, _r;
 if (!pose) return;
-if (last.raster.px <= _eV + 1e-9 && last.raster.D === D && last.pose && _hk(last.pose, pose)) {
-r = last.raster; _p = document.createElement('canvas'); _p.width = off.width; _p.height = off.height; _p.getContext('2d').drawImage(off, 0, 0);
+if (last.raster.px <= _fW + 1e-9 && last.raster.D === D && last.pose && _iJ(last.pose, pose)) {
+r = last.raster; _r = document.createElement('canvas'); _r.width = off.width; _r.height = off.height; _r.getContext('2d').drawImage(off, 0, 0);
 } else {
-r = Echo.raster(pose, D, _eV, { bins: 161, step: 1 });
-_p = document.createElement('canvas'); paint(_p, _p.getContext('2d'), r);
+r = Echo.raster(pose, D, _fW, { bins: 161, step: 1 });
+_r = document.createElement('canvas'); paint(_r, _r.getContext('2d'), r);
 }
-app.frozen = { raster: r, canvas: _p, pose: pose, position: TTE.position(), state: Object.assign({}, app.state), depth: D, win: app.win, mode: app.mode };
+app.frozen = { raster: r, canvas: _r, pose: pose, position: TTE.position(), state: Object.assign({}, app.state), depth: D, win: app.win, mode: app.mode };
 app.locked = true;
 $('freezeTag').hidden = false;
 $('btnFreezeAny').textContent = 'Unfreeze'; $('btnFreezeAny').setAttribute('aria-pressed', 'true');
-_aF();
+_aT();
 }
 function unfreeze() {
 app.frozen = null; app.locked = false;
 $('freezeTag').hidden = true;
 $('btnFreezeAny').textContent = 'Freeze'; $('btnFreezeAny').setAttribute('aria-pressed', 'false');
-_ax(true);
+_aI(true);
 }
 app.freeze = freeze; app.unfreeze = unfreeze;
 function saveImage() {
 var r = app.frozen ? app.frozen.raster : last.raster; if (!r) return;
-var W = 1200, _D = 900, top = 34, bot = 30, S = 2;
-var _p = document.createElement('canvas'); _p.width = W * S; _p.height = (_D + top + bot) * S;
-var ctx = _p.getContext('2d'); ctx.setTransform(S, 0, 0, S, 0, 0);
-ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, W, _D + top + bot);
+var W = 1200, _M = 900, top = 34, bot = 30, S = 2;
+var _r = document.createElement('canvas'); _r.width = W * S; _r.height = (_M + top + bot) * S;
+var ctx = _r.getContext('2d'); ctx.setTransform(S, 0, 0, S, 0, 0);
+ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, W, _M + top + bot);
 ctx.save(); ctx.translate(0, top);
-var keep = _cE;
-_dO(ctx, app.frozen ? app.frozen.canvas : off, r, W, _D);
-_cE = keep;  
+var keep = _dl;
+_eJ(ctx, app.frozen ? app.frozen.canvas : off, r, W, _M);
+_dl = keep;  
 ctx.restore();
-var _eD = '600 15px ui-monospace, Menlo, monospace';
-ctx.font = _eD; ctx.textBaseline = 'middle';
+var _fD = '600 15px ui-monospace, Menlo, monospace';
+ctx.font = _fD; ctx.textBaseline = 'middle';
 ctx.fillStyle = '#f2ae2e'; ctx.textAlign = 'left'; ctx.fillText($('scrPos').textContent, 14, 12);
 ctx.fillStyle = '#9aa3ad'; ctx.font = '13px ui-monospace, Menlo, monospace'; ctx.fillText($('scrCase').textContent, 14, 26);
-ctx.textAlign = 'right'; ctx.fillStyle = '#e6e8eb'; ctx.font = _eD; ctx.fillText($('scrConv').textContent, W - 14, 12);
+ctx.textAlign = 'right'; ctx.fillStyle = '#e6e8eb'; ctx.font = _fD; ctx.fillText($('scrConv').textContent, W - 14, 12);
 ctx.font = '13px ui-monospace, Menlo, monospace'; ctx.fillStyle = '#9aa3ad';
 ctx.fillText('depth ' + $('scrImgDepth').textContent + (app.frozen ? ' · frozen' : ''), W - 14, 26);
-var y = _D + top + bot / 2, near = $('scrNearest').textContent.trim();
+var y = _M + top + bot / 2, near = $('scrNearest').textContent.trim();
 ctx.textAlign = 'left'; ctx.fillStyle = '#9fe3ff'; ctx.fillText(near, 14, y);
 ctx.textAlign = 'right'; ctx.fillStyle = '#6f7780'; ctx.font = '12px system-ui, sans-serif';
 ctx.fillText('Renal-GU POCUS Simulator · teaching model, not a diagnostic image · © 2026 Yuriy Bronshteyn, MD, FASE', W - 14, y);
-var _aX = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
-var name = 'renal-sim-' + app.mode + '-' + app.win + '-' + _aX.getFullYear() + pad(_aX.getMonth() + 1) + pad(_aX.getDate()) +
-'-' + pad(_aX.getHours()) + pad(_aX.getMinutes()) + pad(_aX.getSeconds()) + '.png';
+var _bk = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+var name = 'renal-sim-' + app.mode + '-' + app.win + '-' + _bk.getFullYear() + pad(_bk.getMonth() + 1) + pad(_bk.getDate()) +
+'-' + pad(_bk.getHours()) + pad(_bk.getMinutes()) + pad(_bk.getSeconds()) + '.png';
 app.lastSaved = name;  
-_p.toBlob(function (blob) {
+_r.toBlob(function (blob) {
 if (!blob) return;
 var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
 document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
@@ -3548,71 +4061,71 @@ document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObje
 }
 app.saveImage = saveImage;
  
-var _a9 = null, _gz = '';
-function _hl(v) { _a9 = v; $('fbView').textContent = v ? v.short : 'this image'; }
-function _fS(st) {
-var W = TTE.WINDOWS[app.win], _H = [];
-_H.push(W.side && W.side !== 'front'
+var _bw = null, _hQ = '';
+function _iK(v) { _bw = v; $('fbView').textContent = v ? v.short : 'this image'; }
+function _g5(st) {
+var W = TTE.WINDOWS[app.win], _w = [];
+_w.push(W.side && W.side !== 'front'
 ? 'footprint ' + Math.round(st.u) + ' mm ' + (st.u >= 0 ? 'in front of' : 'behind') + ' the ' + WIN_LABEL[app.win].toLowerCase() + ' centre line, ' + Math.round(-st.v - 62) + ' mm below the xiphoid'
 : 'footprint ' + Math.round(st.u - Z$.Body.P.X0) + ' mm from the midline, ' + Math.round(-st.v - 62) + ' mm below the xiphoid');
-_H.push('rotated ' + Math.round(st.rot) + '°');
-_H.push(Math.abs(st.fan) < 3 ? 'no fan' : 'fanned ' + Math.round(st.fan) + '°');
-_H.push(Math.abs(st.rock) < 3 ? 'no rock' : 'rocked ' + Math.round(st.rock) + '° toward the ' + (st.rock > 0 ? 'head' : 'feet'));
-if (W.press) _H.push('pressed ' + Math.round(st.press || 0) + ' mm');
-return _H.join(', ');
+_w.push('rotated ' + Math.round(st.rot) + '°');
+_w.push(Math.abs(st.fan) < 3 ? 'no fan' : 'fanned ' + Math.round(st.fan) + '°');
+_w.push(Math.abs(st.rock) < 3 ? 'no rock' : 'rocked ' + Math.round(st.rock) + '° toward the ' + (st.rock > 0 ? 'head' : 'feet'));
+if (W.press) _w.push('pressed ' + Math.round(st.press || 0) + ' mm');
+return _w.join(', ');
 }
 $('btnFb').onclick = function () {
-var f = $('fbForm'), _c0 = f.hidden; f.hidden = !_c0; this.setAttribute('aria-expanded', _c0);
-if (_c0) { $('fbStatus').hidden = true; $('btnFbCopy').hidden = true; $('fbText').focus(); }
+var f = $('fbForm'), open = f.hidden; f.hidden = !open; this.setAttribute('aria-expanded', open);
+if (open) { $('fbStatus').hidden = true; $('btnFbCopy').hidden = true; $('fbText').focus(); }
 };
-function _dT() {
-return { viewId: _a9 ? _a9.id : 'free-explore', viewName: _a9 ? _a9.name : 'Free explore', mode: app.mode,
-probeState: TTE.position() + ', ' + WIN_LABEL[app.win] + ', ' + _fS(app.state) + ', image depth ' + app.imgDepth + ' mm, ' +
-TTE.convention() + ' orientation, case: ' + _cw(),
-result: _gz, profile: Profile.isGuest() ? 'guest' : 'signed-in', comment: $('fbText').value.trim() };
+function _eQ() {
+return { viewId: _bw ? _bw.id : 'free-explore', viewName: _bw ? _bw.name : 'Free explore', mode: app.mode,
+probeState: TTE.position() + ', ' + WIN_LABEL[app.win] + ', ' + _g5(app.state) + ', image depth ' + app.imgDepth + ' mm, ' +
+TTE.convention() + ' orientation, case: ' + _c8(),
+result: _hQ, profile: Profile.isGuest() ? 'guest' : 'signed-in', comment: $('fbText').value.trim() };
 }
 $('fbForm').onsubmit = function (e) {
 e.preventDefault();
-var p = _dT(), st = $('fbStatus');
+var p = _eQ(), st = $('fbStatus');
 if (!p.comment) { st.textContent = 'Write something first.'; st.hidden = false; return; }
 $('btnFbSend').disabled = true; st.textContent = 'Sending…'; st.hidden = false;
 Feedback.submit(p).then(function () {
 st.textContent = 'Thank you — sent to the author.'; $('fbText').value = '';
 setTimeout(function () { $('fbForm').hidden = true; $('btnFb').setAttribute('aria-expanded', false); }, 1800);
-}, function (_f2) {
-st.textContent = _f2.message + ' You can copy the comment instead.'; $('btnFbCopy').hidden = false;
+}, function (_hg) {
+st.textContent = _hg.message + ' You can copy the comment instead.'; $('btnFbCopy').hidden = false;
 }).then(function () { $('btnFbSend').disabled = false; });
 };
 $('btnFbCopy').onclick = function () {
-Feedback.copy(Feedback.asText(_dT())).then(
+Feedback.copy(Feedback.asText(_eQ())).then(
 function () { $('fbStatus').textContent = 'Copied to the clipboard with the view reference.'; },
 function () { $('fbStatus').textContent = 'Copy failed — select the text and copy it manually.'; });
 };
  
-function _by() {
+function _bY() {
 var b = $('btnUser'), d = Profile.data();
 $('userLabel').textContent = Profile.isGuest() ? 'Guest · sign in' : Profile.id();
 b.classList.toggle('signed', !Profile.isGuest());
 var seen = Views.LIST.filter(function (v) { return d.explored[v.id]; }).length;
 b.title = 'Seen ' + seen + ' of ' + Views.LIST.length + ' standard views';
 }
-function _eL(id) { var m = $(id); m.hidden = false; var f = m.querySelector('input, button'); if (f) f.focus(); }
-function _dJ() { document.querySelectorAll('.modal').forEach(function (m) { m.hidden = true; }); }
+function _dK(id) { var m = $(id); m.hidden = false; var f = m.querySelector('input, button'); if (f) f.focus(); }
+function _da() { document.querySelectorAll('.modal').forEach(function (m) { m.hidden = true; }); }
 document.querySelectorAll('.modal').forEach(function (m) {
-m.addEventListener('click', function (e) { if (e.target === m || e.target.hasAttribute('data-close')) _dJ(); });
+m.addEventListener('click', function (e) { if (e.target === m || e.target.hasAttribute('data-close')) _da(); });
 });
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape') _dJ(); });
-$('btnHelp').onclick = function () { _eL('helpModal'); };
-$('btnUser').onclick = function () { _bt(); _eL('userModal'); };
-function _bt() {
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') _da(); });
+$('btnHelp').onclick = function () { _dK('helpModal'); };
+$('btnUser').onclick = function () { _bQ(); _dK('userModal'); };
+function _bQ() {
 $('eraseConfirm').hidden = true;
 $('signinMsg').textContent = Profile.isGuest() ? 'You are working as a guest.' : 'Signed in as ' + Profile.id() + '.';
 var list = Profile.list(), h = '';
-if (list.length) h = '<span class="small muted">Profiles on this device:</span> ' + list.map(function (p) { return '<button data-p="' + _a8(p) + '" class="' + (p === Profile.id() ? 'on' : '') + '">' + _a8(p) + '</button>'; }).join('');
+if (list.length) h = '<span class="small muted">Profiles on this device:</span> ' + list.map(function (p) { return '<button data-p="' + _a9(p) + '" class="' + (p === Profile.id() ? 'on' : '') + '">' + _a9(p) + '</button>'; }).join('');
 $('profileList').innerHTML = h;
-$('profileList').querySelectorAll('button').forEach(function (b) { b.onclick = function () { Profile.signIn(b.getAttribute('data-p')); _bt(); _by(); }; });
+$('profileList').querySelectorAll('button').forEach(function (b) { b.onclick = function () { Profile.signIn(b.getAttribute('data-p')); _bQ(); _bY(); }; });
 var d = Profile.data(), rows = Views.LIST.map(function (v) {
-return '<tr><td>' + _a8(v.name) + '</td><td>' + (d.explored[v.id] ? '✓ seen' : '—') + '</td></tr>';
+return '<tr><td>' + _a9(v.name) + '</td><td>' + (d.explored[v.id] ? '✓ seen' : '—') + '</td></tr>';
 }).join('');
 $('progressTable').innerHTML = '<table><thead><tr><th>Standard view</th><th>Explored</th></tr></thead><tbody>' + rows + '</tbody></table>';
 $('btnErase').disabled = false;
@@ -3621,9 +4134,9 @@ $('signinForm').onsubmit = function (e) {
 e.preventDefault();
 var v = $('emailInput').value;
 if (!Profile.valid(v)) { $('signinMsg').textContent = 'That does not look like an email address.'; return; }
-Profile.signIn(v); $('emailInput').value = ''; _bt(); _by();
+Profile.signIn(v); $('emailInput').value = ''; _bQ(); _bY();
 };
-$('btnSignOut').onclick = function () { Profile.signOut(); _bt(); _by(); };
+$('btnSignOut').onclick = function () { Profile.signOut(); _bQ(); _bY(); };
 $('btnExport').onclick = function () {
 var blob = new Blob([Profile.exportJSON()], { type: 'application/json' }), a = document.createElement('a');
 a.href = URL.createObjectURL(blob); a.download = 'renal-simulator-progress-' + Profile.id().replace(/[^a-z0-9]+/gi, '_') + '.json';
@@ -3631,36 +4144,125 @@ document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObje
 };
 $('btnErase').onclick = function () { $('eraseWho').textContent = Profile.isGuest() ? 'the guest profile' : Profile.id(); $('eraseConfirm').hidden = false; };
 $('btnEraseNo').onclick = function () { $('eraseConfirm').hidden = true; };
-$('btnEraseYes').onclick = function () { Profile.erase(); _bt(); _by(); };
+$('btnEraseYes').onclick = function () { Profile.erase(); _bQ(); _bY(); };
+var phone = { session: null, base: null, unseen: true };
+function phoneRebase(_iV) {
+var st = app.state, W = TTE.WINDOWS[app.win];
+var _F = TTE.pose(app.win, { u: st.u, v: st.v, rot: 0, fan: 0, rock: 0, press: st.press || 0 });
+var _d3 = 0;
+if (_F) {
+var flank = !!(W.side && W.side !== 'front');
+var X = flank ? [0, W.side === 'left' ? -1 : 1, 0] : [1, 0, 0], n = _F.n;
+var _P = V.sub(X, V.mul(n, V.dot(X, n)));  
+if (Math.hypot(_P[0], _P[1], _P[2]) > 0.15) {
+var T = V.norm(_P);
+_d3 = Math.atan2(V.dot(V.cross(_F.i, T), n), V.dot(_F.i, T)) / V.DEG;
+}
+}
+phone.base = { rot: _d3, fan: 0, rock: 0 };
+if (_iV !== false) app.set({ rot: _d3, fan: 0, rock: 0 }, true);
+}
+app.phoneRebase = phoneRebase;  
+function phoneLinked() { return phone.session && (phone.session.state === 'direct' || phone.session.state === 'relay'); }
+function _dR() {
+if (!phone.session) return;
+phoneRebase();
+phone.session.send({ t: 'win', name: WIN_LABEL[app.win] || 'Right flank', press: !!TTE.WINDOWS[app.win].press });
+}
+function _cA(s, d) {
+var map = {
+connecting: 'Reaching a pairing server…', waiting: 'Waiting for the phone… enter the code there.',
+relay: 'Linked (via relay).', direct: 'Linked (direct).',
+failed: d || 'No pairing server reachable — check the internet connection.', closed: 'Stopped.'
+};
+$('phoneStatus').textContent = map[s] || s;
+var linked = s === 'direct' || s === 'relay';
+$('phonePairing').hidden = linked;
+$('phoneLinked').hidden = !linked;
+$('phoneKind').textContent = s === 'direct' ? ' · direct' : s === 'relay' ? ' · via relay' : '';
+$('btnPhone').classList.toggle('phone-on', linked);
+}
+function _im() {
+if (phone.session && phone.session.state !== 'failed' && phone.session.state !== 'closed') return;
+var brokers;
+try { var m = location.search.match(/[?&]relay=([^&]+)/); if (m) brokers = [decodeURIComponent(m[1])]; } catch (e) { }
+phone.unseen = true;  
+var s = phone.session = Z$.Link.host({ brokers: brokers });
+$('phoneCode').textContent = s.code;
+var _fh = /^https?:$/.test(location.protocol);
+$('phoneWhere').innerHTML = _fh
+? 'On the phone, scan the code or open <b>' + _a9(location.host) + '/probe.html</b> and enter:'
+: 'This offline copy can still pair: on the phone, open the <b>online simulator</b>, add <b>/probe.html</b>, and enter:';
+var _dX = $('phoneQR');
+if (_fh && Z$.QR) {
+var url = new URL('probe.html#' + s.code, location.href).toString();
+Z$.QR.draw(_dX, url, 4); _dX.hidden = false;
+} else _dX.hidden = true;
+s.onstatus = function (st, d) {
+_cA(st, d);
+ 
+ 
+ 
+if (st === 'relay' || st === 'direct') { if (phone.unseen) { phone.unseen = false; _dR(); } }
+};
+s.onmessage = function (m) {
+if (m.t === 'z') { phoneRebase(); return; }
+if (m.t !== 'p' || app.locked) return;
+if (!phone.base) phoneRebase();
+var st = app.state, _b = {};
+if (m.m) {  
+_b.rot = _a2(phone.base.rot + m.rot);
+_b.fan = phone.base.fan + m.fan;
+_b.rock = phone.base.rock + m.rock;
+}
+if (m.du) _b.u = st.u + m.du;
+if (m.dv) _b.v = st.v + m.dv;
+if (m.press != null && TTE.WINDOWS[app.win].press) _b.press = m.press * TTE.WINDOWS[app.win].press[1];
+app.set(_b, true);
+};
+_cA(s.state);
+}
+$('btnPhone').onclick = function () {
+_dK('phoneModal');
+if (!Z$.Link) return;
+if (phoneLinked()) _cA(phone.session.state);
+else _im();
+};
+$('btnPhoneUnlink').onclick = function () {
+if (phone.session) { phone.session.close(); phone.session = null; }
+_cA('closed');
+$('phonePairing').hidden = false; $('phoneLinked').hidden = true;
+_da();
+};
  
 $('btnTheme').onclick = function () {
 var cur = document.documentElement.getAttribute('data-theme');
-var dark = cur ? cur === 'dark' : _h.matchMedia('(prefers-color-scheme: dark)').matches;
+var dark = cur ? cur === 'dark' : _e.matchMedia('(prefers-color-scheme: dark)').matches;
 var next = dark ? 'light' : 'dark';
 document.documentElement.setAttribute('data-theme', next);
 try { localStorage.setItem('renalsim.theme', next); } catch (e) {   }
 };
  
 Z$.TorsoUI.keys(app);
-if (_h.ResizeObserver) new ResizeObserver(function () { _aF(); }).observe($('screen'));
-else _h.addEventListener('resize', function () { _aF(); });
+if (_e.ResizeObserver) new ResizeObserver(function () { _aT(); }).observe($('screen'));
+else _e.addEventListener('resize', function () { _aT(); });
 try { var conv = localStorage.getItem('renalsim.convention'); if (conv) TTE.setConvention(conv); } catch (e) {   }
 document.querySelectorAll('#convSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-conv') === TTE.convention()); });
-_by();
+_bY();
 TTE.setPosition('supine');
-_e7(true);
-_b8();
-_dt();
+_ga(true);
+_cF();
+_ei();
  
 app.states.ruq = TTE.clampState('ruq', Views.canon('rk-long').state);
 app.imgDepth = Views.BY['rk-long'].scoreDepth;
  
-(function _hP(i) {
+(function _jf(i) {
 if (i >= Views.LIST.length) return;
 Views.health(Views.LIST[i].id);
-setTimeout(function () { _hP(i + 1); }, 30);
+setTimeout(function () { _jf(i + 1); }, 30);
 })(0);
-_ax(true);
+_aI(true);
 app.settleSoon();  
 })(typeof window !== 'undefined' ? window : globalThis);
 

@@ -130,10 +130,15 @@
 
   // Aorta: root → ascending → arch → descending
   /* The descending aorta continues into the abdomen (gastric build): below the diaphragm it
-     runs forward onto the lumbar bodies (see Body.spineFront) and ends at the bifurcation. */
+     runs forward onto the lumbar bodies (see Body.spineFront) and ends at the bifurcation.
+     renal v0.4 (Yuriy, 23 Sep 2026: from the right flank the aorta is always just anterior to the
+     spine or partly hidden by it): below the crura it lies LEFT of the midline (x0 = −12, so +6
+     is 18 mm left) on the left ANTEROLATERAL face of the rounded lumbar body (x +8 is 20 mm left of it), its centre at the
+     level of the body's anterior apex — was midline, wholly in front of a flat-fronted body,
+     where a plane from the right flank could cut it with no vertebra in sight. */
   var aoCtrl = [V.add(A0, V.mul(AR, -6)), A0, V.add(A0, V.mul(AR, 10)), V.add(A0, V.mul(AR, 23)),
     [-27, 28, 62], [-22, 20, 86], [-8, 0, 99], [5, -25, 101], [7, -45, 88], [-1, -56, 64],
-    [-7, -58, 20], [-6, -57, -40], [-4, -46, -95], [-10, -29, -130], [-12, -28, -165], [-12, -28, -215]];
+    [-7, -58, 20], [-6, -57, -40], [-4, -46, -95], [2, -40, -130], [8, -41, -165], [8, -41, -215]];
   var aoRad = [9.5, 11.5, 15.5, 12.8, 14, 13.5, 13, 12.5, 12, 11.5, 11, 11, 11, 10.5, 10, 9.5];
   var aoPts = spline(aoCtrl, 6), aoR = [];
   (function () { // radius per sample by nearest control index interpolation

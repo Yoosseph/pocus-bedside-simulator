@@ -213,7 +213,7 @@ if (!process.env.RENAL_BUNDLE) {
   if (!fs.existsSync(built)) { console.log('STALE PUBLISH: dist/ has not been built — run node tools/build.js'); warn++; }
   else {
     const t = fs.statSync(built).mtimeMs;
-    const srcs = ['index.html', 'styles.css', 'tools/build.js'].concat(fs.readdirSync(path.join(R, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f));
+    const srcs = ['index.html', 'probe.html', 'styles.css', 'tools/build.js'].concat(fs.readdirSync(path.join(R, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f));
     const newer = srcs.filter(f => fs.existsSync(path.join(R, f)) && fs.statSync(path.join(R, f)).mtimeMs > t);
     if (newer.length) { console.log('STALE PUBLISH: dist/ is older than ' + newer.join(', ') + ' — run node tools/build.js before zipping'); warn++; }
     else console.log('dist/ is current');
