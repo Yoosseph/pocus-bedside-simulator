@@ -1,36 +1,50 @@
-/* app.js — modes, rendering loop and UI wiring for the Gastric Ultrasound Simulator.
+/* app.js — the Renal-GU POCUS Simulator's Explore interface: free probe, rendering loop, the
+   high-detail pass, freeze and save, and the case controls.
    © 2026 POCUS Bedside Simulator contributors
-   Modes: Explore (free probe, case controls, nearest view), Acquire (obtain the two antral
-   views and store them for scoring), Measure (acquire in RLD, freeze, caliper the antrum,
-   grade the stomach, get the volume and the truth). */
+
+   Ported from the FAST Exam Simulator v0.8 (app.js), which built this interface and corrected
+   it against Yuriy's own field use. v0.3 is Explore only: the learner drives a curvilinear
+   probe over the three windows (right flank, left flank, suprapubic) on a case they choose,
+   and the app names the nearest standard view and teaches it. Acquire scoring, Measure and the
+   Read rounds are later versions — views.js already carries score(), sweepFor() and
+   kidneyLength(), and renal.js the grading rule, that they will use.
+
+   NOTHING HERE TOUCHES THE MODEL except through its public case API (Renal.kidneyPreset,
+   Renal.setCase), exactly as the v0.2 preview page did. Every probe change goes through
+   TTE.clampState + app.set, the same path the keyboard uses. The high-detail pass is
+   display-only: the scoring rasters keep their own fixed resolution and are never taken from
+   the picture.
+
+   Not ported from FAST: the phone-as-probe link (a later version, Yuriy 23 Sep 2026), the
+   Trendelenburg control (this app is supine only until the decubitus positions of v1.1) and
+   the free-fluid readout (this app's cases carry no free fluid). */
 (function (G) {
   'use strict';
-  var TEE = G.TEE, Views = TEE.Views, TTE = TEE.TTE, Echo = TEE.Echo, Gs = TEE.Gastric, Profile = TEE.Profile, Feedback = TEE.Feedback, V = TEE.V;
+  if (!G.document) return;                     // browser page only — skipped headless
+  var TEE = G.TEE, Views = TEE.Views, TTE = TEE.TTE, Echo = TEE.Echo, R = TEE.Renal,
+    Profile = TEE.Profile, Feedback = TEE.Feedback;
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function starStr(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
-  var NAMES = TEE.Anatomy.NAMES;
-  function sname(s) { return NAMES[s] || s; }
-  var POS_LABEL = TEE.TorsoUI.POS_LABEL;
-  var ACQ_ORDER = ['ant-sag-sup', 'ant-sag-rld'];
-  var HEART = ['LV', 'RV', 'LA', 'RA', 'LVOT', 'AOROOT', 'RVOT'];
+  var POS_LABEL = TEE.TorsoUI.POS_LABEL, WIN_LABEL = TEE.TorsoUI.WIN_LABEL;
+  var SIDE_OF = { ruq: 'right', luq: 'left' };
 
   /* ================= state ================= */
   var app = {
-    win: 'epigastric', states: {}, mode: 'explore', imgDepth: 150, labels: true,
-    interacting: 0, locked: false, anim: null, frozen: null
+    win: 'ruq', states: {}, mode: 'explore', imgDepth: TTE.WINDOWS.ruq.depth, labels: true,
+    interacting: 0, locked: false, anim: null, frozen: null, kside: 'right'
   };
   TTE.ORDER.forEach(function (w) { app.states[w] = TTE.clampState(w, TTE.WINDOWS[w].home); });
   Object.defineProperty(app, 'state', { get: function () { return app.states[app.win]; }, set: function (s) { app.states[app.win] = s; } });
-  G.GastricApp = app;
+  G.RenalApp = app;
 
   /* ================= rendering ================= */
   var echoCv = $('echo'), echoCtx = echoCv.getContext('2d');
   var off = document.createElement('canvas'), offCtx = off.getContext('2d');
   var last = { raster: null, pose: null }, rafId = 0, wantFine = false, settleTimer = 0;
-  var scene = new TEE.Scene3D.Scene($('view3d'));
-  var geo = null;                                   // screen placement of the current raster (for calipers and labels)
+  var geo = null;                                   // screen placement of the current raster
 
+  function settledPx(D) { return Math.max(0.5, D / 300); }
   function requestRender(fine) {
     wantFine = wantFine || !!fine;
     if (rafId) return;
@@ -41,20 +55,81 @@
     cx.putImageData(new ImageData(Echo.shade(r), r.W, r.H), 0, 0);
   }
   function render(fine) {
+    cancelHD();
     if (app.frozen) { drawScreen(); return; }
     var pose = TTE.pose(app.win, app.state), D = app.imgDepth;
     if (!pose) { $('offTorso').hidden = false; return; }
     $('offTorso').hidden = true;
     // coarse while the hand is moving, fine once it settles; the block scan is the other
     // half of the cost, so it is coarsened too
-    var r = fine ? Echo.raster(pose, D, Math.max(0.5, D / 280), { bins: 161, step: 1 })
+    var r = fine ? Echo.raster(pose, D, settledPx(D), { bins: 161, step: 1 })
       : Echo.raster(pose, D, D / 130, { bins: 91, step: 1.6 });
     paint(off, offCtx, r);
     last.raster = r; last.pose = pose;
     drawScreen();
-    scene.set(pose, off, r);
     readouts(pose);
+    /* the image line is measured on the SETTLED raster, so it is refreshed here, when one
+       exists — not in updateNearest(), whose timer can fire before the next frame is drawn
+       and would then describe the previous case */
+    if (fine) { last.settled = r; imageReadout(); startHD(pose, D); }
   }
+
+  /* ---------- progressive high-detail pass (FAST v0.6, ported unchanged) ----------
+     Once the probe settles, the settled image is re-rendered at 2× and, when the machine is
+     fast enough (or the Detail setting says always), 4× the pixel density, in ~12 ms slices
+     so the page never freezes. Purely cosmetic: the scoring rasters (views.js) and the frozen
+     image keep their own fixed resolution and never come through here. Any probe movement,
+     freeze, window switch or case change cancels the pass. Posterior enhancement is on in this
+     app (windows.js) and its table is built from the FINISHED raster, so every row band is
+     rastered before any is shaded — the same order FAST uses, for the same reason. */
+  var hd = { gen: 0, ms2: null };
+  app.detail = (function () { try { var d = localStorage.getItem('renalsim.detail'); if (d === 'auto' || d === '2' || d === '4' || d === 'off') return d; } catch (e) { } return 'auto'; })();
+  function cancelHD() { hd.gen++; }
+  function startHD(pose, D) {
+    if (app.detail === 'off' || app.frozen) return;
+    var gen = ++hd.gen;
+    var ladder = app.detail === '2' ? [2] : [2, 4];
+    var r2 = null;                                 // the finished 2× raster feeds the 4× refinement
+    runPass(0);
+    function runPass(idx) {
+      var F = ladder[idx];
+      if (!F || gen !== hd.gen) return;
+      // in auto mode only climb to 4× when the 2× pass proved the machine fast (< 500 ms)
+      if (F === 4 && app.detail === 'auto' && !(hd.ms2 != null && hd.ms2 < 500)) return;
+      var r = Echo.rasterBegin(pose, D, settledPx(D) / F, { bins: 161 * F, step: 1, keepBins: true });
+      var img = new Uint8ClampedArray(r.W * r.H * 4);
+      var j = 0, phase = 0, band = Math.max(4, Math.round(r.H / 48)), t0 = performance.now();
+      (function slice() {
+        if (gen !== hd.gen) return;
+        var tS = performance.now();
+        while (phase < 2 && performance.now() - tS < 12) {
+          var j1 = Math.min(r.H, j + band);
+          if (phase === 0) { if (F === 4 && r2) Echo.rasterRefineRows(r, r2, j, j1); else Echo.rasterRows(r, j, j1); }
+          else Echo.shadeRows(r, img, j, j1, 1, { noiseGrid: F });
+          j = j1;
+          if (j >= r.H) { phase++; j = 0; }
+        }
+        if (phase < 2) { setTimeout(slice, 0); return; }
+        if (gen !== hd.gen || app.frozen) return;
+        if (F === 2) { hd.ms2 = performance.now() - t0; r2 = r; }
+        app.hdLast = { W: r.W, H: r.H, F: F, ms: Math.round(performance.now() - t0) };
+        off.width = r.W; off.height = r.H;
+        offCtx.putImageData(new ImageData(img, r.W, r.H), 0, 0);
+        last.raster = r;
+        drawScreen();
+        runPass(idx + 1);
+      })();
+    }
+  }
+  app.setDetail = function (d) {
+    if (d !== 'auto' && d !== '2' && d !== '4' && d !== 'off') return;
+    app.detail = d;
+    try { localStorage.setItem('renalsim.detail', d); } catch (e) { /* ignore */ }
+    var lbl = { auto: 'Auto', 2: 'High', 4: 'Max', off: 'Off' };
+    var b = $('btnDetail'); if (b) { b.textContent = 'Detail: ' + lbl[d]; b.setAttribute('aria-pressed', d !== 'off'); }
+    if (!app.frozen) requestRender(true);
+  };
+
   function fitCanvas(cv) {
     var dpr = G.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
@@ -62,17 +137,16 @@
   }
   /* the wedge on the screen: apex-based raster mm → screen px is (ax + x·s, ay + y·s) */
   function placement(r, W, Hh) {
-    var top = 22, bot = 28, R = r.R || 0, half = r.half || Math.PI / 4, yTop = r.yTop || 0;
-    var wmm = 2 * (R + r.D) * Math.sin(half), hmm = R + r.D - yTop;
+    var top = 22, bot = 28, Rr = r.R || 0, half = r.half || Math.PI / 4, yTop = r.yTop || 0;
+    var wmm = 2 * (Rr + r.D) * Math.sin(half), hmm = Rr + r.D - yTop;
     var s = Math.min((W - 66) / wmm, (Hh - top - bot) / hmm);
-    return { ax: W / 2, ay: top - yTop * s, s: s, R: R, half: half, yTop: yTop, D: r.D, top: top };
+    return { ax: W / 2, ay: top - yTop * s, s: s, R: Rr, half: half, yTop: yTop, D: r.D, top: top };
   }
   function drawSector(ctx, img, r, W, Hh) {
     var g = placement(r, W, Hh), ax = g.ax, ay = g.ay, s = g.s, halfW = r.W * r.px / 2;
     geo = g;
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, ax - halfW * s, ay + g.yTop * s, r.W * r.px * s, r.H * r.px * s);
-    // wedge outline + depth scale
     var ol = Echo.outline(r, 40);
     ctx.strokeStyle = 'rgba(160,170,180,.28)'; ctx.lineWidth = 1;
     ctx.beginPath(); ol.forEach(function (q, k) { if (k) ctx.lineTo(ax + q[0] * s, ay + q[1] * s); else ctx.moveTo(ax + q[0] * s, ay + q[1] * s); }); ctx.closePath(); ctx.stroke();
@@ -83,8 +157,7 @@
       ctx.fillRect(sx, y - 0.5, major ? 8 : 4, major ? 1.5 : 1);
       if (major && cm) ctx.fillText(cm, sx + 10, y);
     }
-    // indicator marker: the side of the screen the probe's indicator points to (abdominal
-    // convention = left; cardiac flips it). Same amber as the dot in the 3D view.
+    // indicator marker: the side of the screen the probe's indicator points to
     var side = TTE.convention() === 'cardiac' ? 1 : -1, an = g.half * 0.8, rr = g.R + g.D * 0.06;
     ctx.fillStyle = '#f2ae2e';
     ctx.beginPath(); ctx.arc(ax + side * (Math.sin(an) * rr * s + 8), ay + Math.cos(an) * rr * s + 4, 4.5, 0, Math.PI * 2); ctx.fill();
@@ -94,10 +167,9 @@
       labs.forEach(function (l) {
         var x = ax + l.x * s, yy = ay + l.y * s;
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(l.name, x, yy);
-        ctx.fillStyle = l.sid === 'ANTRUM' ? '#ffd27a' : '#9fe3ff'; ctx.fillText(l.name, x, yy);
+        ctx.fillStyle = '#9fe3ff'; ctx.fillText(l.name, x, yy);
       });
     }
-    if (app.frozen) drawCalipers(ctx, g);
   }
   function drawScreen() {
     var r = app.frozen ? app.frozen.raster : last.raster; if (!r) return;
@@ -109,31 +181,73 @@
     drawSector(ctx, img, r, c.w, c.h);
   }
 
-  function deg(x) { return Math.round(x) + '°'; }
   function fmtRot(f) { return Math.abs(f) < 0.5 ? '0°' : (f > 0 ? '↺ ' : '↻ ') + Math.abs(f).toFixed(0) + '°'; }
+  /* One wording for the whole app: torsoui.js owns it, both body drawings print it, and this
+     readout prints its short form. Three copies of "which way does the indicator point" is
+     exactly how FAST v0.7's front view came to contradict the model. */
+  function indicatorWords(i) { return TEE.TorsoUI.indicatorSay(i, true); }
   function fmtTilt(f, pos, neg) { return Math.abs(f) < 0.5 ? '0°' : (f > 0 ? pos : neg) + ' ' + Math.abs(f).toFixed(0) + '°'; }
   function readouts(pose) {
     var s = app.state, W = TTE.WINDOWS[app.win];
-    $('roPos').textContent = Math.round(s.u - TEE.Body.P.X0) + ', ' + Math.round(s.v);
+    var flank = W.side && W.side !== 'front';
+    $('roPos').textContent = flank
+      ? (s.u >= 0 ? '+' : '') + Math.round(s.u) + ' fwd · ' + Math.round(-s.v - 62) + ' ↓xiph'
+      : Math.round(s.u - TEE.Body.P.X0) + ' · ' + Math.round(-s.v - 62) + ' ↓xiph';
+    $('roPos').title = flank
+      ? Math.round(Math.abs(s.u)) + ' mm ' + (s.u >= 0 ? 'in front of' : 'behind') + ' the window centre line, ' + Math.round(-s.v - 62) + ' mm below the xiphoid'
+      : Math.round(s.u - TEE.Body.P.X0) + ' mm from the midline, ' + Math.round(-s.v - 62) + ' mm below the xiphoid';
+    $('roInd').textContent = pose ? indicatorWords(pose.i) : '—';
     $('roRot').textContent = fmtRot(s.rot);
     $('roFan').textContent = fmtTilt(s.fan, '+', '−');
     $('roRock').textContent = fmtTilt(s.rock, '▲ head', '▼ feet');
     $('roPress').textContent = Math.round(s.press || 0) + ' mm';
-    $('scrPos').textContent = POS_LABEL[TTE.position()];
+    $('roPressWrap').hidden = !W.press;
+    $('scrPos').textContent = POS_LABEL[TTE.position()] + ' · ' + WIN_LABEL[app.win];
     $('scrImgDepth').textContent = (app.imgDepth / 10).toFixed(0) + ' cm';
     $('scrConv').textContent = TTE.convention() === 'cardiac' ? 'indicator right ▶' : '◀ indicator left';
-    $('scrCase').textContent = caseLine();
+    $('scrCase').textContent = caseShort();
     torso.update(pose);
   }
-  function caseLine() {
-    var c = Gs.getCase(), t = Gs.targets();
-    if (app.mode === 'measure') return c.age + ' y · ' + c.weight + ' kg';
-    var what = c.contents === 'empty' ? 'empty' : c.contents === 'solid' ? 'solid, ' + c.size : 'clear fluid ' + c.volume + ' mL';
-    return what + ' · ' + c.age + ' y · ' + c.weight + ' kg';
+
+  /* ================= the case, in words ================= */
+  var LEN_KEY = function (mm) { var L = R.K.LENGTH; for (var k in L) if (L[k] === mm) return k; return null; };
+  var CTX_KEY = function (mm) { var C = R.K.CORTEX; for (var k in C) if (C[k] === mm) return k; return null; };
+  var EXTRA_NAME = { none: '', cyst: 'simple cyst', complex: 'complex cyst', parapelvic: 'parapelvic cyst', mass: 'mass', erp: 'extra-renal pelvis',
+    stone: 'stone', vessels: 'dilated hilar vessels', prominent: 'prominent pyramids' };
+  function kidneyWords(k) {
+    var bits = [];
+    bits.push(k.hydro === 'none' ? 'no hydronephrosis' : k.hydro + ' hydronephrosis');
+    bits.push(k.length + ' mm');
+    bits.push('cortex ' + k.cortex + ' mm');
+    if (k.echo === 'increased') bits.push('bright cortex');
+    if (k.extra && k.extra !== 'none') bits.push(EXTRA_NAME[k.extra] || k.extra);
+    return bits.join(', ');
   }
+  function kidneyShort(k) {
+    var n = k.hydro === 'none' ? '' : k.hydro + ' hydro';
+    var chronic = (k.length < R.K.LENGTH.normal || k.cortex < R.K.CORTEX.normal || k.echo === 'increased') ? 'chronic' : '';
+    var x = k.extra && k.extra !== 'none' ? (EXTRA_NAME[k.extra] || k.extra) : '';
+    return [n, chronic, x].filter(Boolean).join(', ') || 'normal';
+  }
+  function bladderWords() {
+    var c = R.getCase(), b = R.bladder(), sh = R.K.BLADDER.shapes[b.shape];
+    return 'bladder ' + b.mL + ' mL (' + c.bladder.volume + '), ' + sh.name + ' shape, ' + (b.foley ? 'Foley balloon in place' : 'no Foley') +
+      (b.contents === 'clot' ? ', echodensity in the lumen' : '') + ', wall ' + b.wall + ' mm';
+  }
+  function caseLong() {
+    var c = R.getCase();
+    return 'Right kidney: ' + kidneyWords(c.right) + '. Left kidney: ' + kidneyWords(c.left) + '. ' +
+      bladderWords().replace(/^b/, 'B') + '. ' + (c.sex === 'm' ? 'Male.' : 'Female.');
+  }
+  function caseShort() {
+    var c = R.getCase(), b = R.bladder();
+    return 'R ' + kidneyShort(c.right) + ' · L ' + kidneyShort(c.left) + ' · bladder ' + b.mL + ' mL' + (b.foley ? ' + Foley' : '') + ' · ' + (c.sex === 'm' ? 'male' : 'female');
+  }
+  app.caseLine = caseLong;
 
   /* ================= state changes ================= */
   var torso = new TEE.TorsoUI.TorsoUI($('torsoHost'), app);
+  torso.ringUI = new TEE.TorsoUI.RingUI($('ringHost'), app);
   torso.pad = new TEE.TorsoUI.TiltPad($('padHost'), app);
   torso.gauge = new TEE.TorsoUI.PressGauge($('gaugeHost'), app);
 
@@ -151,21 +265,22 @@
     changed();
     if (settle) app.settleSoon();
   };
-  app.setPosition = function (p, silent) {
-    if (app.locked) return;
-    TTE.setPosition(p);
-    positionButtons();
-    if (!silent) changed();
+  app.setWindow = function (w, partial) {
+    if (app.locked || !TTE.WINDOWS[w]) return;
+    app.win = w;
+    if (partial) app.states[w] = TTE.clampState(w, Object.assign({}, app.states[w], partial));
+    app.imgDepth = TTE.WINDOWS[w].depth;
+    windowButtons();
+    followSide();
+    changed(); app.settleSoon();
   };
-  app.togglePosition = function () { app.setPosition(TTE.position() === 'rld' ? 'supine' : 'rld'); };
-  function positionButtons() {
-    var cur = TTE.position();
-    document.querySelectorAll('#posSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pos') === cur); });
-    $('posNote').textContent = cur === 'rld' ? 'contents pool in the antrum — the position the volume formula needs' : 'small volumes leave the antrum collapsed in this position';
+  function windowButtons() {
+    document.querySelectorAll('#winSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-win') === app.win); });
+    $('winHint').textContent = TTE.WINDOWS[app.win].hint;
   }
   app.setConvention = function (c) {
     TTE.setConvention(c);
-    try { localStorage.setItem('gastricsim.convention', TTE.convention()); } catch (e) { /* ignore */ }
+    try { localStorage.setItem('renalsim.convention', TTE.convention()); } catch (e) { /* ignore */ }
     document.querySelectorAll('#convSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-conv') === TTE.convention()); });
     if (app.frozen) unfreeze();
     requestRender(true);
@@ -176,18 +291,16 @@
   app.resetProbe = function () { if (app.locked) return; app.set(Object.assign({}, TTE.WINDOWS[app.win].home), true); };
   app.toggleLabels = function () { setLabels(!app.labels); drawScreen(); };
   function changed() {
-    $('freezeTag').hidden = true;
     requestRender(false);
     app.settleSoon();
   }
   function settled() {
     if (app.interacting || app.anim) return;
     requestRender(true);
-    if (app.mode === 'explore') setTimeout(updateNearest, 0);
+    setTimeout(updateNearest, 0);
   }
 
   function cancelAnim() { if (app.anim) { cancelAnimationFrame(app.anim.raf); app.anim = null; $('sweepCaption').textContent = ''; } }
-  /* animate the probe to a target state */
   function animateTo(target, ms, done, tick) {
     cancelAnim();
     var from = Object.assign({}, app.state), t0 = performance.now(), a = { raf: 0 }, w = app.win;
@@ -202,417 +315,279 @@
       render(false);
       if (tick) tick(f);
       if (f < 1) a.raf = requestAnimationFrame(step);
-      else { app.anim = null; requestRender(true); if (app.mode === 'explore') updateNearest(); if (done) done(); }
+      else { app.anim = null; requestRender(true); updateNearest(); if (done) done(); }
     }
     a.raf = requestAnimationFrame(step);
   }
-  /* go to a view's canonical state, rolling the patient first if needed */
+  /* go to a view's canonical state, moving to its window first if needed */
   function goToView(id, ms, done) {
     var v = Views.BY[id], c = Views.canon(id); if (!c) return;
-    if (v.position && TTE.position() !== v.position) app.setPosition(v.position, true);
+    if (app.frozen) unfreeze();
+    if (v.window !== app.win) { app.win = v.window; windowButtons(); followSide(); }
     app.imgDepth = v.scoreDepth;
     animateTo(c.state, ms || 1500, done);
   }
+  app.goToView = goToView;
 
-  /* ================= position / orientation controls ================= */
-  document.querySelectorAll('#posSeg button').forEach(function (b) { b.onclick = function () { app.setPosition(b.getAttribute('data-pos')); }; });
+  /* ================= window / orientation controls ================= */
+  document.querySelectorAll('#winSeg button').forEach(function (b) { b.onclick = function () { app.setWindow(b.getAttribute('data-win')); }; });
   document.querySelectorAll('#convSeg button').forEach(function (b) { b.onclick = function () { app.setConvention(b.getAttribute('data-conv')); }; });
 
-  /* ================= bezel ================= */
-  var DR = TTE.WINDOWS.epigastric.depthRange;
-  $('btnDepthMinus').onclick = function () { if (app.frozen) return; app.imgDepth = Math.max(DR[0], app.imgDepth - 10); requestRender(true); };
-  $('btnDepthPlus').onclick = function () { if (app.frozen) return; app.imgDepth = Math.min(DR[1], app.imgDepth + 10); requestRender(true); };
+  /* ================= bezel =================
+     Image depth: bezel −/+ and the keys [ ] (or − =), 1 cm steps over each window's
+     depthRange. Changing depth while frozen unfreezes first, because the frozen picture was
+     rendered at its own depth. Depth is display only: every score renders at the view's own
+     scoreDepth. */
+  app.nudgeDepth = function (dv) {
+    if (app.frozen) unfreeze();
+    var DR = TTE.WINDOWS[app.win].depthRange || [80, 240];
+    var d = Math.max(DR[0], Math.min(DR[1], app.imgDepth + dv));
+    if (d === app.imgDepth) return;
+    app.imgDepth = d; $('scrImgDepth').textContent = (d / 10).toFixed(0) + ' cm';
+    requestRender(true);
+  };
+  $('btnDepthMinus').onclick = function () { app.nudgeDepth(-10); };
+  $('btnDepthPlus').onclick = function () { app.nudgeDepth(10); };
+  $('btnFreezeAny').onclick = function () { toggleFreeze(); };
+  $('btnSave').onclick = function () { saveImage(); };
   $('btnLabels').onclick = function () { app.toggleLabels(); };
+  $('btnDetail').onclick = function () {
+    var next = { auto: '2', 2: '4', 4: 'off', off: 'auto' };
+    app.setDetail(next[app.detail] || 'auto');
+  };
+  app.setDetail(app.detail);                       // reflect the saved setting on the button
   $('btnResetProbe').onclick = function () { app.resetProbe(); };
-  document.querySelectorAll('#camPresets button').forEach(function (b) { b.onclick = function () { scene.preset(b.getAttribute('data-p')); }; });
+  function setLabels(on) { app.labels = on; $('btnLabels').setAttribute('aria-pressed', on); }
 
-  /* ================= case controls (Explore) ================= */
-  function renderCase() {
-    var c = Gs.getCase(), t = Gs.targets();
-    document.querySelectorAll('#contSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-c') === c.contents); });
-    $('volRow').hidden = c.contents !== 'fluid';
-    $('sizeRow').hidden = c.contents !== 'solid';
-    document.querySelectorAll('#volRow button').forEach(function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-v') === c.volume); });
-    document.querySelectorAll('#sizeRow button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-s') === c.size); });
-    $('ageVal').textContent = c.age;
-    $('wtVal').textContent = c.weight;
-    var line;
-    if (t.contents === 'solid') line = 'Solid content: the formula does not apply — treat as full. Drawn at the area ' + t.solidML + ' mL of fluid would give.';
-    else if (t.floor) line = 'Empty antrum: drawn at the collapsed floor of ' + Gs.K.FLOOR.toFixed(1) + ' cm². Grade 0.';
-    else line = 'Design: ' + t.csaRLD.toFixed(1) + ' cm² in RLD' + (t.grade === 2 ? ', ' + t.csaSup.toFixed(1) + ' cm² supine' : ', collapsed supine') + ' · Grade ' + t.grade + ' · ' + (t.volume / c.weight).toFixed(1) + ' mL/kg';
-    $('caseLine').textContent = line;
+  /* ================= case controls (the right column) =================
+     The same controls the v0.2 preview page carried, with the same data-* values and the same
+     calls into the model (Renal.kidneyPreset, Renal.setCase). One change of behaviour, stated:
+     the preview had ONE set of kidney buttons that applied to whichever side its view showed and
+     reset the other side to normal on every render. Here each kidney keeps its own settings, so
+     a bilateral case can be built; the "This kidney" group edits the side named in its heading,
+     which follows the window (right flank → right kidney, left flank → left kidney) and can be
+     switched by hand — from the suprapubic window, say. */
+  function followSide() { var s = SIDE_OF[app.win]; if (s && s !== app.kside) { app.kside = s; renderCase(); } }
+  app.setKidneySide = function (s) { if (s !== 'right' && s !== 'left') return; app.kside = s; renderCase(); };
+  function press(sel, attr, val) {
+    document.querySelectorAll(sel + ' button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute(attr) === String(val)); });
   }
-  function setCase(partial) {
-    Gs.setCase(partial);
+  function renderCase() {
+    var c = R.getCase(), k = c[app.kside];
+    press('#kSideSeg', 'data-kside', app.kside);
+    $('kidneyHead').textContent = app.kside === 'right' ? 'Right kidney' : 'Left kidney';
+    press('#hydroSeg', 'data-hydro', k.hydro);
+    press('#sizeSeg', 'data-size', LEN_KEY(k.length));
+    press('#cortexSeg', 'data-cortex', CTX_KEY(k.cortex));
+    press('#echoSeg', 'data-echo', k.echo);
+    press('#extraSeg', 'data-extra', k.extra);
+    press('#volSeg', 'data-vol', c.bladder.volume);
+    press('#shapeSeg', 'data-shape', c.bladder.shape);
+    press('#foleySeg', 'data-foley', c.bladder.foley);
+    press('#contentsSeg', 'data-contents', c.bladder.contents);
+    press('#wallSeg', 'data-wall', c.bladder.wall);
+    press('#sexSeg', 'data-sex', c.sex);
+    $('caseLine').textContent = caseLong();
+  }
+  function afterCase() {
     renderCase();
     if (app.frozen) unfreeze();
     changed();
   }
-  document.querySelectorAll('#contSeg button').forEach(function (b) { b.onclick = function () { var c = b.getAttribute('data-c'); setCase({ contents: c, volume: c === 'fluid' ? Math.max(50, Gs.getCase().volume) : c === 'empty' ? 0 : Gs.getCase().volume }); }; });
-  document.querySelectorAll('#volRow button').forEach(function (b) { b.onclick = function () { var v = +b.getAttribute('data-v'); setCase({ contents: v ? 'fluid' : 'empty', volume: v }); }; });
-  document.querySelectorAll('#sizeRow button').forEach(function (b) { b.onclick = function () { setCase({ contents: 'solid', size: b.getAttribute('data-s') }); }; });
-  $('ageMinus').onclick = function () { setCase({ age: Math.max(18, Gs.getCase().age - 5) }); };
-  $('agePlus').onclick = function () { setCase({ age: Math.min(90, Gs.getCase().age + 5) }); };
-  $('wtMinus').onclick = function () { setCase({ weight: Math.max(40, Gs.getCase().weight - 5) }); };
-  $('wtPlus').onclick = function () { setCase({ weight: Math.min(150, Gs.getCase().weight + 5) }); };
-  $('btnBubbles').onclick = function () { var on = !Gs.getCase().bubbles; setCase({ bubbles: on }); this.setAttribute('aria-pressed', on); };
+  function setKidney(o) { R.kidneyPreset(app.kside, o); afterCase(); }
+  function setBladder(o) { R.setCase({ bladder: o }); afterCase(); }
+  app.setKidney = setKidney; app.setBladder = setBladder;
+  app.setSex = function (s) { R.setCase({ sex: s }); afterCase(); };
+  function bind(sel, attr, fn) { document.querySelectorAll(sel + ' button').forEach(function (b) { b.onclick = function () { fn(b.getAttribute(attr)); }; }); }
+  bind('#kSideSeg', 'data-kside', app.setKidneySide);
+  bind('#hydroSeg', 'data-hydro', function (v) { setKidney({ hydro: v }); });
+  bind('#sizeSeg', 'data-size', function (v) { setKidney({ length: v }); });
+  bind('#cortexSeg', 'data-cortex', function (v) { setKidney({ cortex: v }); });
+  bind('#echoSeg', 'data-echo', function (v) { setKidney({ echo: v }); });
+  bind('#extraSeg', 'data-extra', function (v) { setKidney({ extra: v }); });
+  bind('#volSeg', 'data-vol', function (v) { setBladder({ volume: v }); });
+  bind('#shapeSeg', 'data-shape', function (v) { setBladder({ shape: v }); });
+  bind('#foleySeg', 'data-foley', function (v) { setBladder({ foley: v }); });
+  bind('#contentsSeg', 'data-contents', function (v) { setBladder({ contents: v }); });
+  bind('#wallSeg', 'data-wall', function (v) { setBladder({ wall: v }); });
+  bind('#sexSeg', 'data-sex', app.setSex);
+  $('btnCaseReset').onclick = function () {
+    var N = { hydro: 'none', length: 'normal', cortex: 'normal', echo: 'normal', extra: 'none' };
+    R.kidneyPreset('right', N); R.kidneyPreset('left', N);
+    R.setCase({ bladder: { volume: 'full', shape: 'ellipsoid', foley: 'none', contents: 'clear', wall: 'normal' } });
+    afterCase();
+  };
 
-  /* ================= modes ================= */
-  function setMode(m) {
-    cancelAnim();
-    if (app.frozen) unfreeze();
-    app.mode = m;
-    $('stage').setAttribute('data-mode', m);
-    document.querySelectorAll('.modes button').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-mode') === m); });
-    document.querySelectorAll('.mode-body').forEach(function (b) { b.hidden = b.getAttribute('data-for') !== m; });
-    $('scrNearest').innerHTML = '';
-    $('btnStore').hidden = m !== 'acquire';
-    $('btnFreeze').hidden = m !== 'measure';
-    if (m === 'explore') { setLabels(true); renderCase(); updateNearest(); }
-    if (m === 'acquire') { setLabels(true); if (!acq.id) startAcquire(firstUnfinished()); else startAcquire(acq.id, true); }
-    if (m === 'measure') { setLabels(false); if (!meas.case) newCase(); else showCase(); }
-    requestRender(true);
-  }
-  document.querySelectorAll('.modes button').forEach(function (b) { b.onclick = function () { setMode(b.getAttribute('data-mode')); }; });
-  function setLabels(on) { app.labels = on; $('btnLabels').setAttribute('aria-pressed', on); }
-
-  /* ---------- explore ---------- */
-  function heartArea(r) { if (!r) return 0; var ar = Echo.areas(r), a = 0; HEART.forEach(function (s) { a += ar[s] || 0; }); return a; }
+  /* ================= nearest standard view ================= */
   function updateNearest() {
-    if (app.mode !== 'explore') return;
     var res = Views.nearest(app.win, app.state), v = res.view, name, teach, stars = '';
     if (v) { name = v.name; teach = v.teach; stars = starStr(res.quality); }
-    else if (heartArea(last.raster) > 4) { name = 'Heart — too cranial'; teach = 'The beam has gone up under the costal margin and is cutting the heart through the liver. Rock it back toward the feet (◀ on the tilt pad) to return to the stomach.'; }
-    else { name = 'No standard view'; teach = res.closest ? 'Closest: ' + res.closest.name + ' — keep adjusting.' : ''; }
+    else { name = 'No standard view'; teach = res.closest ? 'Closest: ' + res.closest.name + ' — ' + res.closest.how : ''; }
     $('nearName').textContent = name;
     $('nearStars').textContent = stars;
     $('nearTeach').textContent = teach;
-    $('scrNearest').innerHTML = v ? '<span class="nv">≈ ' + esc(v.short) + ' ' + stars + '</span>' : name === 'No standard view' ? '<span class="nv none">no standard view</span>' : '<span class="nv warn">' + esc(name) + '</span>';
-    if (v) { Profile.update(function (d) { d.explored[v.id] = true; }); }
+    $('scrNearest').innerHTML = v ? '<span class="nv">≈ ' + esc(v.short) + ' ' + stars + '</span>' : '<span class="nv none">no standard view</span>';
+    if (v) Profile.update(function (d) { d.explored[v.id] = true; });
     setFb(v);
   }
+  /* what is actually in THIS image — measured on the settled raster, never assumed from the
+     case, which is the rule Read will grade by. Deliberately descriptive: areas, not a grade. */
+  function imageReadout() {
+    var r = last.settled || last.raster; if (!r) return;
+    var ar = Echo.areas(r), W = TTE.WINDOWS[app.win], tot = 0, k;
+    for (k in ar) tot += ar[k];
+    var sh = tot ? Math.round(100 * (ar.SHADOW || 0) / tot) : 0, parts = [];
+    if (W.side === 'right' || W.side === 'left') {
+      var pre = W.side === 'right' ? 'RK' : 'LK', kid = 0;
+      for (k in ar) if ((k === pre + 'ID' || k.indexOf(pre + '_') === 0) && k !== pre + '_VEIN') kid += ar[k];
+      parts.push((W.side === 'right' ? 'right' : 'left') + ' kidney ' + kid.toFixed(1) + ' cm²');
+      if (ar[pre + '_CAV']) parts.push('collecting system ' + ar[pre + '_CAV'].toFixed(1) + ' cm²');
+    } else {
+      var bl = (ar.BLADDER || 0) + (ar.BL_NECK || 0);
+      parts.push(bl ? 'bladder ' + bl.toFixed(1) + ' cm²' : 'no bladder in this image');
+      if (R.bladder().foley) parts.push(ar.FOLEY ? 'Foley balloon ' + ar.FOLEY.toFixed(1) + ' cm²' : 'the balloon is not in this plane — sweep to find it');
+    }
+    parts.push(sh + ' % of the frame in shadow');
+    $('imgLine').innerHTML = '<b>In this image:</b> ' + esc(parts.join(' · '));
+  }
+
   (function () {
     var sel = $('gotoSelect');
-    Views.GROUPS.forEach(function (g) {
-      g.ids.concat(g.adv).forEach(function (id) {
-        var v = Views.BY[id]; if (!Views.shown(v)) return;
-        var o = document.createElement('option'); o.value = id; o.textContent = v.name + (v.tier === 'advanced' ? ' ·' : ''); sel.appendChild(o);
-      });
+    Views.PLANES.forEach(function (p) {
+      var v = Views.forCase(p); if (!v) return;
+      var o = document.createElement('option'); o.value = p; o.textContent = v.name; sel.appendChild(o);
     });
   })();
-  $('btnGoto').onclick = function () { goToView($('gotoSelect').value, 1500); };
-  function canonState(id) { return Object.assign({}, Views.canon(id).state); }
-  /* guided moves: chains of shown views, or a scripted probe motion */
-  var SWEEPS = {
-    rotate: { start: 'ant-sag-sup', chain: [['ant-trans', 4500, 'Rotating 90° · ']], intro: 'Starting at the sagittal antrum…' },
-    roll: { start: 'ant-sag-sup', roll: 'ant-sag-rld', intro: 'Sagittal antrum, supine… now rolling the patient onto the right side.' },
-    ivc: { start: 'ant-sag-sup', chain: [['ant-ivc', 3500, 'Sliding to the patient’s right · ']], intro: 'Starting at the aorta level…' },
-    pylorus: { start: 'ant-sag-sup', chain: [['pyl-duod', 4500, 'Following the antrum to the right · ']], intro: 'Starting at the sagittal antrum…' },
-    cranial: { start: 'ant-sag-sup', state: { rock: 55, press: 34, v: -84 }, ms: 4000, caption: 'Rocking toward the head · ', intro: 'Starting at the sagittal antrum, then aiming up under the costal margin…' }
+  $('btnGoto').onclick = function () {
+    var v = Views.forCase($('gotoSelect').value);
+    if (v) goToView(v.id, 1500);
   };
-  function runSweep(key) {
-    var sw = SWEEPS[key];
-    caption(sw.intro);
-    goToView(sw.start, 900, function () {
-      if (sw.roll) {
-        if (!Views.shown(Views.BY[sw.roll])) return;
-        setTimeout(function () { app.setPosition('rld'); caption('Patient on the right side — the contents have pooled in the antrum.'); animateTo(canonState(sw.roll), 2500, null, liveCaption('Right lateral · ')); }, 700);
-        return;
-      }
-      if (sw.state) { animateTo(Object.assign({}, app.state, sw.state), sw.ms, null, liveCaption(sw.caption)); return; }
-      var steps = sw.chain.filter(function (s) { return Views.shown(Views.BY[s[0]]); });
-      (function next(i) {
-        if (i >= steps.length) return;
-        var s = steps[i], v = Views.BY[s[0]];
-        if (v.position && TTE.position() !== v.position) app.setPosition(v.position, true);
-        animateTo(canonState(s[0]), s[1], function () { next(i + 1); }, liveCaption(s[2]));
-      })(0);
-    });
-  }
+
+  /* guided moves — driven through the normal path, so the drawings, the readouts and the
+     nearest-view card follow them exactly as they follow a hand */
   function caption(t) { $('sweepCaption').textContent = t; }
-  function liveCaption(prefix) {
-    var lastT = 0;
-    return function (f) {
-      var now = performance.now(); if (now - lastT < 250 && f < 1) return; lastT = now;
-      var n = Views.nearest(app.win, app.state), h = !n.view && heartArea(last.raster) > 4;
-      var nm = n.view ? n.view.name : h ? 'the heart — too cranial' : 'between standard views';
-      caption(prefix + nm);
-      $('scrNearest').innerHTML = n.view ? '<span class="nv">≈ ' + esc(n.view.short) + '</span>' : h ? '<span class="nv warn">Heart — too cranial</span>' : '<span class="nv none">…</span>';
-      $('nearName').textContent = n.view ? n.view.name : h ? 'Heart — too cranial' : 'Between standard views';
-      $('nearStars').textContent = n.view ? starStr(n.quality) : '';
-      $('nearTeach').textContent = n.view ? n.view.teach : '';
-    };
+  function chain(ids, intro, outro, gap) {
+    caption(intro);
+    (function next(i) {
+      if (i >= ids.length) { caption(outro); return; }
+      goToView(ids[i], i ? (gap || 2200) : 900, function () { setTimeout(function () { next(i + 1); }, 550); });
+    })(0);
   }
-  document.querySelectorAll('[data-sweep]').forEach(function (b) { b.onclick = function () { runSweep(b.getAttribute('data-sweep')); }; });
-
-  /* ---------- acquire ---------- */
-  var acq = { id: null, hints: 0 };
-  function firstUnfinished() {
-    var d = Profile.data();
-    for (var i = 0; i < ACQ_ORDER.length; i++) { var a = d.acquire[ACQ_ORDER[i]]; if (!a || (a.best || 0) < 3) return ACQ_ORDER[i]; }
-    return ACQ_ORDER[0];
-  }
-  function startAcquire(id, keepProbe) {
-    var v = Views.BY[id]; acq.id = id; acq.hints = 0;
-    Gs.setCase(Views.REF); renderCase();
-    $('acqName').textContent = v.name;
-    var a = Profile.data().acquire[id];
-    $('acqMeta').textContent = (a && a.best ? 'Your best: ' + starStr(a.best) : 'Not yet obtained') + ' · patient ' + POS_LABEL[v.position].toLowerCase() + ' · case: clear fluid ' + Views.REF.volume + ' mL, ' + Views.REF.age + ' y';
-    $('hintList').innerHTML = ''; $('btnHint').disabled = false; $('btnHint').textContent = 'Hint';
-    $('acqResult').hidden = true;
-    if (!keepProbe) app.resetProbe();
-    app.imgDepth = v.scoreDepth;
-    renderAcqList(); setFb(v); requestRender(true);
-  }
-  function describe(st) {
-    var bits = ['footprint ' + Math.round(st.u - TEE.Body.P.X0) + ' mm from the midline, ' + Math.round(-st.v - 62) + ' mm below the xiphoid', 'rotated ' + Math.round(st.rot) + '°'];
-    bits.push(Math.abs(st.fan) < 3 ? 'no fan' : 'fanned ' + Math.round(st.fan) + '°');
-    bits.push(Math.abs(st.rock) < 3 ? 'no rock' : 'rocked ' + Math.round(st.rock) + '° toward the ' + (st.rock > 0 ? 'head' : 'feet'));
-    bits.push('pressed ' + Math.round(st.press || 0) + ' mm');
-    return bits.join(', ');
-  }
-  $('btnHint').onclick = function () {
-    var v = Views.BY[acq.id], c = Views.canon(acq.id).state, li = document.createElement('li');
-    acq.hints++;
-    if (acq.hints === 1) li.textContent = v.how;
-    else li.textContent = 'In this model: patient ' + POS_LABEL[v.position].toLowerCase() + ', ' + describe(c) + '.';
-    $('hintList').appendChild(li);
-    if (acq.hints >= 2) this.disabled = true; else this.textContent = 'More hint';
-  };
-  $('btnAcqNext').onclick = function () {
-    var i = ACQ_ORDER.indexOf(acq.id), d = Profile.data();
-    for (var k = 1; k <= ACQ_ORDER.length; k++) { var id = ACQ_ORDER[(i + k) % ACQ_ORDER.length], a = d.acquire[id]; if (!a || (a.best || 0) < 3) return startAcquire(id); }
-    startAcquire(ACQ_ORDER[(i + 1) % ACQ_ORDER.length]);
-  };
-  $('btnAcqRestart').onclick = function () { app.resetProbe(); };
-  $('btnStore').onclick = store;
-  app.keyStore = function () { if (app.mode === 'acquire') store(); else if (app.mode === 'measure') toggleFreeze(); };
-  function store() {
-    if (app.mode !== 'acquire' || !acq.id) return;
-    cancelAnim();
-    var v = Views.BY[acq.id];
-    var res = Views.score(acq.id, app.state, acq.hints > 0), m = res.match, s = res.structures, c = Views.canon(acq.id).state;
-    $('freezeTag').hidden = false;
-    Profile.update(function (d) {
-      var a = d.acquire[acq.id] || (d.acquire[acq.id] = { best: 0, attempts: 0, passes: 0 });
-      a.attempts++; if (res.pass) a.passes++; a.best = Math.max(a.best || 0, res.stars); a.last = new Date().toISOString();
-    });
-    var h = [], box = $('acqResult');
-    box.className = 'result ' + (res.pass ? 'pass' : 'fail');
-    if (res.pass) h.push('<h3>' + esc(v.name) + ' — obtained</h3><div class="stars">' + starStr(res.stars) + '</div>');
-    else h.push('<h3>Not the ' + esc(v.short) + ' yet</h3>');
-    var onGas = res.centreBlocked != null;
-    h.push('<div class="metrics"><span>Plane off by <b>' + Math.round(m.plane) + '°</b></span><span>Antrum <b>' + (m.inSector ? m.anchor.toFixed(0) + ' mm' : 'off screen') + '</b> out of plane</span><span>Beam <b>' + Math.round(m.beam) + '°</b></span>' + (onGas || res.blockedWindow ? '<span>Shadowed <b>' + Math.round(s.blocked * 100) + '%</b></span>' : '') + '</div>');
-    var tips = [];
-    if (res.wrongPosition) tips.push('This view is obtained with the patient ' + POS_LABEL[res.needPosition].toLowerCase() + ' — you have the patient ' + POS_LABEL[res.position].toLowerCase() + '. Use the position switch.');
-    if (res.mirrored) tips.push('This is the mirror image of the standard view — the probe is turned 180°. Rotate it half a turn so the indicator points to the head.');
-    if (onGas) tips.push('The centre of the beam is blocked ' + Math.round(res.centreBlocked) + ' mm under the skin: the footprint is over bowel gas or bone. Slide to a clear spot (usually toward the head, under the liver), or press a little to displace the gas.');
-    else if (res.blockedWindow) tips.push('Right plane, blocked window: the structures you are missing are there, behind gas shadow. Keep the angle and slide to a clearer spot.');
-    if (s.missing.length && !onGas && !res.blockedWindow) tips.push('Missing: ' + s.missing.map(sname).join(', ') + '.');
-    else if (s.missing.length && res.blockedWindow) tips.push('Hidden by shadow: ' + s.missing.map(sname).join(', ') + '.');
-    if (s.unwanted.length) tips.push('Should not be in this view: ' + s.unwanted.map(sname).join(', ') + (s.unwanted.indexOf('GB') >= 0 ? ' — you are to the patient’s right, over the gallbladder, which is easily mistaken for the antrum.' : '.'));
-    if (!res.pass && !res.mirrored) {
-      if (m.plane > Views.TOL.pass.plane) tips.push('The imaging plane is tilted too far from the sagittal cut (limit ' + Views.TOL.pass.plane + '°). Rotate until the aorta runs the full width of the screen, then fan.');
-      if (m.beam > Views.TOL.pass.beam) tips.push('The beam comes in from the wrong direction (' + Math.round(m.beam) + '° off). Slide the footprint and re-aim.');
-      if (!m.inSector) tips.push('The antrum is not on the screen — rock toward it or move the footprint.');
-      else if (m.anchor > Views.TOL.pass.anchor) tips.push('The antrum is ' + m.anchor.toFixed(0) + ' mm out of the plane (limit ' + Views.TOL.pass.anchor + ' mm). Fan slightly.');
+  var SWEEPS = {
+    exam: function () { chain(Views.PLANES.slice(), 'The six views, in order: each kidney in long and short axis, then the bladder in two planes…', 'That is the exam: right kidney, left kidney, then the bladder in two planes.'); },
+    turn: function () { chain(['rk-long', 'rk-short'], 'Right kidney, long axis — now rotating a quarter turn to the short axis…', 'From the long axis a quarter turn gives the short axis through the hilum.', 2600); },
+    balloon: function () {
+      var foley = R.bladder().foley, st = Views.canon('bl-trans').state;
+      caption(foley ? 'Bladder, transverse — now sweeping down toward the bladder floor, where the balloon sits…' : 'This case has no Foley. Sweeping down toward the bladder floor anyway…');
+      goToView('bl-trans', 900, function () {
+        var sw = Views.sweepFor('bl-trans', st, foley ? ['FOLEY'] : []);
+        if (!sw) { caption('No sweep from the transverse view reaches the balloon in this case.'); return; }
+        animateTo(Object.assign({}, app.state, sw.state), 2600, function () {
+          caption(foley ? 'The balloon: the plane now catches it, at the bladder floor.' : 'The bladder floor — with a Foley in place, the balloon would sit here.');
+        });
+      });
     }
-    if (res.pass && acq.hints && res.stars === 2) tips.push('Hints used, so the score is capped at ★★.');
-    if (tips.length) h.push('<ul>' + tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>');
-    var alt = Math.hypot(app.state.u - c.u, app.state.v - c.v) > 8 || Math.abs(wrap180(app.state.rot - c.rot)) > 15 || Math.abs(app.state.fan - c.fan) > 15 || Math.abs(app.state.rock - c.rock) > 15;
-    h.push('<div class="small muted">Typical in this model: ' + esc(describe(c)) + '.<br>Yours: ' + esc(describe(app.state)) + (res.pass && alt ? ' — <b>alternative route ✓</b>' : '') + '</div>');
-    h.push('<div class="row wrap"><button class="btn" id="btnShowStd">Show me the standard view</button>' + (res.pass ? '<button class="btn primary" id="btnResNext">Next view</button>' : '<button class="btn primary" id="btnResAgain">Keep adjusting</button>') + '</div>');
-    box.innerHTML = h.join(''); box.hidden = false;
-    lastResult = (res.pass ? 'pass ' + res.stars + '★' : 'fail') + ', plane ' + Math.round(m.plane) + '°, antrum ' + m.anchor.toFixed(0) + ' mm' + (s.blocked > 0.05 ? ', shadow ' + Math.round(s.blocked * 100) + '%' : '');
-    $('btnShowStd').onclick = function () { setLabels(true); goToView(acq.id, 1500); };
-    if ($('btnResNext')) $('btnResNext').onclick = $('btnAcqNext').onclick;
-    if ($('btnResAgain')) $('btnResAgain').onclick = function () { box.hidden = true; };
-    $('acqMeta').textContent = 'Your best: ' + starStr(Profile.data().acquire[acq.id].best) + ' · patient ' + POS_LABEL[v.position].toLowerCase();
-    renderAcqList(); userChip();
-  }
-  var lastResult = '';
-  function renderAcqList() {
-    var d = Profile.data(), host = $('acqList'), h = [];
-    ACQ_ORDER.forEach(function (id) {
-      var v = Views.BY[id], a = d.acquire[id], b = a ? a.best || 0 : 0;
-      h.push('<button data-id="' + id + '" class="' + (id === acq.id ? 'on' : '') + '"><span>' + esc(v.name) + '</span><span class="st' + (b ? '' : ' none') + '">' + starStr(b) + '</span></button>');
-    });
-    host.innerHTML = h.join('');
-    host.querySelectorAll('button').forEach(function (b) { b.onclick = function () { startAcquire(b.getAttribute('data-id')); }; });
-  }
+  };
+  document.querySelectorAll('[data-sweep]').forEach(function (b) { b.onclick = function () { var f = SWEEPS[b.getAttribute('data-sweep')]; if (f) f(); }; });
 
-  /* ---------- measure ---------- */
-  var meas = { case: null, n: 0, grade: null, cal: null, drag: null, thumb: null };
-  var seedM = Date.now() % 2147483647;
-  function rnd() { seedM = (seedM * 16807) % 2147483647; return seedM / 2147483647; }
-  function pick(a) { return a[Math.floor(rnd() * a.length)]; }
-  function randomCase() {
-    var r = rnd(), c = { age: 18 + Math.floor(rnd() * 68), weight: 50 + 5 * Math.floor(rnd() * 13), bubbles: rnd() < 0.35 };
-    if (r < 0.2) { c.contents = 'empty'; c.volume = 0; }
-    else if (r < 0.35) { c.contents = 'solid'; c.size = pick(['small', 'moderate', 'large']); c.volume = 0; }
-    else { c.contents = 'fluid'; c.volume = pick([30, 50, 80, 100, 120, 150, 200, 250, 300, 400]); }
-    return c;
-  }
-  function newCase() {
-    meas.case = randomCase(); meas.n++;
-    Gs.setCase(meas.case);
-    showCase();
-    app.resetProbe();
-  }
-  function showCase() {
-    var c = meas.case;
-    $('measCase').textContent = 'Case ' + meas.n + ': adult, ' + c.age + ' years, ' + c.weight + ' kg. Fasting status unknown.';
-    $('measTask').hidden = false; $('measResult').hidden = true; $('measCal').hidden = true;
-    $('measStep').textContent = 'Roll the patient onto the right side, obtain the sagittal antral view, then freeze.';
-    meas.grade = null;
-    if (app.frozen) unfreeze();
-    setFb(Views.BY['ant-sag-rld']);
-  }
-  $('btnFreeze').onclick = toggleFreeze;
-  app.keyFreeze = function () { if (app.mode === 'measure') toggleFreeze(); };
+  /* ================= freeze anywhere =================
+     The frozen picture is the sharpest one already on screen when a high-detail pass has landed
+     for this pose; otherwise the settled 1× image is rendered now. Any measurement a later
+     version takes off a frozen image will use the pose and depth, never the picture's
+     resolution. */
+  app.keyFreeze = function () { toggleFreeze(); };
   function toggleFreeze() { if (app.frozen) unfreeze(); else freeze(); }
+  function samePose(a, b) {
+    return Math.abs(a.tip[0] - b.tip[0]) + Math.abs(a.tip[1] - b.tip[1]) + Math.abs(a.tip[2] - b.tip[2]) < 1e-6 &&
+      Math.abs(a.n[0] - b.n[0]) + Math.abs(a.n[1] - b.n[1]) + Math.abs(a.n[2] - b.n[2]) +
+      Math.abs(a.L[0] - b.L[0]) + Math.abs(a.L[1] - b.L[1]) + Math.abs(a.L[2] - b.L[2]) < 1e-9;
+  }
   function freeze() {
-    if (app.mode !== 'measure' || !last.raster) return;
-    cancelAnim();
-    var pose = TTE.pose(app.win, app.state), D = app.imgDepth;
-    var r = Echo.raster(pose, D, Math.max(0.5, D / 280), { bins: 161, step: 1 });
-    var cv = document.createElement('canvas'); paint(cv, cv.getContext('2d'), r);
-    app.frozen = { raster: r, canvas: cv, pose: pose, position: TTE.position(), state: Object.assign({}, app.state), depth: D };
+    if (!last.raster) return;
+    cancelAnim(); cancelHD();
+    var pose = TTE.pose(app.win, app.state), D = app.imgDepth, px1 = settledPx(D), r, cv;
+    if (!pose) return;
+    if (last.raster.px <= px1 + 1e-9 && last.raster.D === D && last.pose && samePose(last.pose, pose)) {
+      r = last.raster; cv = document.createElement('canvas'); cv.width = off.width; cv.height = off.height; cv.getContext('2d').drawImage(off, 0, 0);
+    } else {
+      r = Echo.raster(pose, D, px1, { bins: 161, step: 1 });
+      cv = document.createElement('canvas'); paint(cv, cv.getContext('2d'), r);
+    }
+    app.frozen = { raster: r, canvas: cv, pose: pose, position: TTE.position(), state: Object.assign({}, app.state), depth: D, win: app.win, mode: app.mode };
     app.locked = true;
-    $('freezeTag').hidden = false; $('freezeTag').textContent = 'FROZEN';
-    $('btnFreeze').textContent = 'Unfreeze';
-    // calipers start around the antrum if it is on screen, else in the middle of the image
-    var labs = Echo.labels(r, 0.5), ant = null;
-    labs.forEach(function (l) { if (l.sid === 'ANTRUM') ant = l; });
-    var cx = ant ? ant.x : 0, cy = ant ? ant.y : r.R + D * 0.35;
-    meas.cal = { a: [[cx, cy - 12], [cx, cy + 12]], b: [[cx - 16, cy + 3], [cx + 16, cy + 3]] };
-    $('measCal').hidden = false; $('measStep').textContent = 'Drag the caliper ends to the OUTER edge of the antral wall (serosa to serosa): one across, one front to back. Then grade the stomach and submit.';
-    document.querySelectorAll('#gradeSeg button').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
-    meas.grade = null;
-    thumbOther();
-    updateCalReadout();
+    $('freezeTag').hidden = false;
+    $('btnFreezeAny').textContent = 'Unfreeze'; $('btnFreezeAny').setAttribute('aria-pressed', 'true');
     drawScreen();
   }
   function unfreeze() {
-    app.frozen = null; app.locked = false; meas.cal = null;
-    $('freezeTag').hidden = true; $('freezeTag').textContent = 'STORED';
-    $('btnFreeze').textContent = 'Freeze & measure';
-    $('measCal').hidden = true;
-    if (app.mode === 'measure') $('measStep').textContent = 'Roll the patient onto the right side, obtain the sagittal antral view, then freeze.';
+    app.frozen = null; app.locked = false;
+    $('freezeTag').hidden = true;
+    $('btnFreezeAny').textContent = 'Freeze'; $('btnFreezeAny').setAttribute('aria-pressed', 'false');
     requestRender(true);
   }
-  /* the same plane in the other position, as a thumbnail: the learner needs both to grade */
-  function thumbOther() {
-    var f = app.frozen, other = f.position === 'rld' ? 'supine' : 'rld', cv = $('thumbOther'), ctx = cv.getContext('2d');
-    TTE.setPosition(other);
-    var pose = TTE.pose(app.win, f.state), r = Echo.raster(pose, f.depth, f.depth / 150, { bins: 121, step: 1.4 });
-    TTE.setPosition(f.position);
-    var tmp = document.createElement('canvas'); paint(tmp, tmp.getContext('2d'), r);
-    var W = cv.clientWidth || 300, Hh = Math.round(W * 0.72), dpr = G.devicePixelRatio || 1;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, W, Hh);
-    var g = placement(r, W, Hh), halfW = r.W * r.px / 2;
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(tmp, g.ax - halfW * g.s, g.ay + g.yTop * g.s, r.W * r.px * g.s, r.H * r.px * g.s);
-    ctx.fillStyle = '#ffd27a'; ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillText('Same plane, patient ' + POS_LABEL[other].toLowerCase(), 8, 6);
-    $('thumbCap').textContent = 'Frozen image: patient ' + POS_LABEL[f.position].toLowerCase() + '. Below: the same plane with the patient ' + POS_LABEL[other].toLowerCase() + ', to grade the stomach.';
+  app.freeze = freeze; app.unfreeze = unfreeze;
+
+  /* ================= save image =================
+     Exports the picture on the screen — frozen or live — as a PNG with the screen captions
+     burned in and a credit line. PNG because it is lossless: no compression artefacts in the
+     speckle or in a thin rim of hydronephrosis, which is the whole point of the picture. */
+  function saveImage() {
+    var r = app.frozen ? app.frozen.raster : last.raster; if (!r) return;
+    var W = 1200, Hh = 900, top = 34, bot = 30, S = 2;
+    var cv = document.createElement('canvas'); cv.width = W * S; cv.height = (Hh + top + bot) * S;
+    var ctx = cv.getContext('2d'); ctx.setTransform(S, 0, 0, S, 0, 0);
+    ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, W, Hh + top + bot);
+    ctx.save(); ctx.translate(0, top);
+    var keep = geo;
+    drawSector(ctx, app.frozen ? app.frozen.canvas : off, r, W, Hh);
+    geo = keep;                                                    // keep the screen's placement
+    ctx.restore();
+    var mono = '600 15px ui-monospace, Menlo, monospace';
+    ctx.font = mono; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f2ae2e'; ctx.textAlign = 'left'; ctx.fillText($('scrPos').textContent, 14, 12);
+    ctx.fillStyle = '#9aa3ad'; ctx.font = '13px ui-monospace, Menlo, monospace'; ctx.fillText($('scrCase').textContent, 14, 26);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#e6e8eb'; ctx.font = mono; ctx.fillText($('scrConv').textContent, W - 14, 12);
+    ctx.font = '13px ui-monospace, Menlo, monospace'; ctx.fillStyle = '#9aa3ad';
+    ctx.fillText('depth ' + $('scrImgDepth').textContent + (app.frozen ? ' · frozen' : ''), W - 14, 26);
+    var y = Hh + top + bot / 2, near = $('scrNearest').textContent.trim();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#9fe3ff'; ctx.fillText(near, 14, y);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#6f7780'; ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText('Renal-GU POCUS Simulator · teaching model, not a diagnostic image · © 2026 POCUS Bedside Simulator contributors', W - 14, y);
+    var stamp = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    var name = 'renal-sim-' + app.mode + '-' + app.win + '-' + stamp.getFullYear() + pad(stamp.getMonth() + 1) + pad(stamp.getDate()) +
+      '-' + pad(stamp.getHours()) + pad(stamp.getMinutes()) + pad(stamp.getSeconds()) + '.png';
+    app.lastSaved = name;                                          // for the browser test
+    cv.toBlob(function (blob) {
+      if (!blob) return;
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+    }, 'image/png');
   }
-  function calLengths() {
-    var c = meas.cal; if (!c) return null;
-    var la = Math.hypot(c.a[0][0] - c.a[1][0], c.a[0][1] - c.a[1][1]), lb = Math.hypot(c.b[0][0] - c.b[1][0], c.b[0][1] - c.b[1][1]);
-    return { a: la, b: lb, csa: Math.PI * la * lb / 400 };
-  }
-  function updateCalReadout() {
-    var L = calLengths(); if (!L) return;
-    $('calA').textContent = L.a.toFixed(1) + ' mm'; $('calB').textContent = L.b.toFixed(1) + ' mm'; $('calCSA').textContent = L.csa.toFixed(2) + ' cm²';
-    var c = meas.case, vol = Gs.volumeFromCSA(L.csa, c.age);
-    $('calVol').textContent = (vol < 0 ? '< 0' : Math.round(vol)) + ' mL · ' + (vol / c.weight).toFixed(1) + ' mL/kg';
-  }
-  function drawCalipers(ctx, g) {
-    var c = meas.cal; if (!c) return;
-    function S(p) { return [g.ax + p[0] * g.s, g.ay + p[1] * g.s]; }
-    [['a', '#ffd27a'], ['b', '#7ee2ff']].forEach(function (k) {
-      var p0 = S(c[k[0]][0]), p1 = S(c[k[0]][1]);
-      ctx.strokeStyle = k[1]; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
-      ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke(); ctx.setLineDash([]);
-      [p0, p1].forEach(function (p) { ctx.fillStyle = k[1]; ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p[0] - 4, p[1]); ctx.lineTo(p[0] + 4, p[1]); ctx.moveTo(p[0], p[1] - 4); ctx.lineTo(p[0], p[1] + 4); ctx.stroke(); });
-      var L = calLengths(), e = p1[1] >= p0[1] ? p1 : p0, txt = (L ? L[k[0]].toFixed(1) : '') + ' mm';
-      var tx = k[0] === 'a' ? e[0] + 10 : e[0] + 10, ty = k[0] === 'a' ? e[1] + 12 : e[1] - 12;   // caliper 1 below its lower end, caliper 2 above its end
-      ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)';
-      ctx.strokeText(txt, tx, ty); ctx.fillStyle = k[1]; ctx.fillText(txt, tx, ty);
-    });
-  }
-  /* caliper handles: pointer events on the screen canvas */
-  (function () {
-    var cv = echoCv;
-    function toMM(e) { var b = cv.getBoundingClientRect(); return [((e.clientX - b.left) - geo.ax) / geo.s, ((e.clientY - b.top) - geo.ay) / geo.s]; }
-    cv.addEventListener('pointerdown', function (e) {
-      if (!app.frozen || !meas.cal || !geo) return;
-      var b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, best = null, bd = 14;
-      ['a', 'b'].forEach(function (k) { meas.cal[k].forEach(function (p, i) { var d = Math.hypot(geo.ax + p[0] * geo.s - x, geo.ay + p[1] * geo.s - y); if (d < bd) { bd = d; best = [k, i]; } }); });
-      if (!best) return;
-      meas.drag = best; cv.setPointerCapture(e.pointerId); e.preventDefault();
-    });
-    cv.addEventListener('pointermove', function (e) {
-      if (!meas.drag) return;
-      meas.cal[meas.drag[0]][meas.drag[1]] = toMM(e);
-      updateCalReadout(); drawScreen();
-    });
-    function end() { meas.drag = null; }
-    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-  })();
-  document.querySelectorAll('#gradeSeg button').forEach(function (b) { b.onclick = function () { meas.grade = +b.getAttribute('data-g'); document.querySelectorAll('#gradeSeg button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }; });
-  $('btnMeasSubmit').onclick = function () {
-    if (!app.frozen || !meas.cal) return;
-    if (meas.grade == null) { $('measStep').textContent = 'Choose a grade (0, 1 or 2) first — the thumbnail shows the other position.'; return; }
-    var f = app.frozen, c = meas.case, t = Gs.targets(), L = calLengths();
-    // the truth for THIS image: the antrum's outer area in the frozen plane, blocking off
-    var rTrue = Echo.raster(f.pose, f.depth, 0.5, { noBlock: true }), arTrue = Echo.areas(rTrue), trueCSA = arTrue.ANTRUM || 0;
-    var sc = Views.score('ant-sag-rld', f.state, false), m = sc.match;
-    var inRLD = f.position === 'rld';
-    var err = trueCSA > 0 ? (L.csa - trueCSA) / trueCSA : 1;
-    var csaOK = Math.abs(err) <= 0.15, gradeOK = meas.grade === t.grade, pass = inRLD && csaOK && gradeOK;
-    var vol = Gs.volumeFromCSA(L.csa, c.age), mlkg = vol / c.weight;
-    var h = [], box = $('measResult');
-    box.className = 'result ' + (pass ? 'pass' : 'fail');
-    h.push('<h3>' + (pass ? 'Measured — correct' : 'Not yet') + '</h3>');
-    h.push('<div class="metrics"><span>Your area <b>' + L.csa.toFixed(1) + ' cm²</b></span><span>True area <b>' + trueCSA.toFixed(1) + ' cm²</b></span><span>Error <b>' + (err >= 0 ? '+' : '') + Math.round(err * 100) + '%</b></span><span>Grade <b>' + meas.grade + '</b> / true <b>' + t.grade + '</b></span></div>');
-    var tips = [];
-    if (!inRLD) tips.push('You measured with the patient supine. The formula is validated only in right lateral decubitus, where the contents pool in the antrum — roll the patient and measure again.');
-    else {
-      tips.push('Your area gives ' + (vol < 0 ? 'a negative volume' : Math.round(vol) + ' mL') + ' = ' + mlkg.toFixed(1) + ' mL/kg — ' + (mlkg > Gs.K.RISK ? 'above' : 'at or below') + ' the ' + Gs.K.RISK + ' mL/kg line.');
-      if (t.contents === 'solid') tips.push('Truth: SOLID content (bright, with an air layer shadowing the posterior wall). The volume formula does not apply — report a full stomach.');
-      else if (t.floor) tips.push('Truth: EMPTY — a collapsed antrum with apposed walls (the bull’s eye). The formula is not reliable at this size; report it as empty. Grade 0.');
-      else tips.push('Truth: ' + t.volume + ' mL of clear fluid = ' + (t.volume / c.weight).toFixed(1) + ' mL/kg, area ' + t.csaRLD.toFixed(1) + ' cm² in the standard plane; Grade ' + t.grade + '.');
-      if (!csaOK) tips.push(Math.abs(err) > 0.15 && err < 0 ? 'Your calipers are inside the wall: measure serosa to serosa, the OUTER bright line.' : 'Your calipers overshoot the wall: measure the outer edge of the serosa, not beyond it.');
-      if (!gradeOK) tips.push(t.grade === 0 ? 'Grade 0: no fluid in either position.' : t.grade === 1 ? 'Grade 1: fluid only in the right lateral position — the supine antrum was collapsed.' : 'Grade 2: fluid in both positions (the supine antrum shows more than a trace).');
-      if (m && m.plane > 12) tips.push('Your plane was ' + Math.round(m.plane) + '° off the sagittal cut, so the antrum was cut obliquely (larger than its true cross-section). The standard plane gives ' + t.csaRLD.toFixed(1) + ' cm².');
-    }
-    h.push('<ul>' + tips.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>');
-    h.push('<div class="row wrap"><button class="btn" id="btnMeasStd">Show the standard plane</button><button class="btn primary" id="btnMeasNext">Next case</button></div>');
-    box.innerHTML = h.join(''); box.hidden = false;
-    Profile.update(function (d) { var mm = d.measure; mm.n++; if (pass) mm.passed++; if (inRLD && (mm.best == null || Math.abs(err) < mm.best)) mm.best = Math.abs(err); mm.last = new Date().toISOString(); });
-    lastResult = (pass ? 'pass' : 'fail') + ', area ' + L.csa.toFixed(1) + ' vs ' + trueCSA.toFixed(1) + ' cm², grade ' + meas.grade + '/' + t.grade;
-    $('btnMeasStd').onclick = function () { unfreeze(); setLabels(true); goToView('ant-sag-rld', 1500); };
-    $('btnMeasNext').onclick = function () { newCase(); requestRender(true); };
-    userChip();
-  };
-  $('btnMeasNew').onclick = function () { newCase(); requestRender(true); };
+  app.saveImage = saveImage;
 
   /* ================= feedback ================= */
-  var fbTarget = null;
+  var fbTarget = null, lastResult = '';
   function setFb(v) { fbTarget = v; $('fbView').textContent = v ? v.short : 'this image'; }
+  function describe(st) {
+    var W = TTE.WINDOWS[app.win], bits = [];
+    bits.push(W.side && W.side !== 'front'
+      ? 'footprint ' + Math.round(st.u) + ' mm ' + (st.u >= 0 ? 'in front of' : 'behind') + ' the ' + WIN_LABEL[app.win].toLowerCase() + ' centre line, ' + Math.round(-st.v - 62) + ' mm below the xiphoid'
+      : 'footprint ' + Math.round(st.u - TEE.Body.P.X0) + ' mm from the midline, ' + Math.round(-st.v - 62) + ' mm below the xiphoid');
+    bits.push('rotated ' + Math.round(st.rot) + '°');
+    bits.push(Math.abs(st.fan) < 3 ? 'no fan' : 'fanned ' + Math.round(st.fan) + '°');
+    bits.push(Math.abs(st.rock) < 3 ? 'no rock' : 'rocked ' + Math.round(st.rock) + '° toward the ' + (st.rock > 0 ? 'head' : 'feet'));
+    if (W.press) bits.push('pressed ' + Math.round(st.press || 0) + ' mm');
+    return bits.join(', ');
+  }
   $('btnFb').onclick = function () {
     var f = $('fbForm'), open = f.hidden; f.hidden = !open; this.setAttribute('aria-expanded', open);
     if (open) { $('fbStatus').hidden = true; $('btnFbCopy').hidden = true; $('fbText').focus(); }
   };
   function fbPayload() {
-    var s = app.state;
     return { viewId: fbTarget ? fbTarget.id : 'free-explore', viewName: fbTarget ? fbTarget.name : 'Free explore', mode: app.mode,
-      probeState: TTE.position() + ', ' + describe(s) + ', image depth ' + app.imgDepth + ' mm, ' + TTE.convention() + ' orientation, case ' + caseLine(),
-      result: app.mode === 'explore' ? '' : lastResult, profile: Profile.isGuest() ? 'guest' : 'signed-in', comment: $('fbText').value.trim() };
+      probeState: TTE.position() + ', ' + WIN_LABEL[app.win] + ', ' + describe(app.state) + ', image depth ' + app.imgDepth + ' mm, ' +
+        TTE.convention() + ' orientation, case: ' + caseLong(),
+      result: lastResult, profile: Profile.isGuest() ? 'guest' : 'signed-in', comment: $('fbText').value.trim() };
   }
   $('fbForm').onsubmit = function (e) {
     e.preventDefault();
@@ -627,15 +602,18 @@
     }).then(function () { $('btnFbSend').disabled = false; });
   };
   $('btnFbCopy').onclick = function () {
-    Feedback.copy(Feedback.asText(fbPayload())).then(function () { $('fbStatus').textContent = 'Copied to the clipboard with the view reference.'; }, function () { $('fbStatus').textContent = 'Copy failed — select the text and copy it manually.'; });
+    Feedback.copy(Feedback.asText(fbPayload())).then(
+      function () { $('fbStatus').textContent = 'Copied to the clipboard with the view reference.'; },
+      function () { $('fbStatus').textContent = 'Copy failed — select the text and copy it manually.'; });
   };
 
   /* ================= user / progress ================= */
   function userChip() {
-    var b = $('btnUser'), s = Profile.summary(Views.BASIC), d = Profile.data();
+    var b = $('btnUser'), d = Profile.data();
     $('userLabel').textContent = Profile.isGuest() ? 'Guest · sign in' : Profile.id();
     b.classList.toggle('signed', !Profile.isGuest());
-    b.title = 'Acquired ' + s.passed + '/' + Views.BASIC.length + ' views · ' + s.stars + ' stars · measured ' + d.measure.passed + '/' + d.measure.n;
+    var seen = Views.LIST.filter(function (v) { return d.explored[v.id]; }).length;
+    b.title = 'Seen ' + seen + ' of ' + Views.LIST.length + ' standard views';
   }
   function openModal(id) { var m = $(id); m.hidden = false; var f = m.querySelector('input, button'); if (f) f.focus(); }
   function closeModals() { document.querySelectorAll('.modal').forEach(function (m) { m.hidden = true; }); }
@@ -643,50 +621,36 @@
     m.addEventListener('click', function (e) { if (e.target === m || e.target.hasAttribute('data-close')) closeModals(); });
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModals(); });
-  $('btnHelp').onclick = function () { renderHelpViews(); openModal('helpModal'); };
+  $('btnHelp').onclick = function () { openModal('helpModal'); };
   $('btnUser').onclick = function () { renderUser(); openModal('userModal'); };
-  function renderHelpViews() {
-    var host = $('helpViews'), h = [];
-    Views.GROUPS.forEach(function (g) {
-      h.push('<div><b>Acquire:</b> ' + g.ids.map(function (id) { return esc(Views.BY[id].name); }).join('; '));
-      var adv = g.adv.filter(function (id) { return Views.shown(Views.BY[id]); }).map(function (id) { return esc(Views.BY[id].name); });
-      if (adv.length) h.push(' <span class="muted">· recognised in Explore: ' + adv.join('; ') + '</span>');
-      h.push('</div>');
-    });
-    var hidden = Views.ADVANCED.filter(function (v) { return !Views.shown(v); }).map(function (v) { return esc(v.short); });
-    if (hidden.length) h.push('<p class="small muted">Not yet in this version (reference images still being built): ' + hidden.join(', ') + '.</p>');
-    host.innerHTML = h.join('');
-  }
   function renderUser() {
-    $('eraseConfirm').hidden = true; $('signinMsg').textContent = Profile.isGuest() ? 'You are working as a guest.' : 'Signed in as ' + Profile.id() + '.';
+    $('eraseConfirm').hidden = true;
+    $('signinMsg').textContent = Profile.isGuest() ? 'You are working as a guest.' : 'Signed in as ' + Profile.id() + '.';
     var list = Profile.list(), h = '';
     if (list.length) h = '<span class="small muted">Profiles on this device:</span> ' + list.map(function (p) { return '<button data-p="' + esc(p) + '" class="' + (p === Profile.id() ? 'on' : '') + '">' + esc(p) + '</button>'; }).join('');
     $('profileList').innerHTML = h;
-    $('profileList').querySelectorAll('button').forEach(function (b) { b.onclick = function () { Profile.signIn(b.getAttribute('data-p')); afterUserChange(); }; });
-    var d = Profile.data(), rows = Views.BASIC.map(function (v) {
-      var a = d.acquire[v.id];
-      return '<tr><td>' + esc(v.name) + '</td><td class="st">' + starStr(a ? a.best || 0 : 0) + '</td><td>' + (a ? a.passes + '/' + a.attempts : '—') + '</td><td>' + (d.explored[v.id] ? '✓' : '') + '</td></tr>';
+    $('profileList').querySelectorAll('button').forEach(function (b) { b.onclick = function () { Profile.signIn(b.getAttribute('data-p')); renderUser(); userChip(); }; });
+    var d = Profile.data(), rows = Views.LIST.map(function (v) {
+      return '<tr><td>' + esc(v.name) + '</td><td>' + (d.explored[v.id] ? '✓ seen' : '—') + '</td></tr>';
     }).join('');
-    rows += '<tr><td>Measure cases</td><td class="st">' + (d.measure.best != null ? 'best ±' + Math.round(d.measure.best * 100) + '%' : '') + '</td><td>' + (d.measure.n ? d.measure.passed + '/' + d.measure.n : '—') + '</td><td></td></tr>';
-    $('progressTable').innerHTML = '<table><thead><tr><th>Task</th><th>Best</th><th>Passes</th><th>Explored</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    $('progressTable').innerHTML = '<table><thead><tr><th>Standard view</th><th>Explored</th></tr></thead><tbody>' + rows + '</tbody></table>';
     $('btnErase').disabled = false;
   }
-  function afterUserChange() { renderUser(); userChip(); if (app.mode === 'acquire') startAcquire(acq.id || firstUnfinished(), true); }
   $('signinForm').onsubmit = function (e) {
     e.preventDefault();
     var v = $('emailInput').value;
     if (!Profile.valid(v)) { $('signinMsg').textContent = 'That does not look like an email address.'; return; }
-    Profile.signIn(v); $('emailInput').value = ''; afterUserChange();
+    Profile.signIn(v); $('emailInput').value = ''; renderUser(); userChip();
   };
-  $('btnSignOut').onclick = function () { Profile.signOut(); afterUserChange(); };
+  $('btnSignOut').onclick = function () { Profile.signOut(); renderUser(); userChip(); };
   $('btnExport').onclick = function () {
     var blob = new Blob([Profile.exportJSON()], { type: 'application/json' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'gastric-simulator-progress-' + Profile.id().replace(/[^a-z0-9]+/gi, '_') + '.json';
+    a.href = URL.createObjectURL(blob); a.download = 'renal-simulator-progress-' + Profile.id().replace(/[^a-z0-9]+/gi, '_') + '.json';
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   };
   $('btnErase').onclick = function () { $('eraseWho').textContent = Profile.isGuest() ? 'the guest profile' : Profile.id(); $('eraseConfirm').hidden = false; };
   $('btnEraseNo').onclick = function () { $('eraseConfirm').hidden = true; };
-  $('btnEraseYes').onclick = function () { Profile.erase(); acq.id = null; afterUserChange(); };
+  $('btnEraseYes').onclick = function () { Profile.erase(); renderUser(); userChip(); };
 
   /* ================= theme ================= */
   $('btnTheme').onclick = function () {
@@ -694,27 +658,29 @@
     var dark = cur ? cur === 'dark' : G.matchMedia('(prefers-color-scheme: dark)').matches;
     var next = dark ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
-    try { localStorage.setItem('gastricsim.theme', next); } catch (e) { /* ignore */ }
-    scene.draw();
+    try { localStorage.setItem('renalsim.theme', next); } catch (e) { /* ignore */ }
   };
 
   /* ================= boot ================= */
   TEE.TorsoUI.keys(app);
-  if (G.ResizeObserver) {
-    new ResizeObserver(function () { drawScreen(); scene.draw(); }).observe($('screen'));
-    new ResizeObserver(function () { scene.draw(); }).observe($('view3d'));
-  } else G.addEventListener('resize', function () { drawScreen(); scene.draw(); });
-  try { var conv = localStorage.getItem('gastricsim.convention'); if (conv) TTE.setConvention(conv); } catch (e) { /* ignore */ }
+  if (G.ResizeObserver) new ResizeObserver(function () { drawScreen(); }).observe($('screen'));
+  else G.addEventListener('resize', function () { drawScreen(); });
+  try { var conv = localStorage.getItem('renalsim.convention'); if (conv) TTE.setConvention(conv); } catch (e) { /* ignore */ }
   document.querySelectorAll('#convSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-conv') === TTE.convention()); });
   userChip();
-  Gs.setCase({ contents: 'fluid', volume: 100, age: 40, weight: 70, bubbles: false });
-  TTE.setPosition('supine'); positionButtons();
+  TTE.setPosition('supine');
+  setLabels(true);
+  renderCase();
+  windowButtons();
+  // start on the calibrated right kidney long-axis plane: the first view of the exam
+  app.states.ruq = TTE.clampState('ruq', Views.canon('rk-long').state);
+  app.imgDepth = Views.BY['rk-long'].scoreDepth;
   // warm the per-view health check in the background so the first "nearest view" is instant
   (function warm(i) {
     if (i >= Views.LIST.length) return;
     Views.health(Views.LIST[i].id);
     setTimeout(function () { warm(i + 1); }, 30);
   })(0);
-  app.states.epigastric = TTE.clampState('epigastric', Views.canon('ant-sag-sup').state);
-  setMode('explore');
+  requestRender(true);
+  app.settleSoon();                                // names the nearest view on the first frame
 })(typeof window !== 'undefined' ? window : globalThis);

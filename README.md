@@ -6,11 +6,20 @@ A free, browser-based simulator for learning kidney and bladder point-of-care ul
 
 It is a teaching model, not a diagnostic device. The anatomy is schematic. The low-urine-output algorithm it teaches is a heuristic, not a diagnosis.
 
-## This version (0.2 — engine preview, published build)
+## This version (0.3 — Explore)
 
-Open `index.html`. Choose a view (right or left kidney in long or short axis, bladder transverse or sagittal) and a case — the kidney's hydronephrosis (none, mild, moderate, severe), size, cortex, echogenicity and an extra finding (cysts, a mass, an extra-renal pelvis, a stone, dilated vessels, prominent pyramids); the bladder's volume (empty to distended), shape (the paper's four shape factors), Foley balloon, contents and wall; female or male — and the calibrated plane of that view is rendered on that case, with labels, the grading rule's answer on the picture, the kidney's rendered length and the bladder's counted volume and formula volume. The sweep buttons slide, rock and fan from the calibrated plane; "Find the bladder" runs the sweep Read will use to bring a small bladder and its balloon into the picture. Keys: 1–6 views, arrows and [ ] sweep, R resets, F finds the bladder.
+Open `index.html`. Drive a curvilinear probe over the right flank, the left flank and the
+suprapubic window: drag the footprint on the front view of the body to slide and rotate, drag
+around the cross-section at the probe's height to move forward or back around a flank, and fan
+and rock on the tilt pad; the gauge presses in above the pubis. Under the probe, in words, is
+where the indicator points. The card names the nearest standard view and what it teaches; "In
+this image" is measured on the picture. The right-hand column builds the case: each kidney's
+hydronephrosis, length, cortex, echogenicity and extra finding; the bladder's volume, shape (the
+paper's four factors), Foley balloon, contents and wall; the sex. Freeze and save the picture,
+set its depth, switch the screen convention. Keys: arrows slide, Q/E rotate, W/S fan, A/D rock,
+Z/X press, 1–3 windows, F freeze, [ ] depth, R reset, L labels.
 
-The probe controls, the torso drawing, Acquire scoring, Measure and the Read rounds are the next versions.
+Acquire scoring, Measure, the Read rounds and the phone probe are the next versions.
 
 ## The model
 
@@ -22,7 +31,7 @@ Six Acquire targets: right kidney long and short axis, left kidney long and shor
 
 ## Files
 
-`js/` — the engine (`vec`, `anatomy`, `body`, `echo`, `tte`; shared with the cardiac, gastric and FAST simulators), the FAST organs (`gastric`, `abdomen`, `windows`), this app's `renal`, `views`, `preview`, and the generated `canonical` and `bladder` tables. `tools/` — Node scripts that trace, count, calibrate and verify the model. `SPEC.md` — the locked decisions. `STATUS.md`, `DECISIONS.md`, `HANDOFF.md`, `CLAUDE.md` — the state of the work. The four `*-v0.1.png` contact sheets — what the model renders.
+`js/` — the engine (`vec`, `anatomy`, `body`, `echo`, `tte`; shared with the cardiac, gastric and FAST simulators), the FAST organs (`gastric`, `abdomen`, `windows`), this app's `renal`, `views`, the interface (`torsoui`, `app`, `profile`, `feedback`), and the generated `canonical` and `bladder` tables. `tools/` — Node scripts that trace, count, calibrate and verify the model. `SPEC.md` — the locked decisions. `STATUS.md`, `DECISIONS.md`, `HANDOFF.md`, `CLAUDE.md` — the state of the work. The four `*-v0.1.png` contact sheets — what the model renders.
 
 ## Publishing
 

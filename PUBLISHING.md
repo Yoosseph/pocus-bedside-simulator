@@ -105,6 +105,11 @@ At v0.2: **415 of 1384 identifiers renamed**, 969 kept (properties, keys, global
 and anything named in the markup or a string). 193 KB of source across fourteen files became a
 135 KB bundle.
 
+At v0.3 (the interface): **542 of 1822 identifiers renamed**, 1280 kept; 280 KB of source across
+seventeen files → a 194 KB bundle; six regex literals (the interface adds five), each compiled;
+localStorage keys `renalsim.theme`, `.detail`, `.convention`, `.profiles.v1`, `.current.v1`, all
+unchanged by the build. The gastric app's interface copies are no longer in `js/` at all.
+
 ## Verification, every time
 
 ```
@@ -114,10 +119,10 @@ RENAL_BUNDLE=dist/js/sim.js node tools/verify.js    > b.txt
 ```
 `b.txt` must match `a.txt` line for line, ignoring the two raster-timing lines (which vary run to
 run) and the `dist/ is current` line (master-only). `RENAL_BUNDLE` makes `tools/load.js` run the
-single published bundle instead of the fourteen master files, inside a no-op DOM — a proxy that
-answers every property with itself and a `setTimeout` that never fires, so `preview.js` wires
-itself up without attempting a render — and it discovers the renamed namespace rather than assuming
-it. Every check in `verify.js` is therefore applied to the code the public actually gets.
+single published bundle instead of the master files, with **no DOM at all** (since v0.3, as in
+FAST): the two interface files that touch the page begin with `if (!G.document) return;`, so in
+Node they do nothing. (v0.2 needed a no-op DOM proxy because `preview.js` wired itself up
+unconditionally; it is gone.) It discovers the renamed namespace rather than assuming it. Every check in `verify.js` is therefore applied to the code the public actually gets.
 
 Then `node tools/compare.js` opens `index.html` and `dist/index.html` side by side from `file://`,
 drives both through the same sixty-four states — every view, every grade, every extra finding,
@@ -131,6 +136,14 @@ console errors in either copy; `dist/index.html` loads clean from `file://`.
 
 Nothing in this app is random: the speckle is a deterministic hash of the world coordinate, and the
 preview has no generated case. Every comparison is therefore exact, with nothing excused.
+
+At v0.3 `tools/compare.js` was rewritten from FAST v0.8's for the new page: 38 states (every view,
+every case button clicked, the left kidney's buttons, cardiac convention, labels off, depth) each
+comparing the ultrasound canvas, both body drawings' SVG, the readouts, the nearest-view card, the
+image line, the pressed buttons and the case line; six interactions (the 2× and 4× high-detail
+pass, freeze, two guided moves, help, the keyboard); full pages at 1400 px light and 390 px dark
+with no horizontal scroll. **318 of 318 comparisons identical**, no console errors. `tools/check.js`
+runs build, both verifies (compared line for line), regress, compare and shot-body in order.
 
 ## The honest limit
 
