@@ -4,11 +4,13 @@
 
 Every new version: update the footer version number and 'Last updated: Month Year'.
 
-A free, browser-based simulator for learning kidney and bladder point-of-care ultrasound: each kidney in long and short axis with hydronephrosis by grade, the bladder in transverse and sagittal with a Foley balloon, on a schematic adult body in which every image is computed from one model and the case you choose. Built on the protocol of Turk, Catanese, Lefler, Sparks, Bronshteyn and Bowman, *Point-of-Care Kidney and Genitourinary Ultrasound in Adults: Image Acquisition*, J. Vis. Exp. 208, e66802 (2024).
+A browser-based simulator for learning kidney and bladder point-of-care ultrasound: each kidney in long and short axis with hydronephrosis by grade, the bladder in transverse and sagittal with a Foley balloon, on a schematic adult body in which every image is computed from one model and the case you choose. Built on the protocol of Turk, Catanese, Lefler, Sparks, Bronshteyn and Bowman, *Point-of-Care Kidney and Genitourinary Ultrasound in Adults: Image Acquisition*, J. Vis. Exp. 208, e66802 (2024).
 
 It is a teaching model, not a diagnostic device. The anatomy is schematic. The low-urine-output algorithm it teaches is a heuristic, not a diagnosis.
 
-## This version (0.4 — Explore, phone probe)
+## This version (0.5 — Explore, phone probe)
+
+v0.5 (Sep 2026): proprietary licence (LICENSE.txt), © headers, new footer; no change to the simulator.
 
 Open `index.html`. Drive a curvilinear probe over the right flank, the left flank and the
 suprapubic window: drag the footprint on the front view of the body to slide and rotate, drag
