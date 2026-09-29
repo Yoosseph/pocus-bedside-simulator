@@ -1,5 +1,5 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 /* views.js — the renal-GU views, their anatomic definitions and the scoring rule.
-   © 2026 Yuriy Bronshteyn, MD, FASE
 
    Each view has:
      window    'ruq' | 'luq' | 'pelvis'

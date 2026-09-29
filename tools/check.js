@@ -1,6 +1,6 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 // check.js — run the whole verification checklist in order and report one verdict.
 // Usage: node tools/check.js [--fast] [--fast-app ../fast-simulator-v0.8]
-// © 2026 Yuriy Bronshteyn, MD, FASE
 //
 // New in v0.3 (ported from the FAST app's runner), so nothing gets skipped by accident before a
 // delivery. It rebuilds dist/ FIRST — the build is the last step before zipping, and a stale

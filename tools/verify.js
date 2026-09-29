@@ -1,5 +1,6 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 // verify.js — headless checks of the view library, the renal case model, scoring and speed. Exit code 1 on failure.
-// Usage: node tools/verify.js [quick]            © 2026 Yuriy Bronshteyn, MD, FASE
+// Usage: node tools/verify.js [quick]
 //
 // For every view, at its stored canonical probe state (with its reference case):
 //   health   the rendered (shadowed) image really shows every required structure and none of

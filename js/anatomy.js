@@ -1,5 +1,5 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 /* anatomy.js — schematic normal adult heart as implicit 3D solids.
-   © 2026 Yuriy Bronshteyn, MD, FASE
 
    One fixed body frame, millimetres:  +X = patient's left, +Y = anterior, +Z = cranial.
    Origin = centre of the mitral annulus.

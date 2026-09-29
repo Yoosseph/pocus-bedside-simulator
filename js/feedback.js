@@ -1,5 +1,5 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 /* feedback.js — per-view comments to the author via Netlify Forms.
-   © 2026 Yuriy Bronshteyn, MD, FASE
 
    Posts to the hidden static form "view-feedback" declared in index.html. Netlify detects
    that form at deploy time; turn on email notifications for it in the Netlify dashboard

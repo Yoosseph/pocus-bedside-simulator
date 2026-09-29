@@ -1,5 +1,6 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 // test-motion.js — checks js/motion.js against the simulator's own probe composition.
-// Usage: node tools/test-motion.js            © 2026 Yuriy Bronshteyn, MD, FASE
+// Usage: node tools/test-motion.js
 //
 // 1. Forward/backward: compose a rotation the way tte.js does (rotate about the beam, fan
 //    about the indicator, rock about the plane normal) on the PHONE's device axes, then ask

@@ -1,7 +1,7 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 /* qr.js — small QR code generator (byte mode, EC level L, versions 1–10) for the phone-probe
    pairing screen. Hand-rolled because the app ships no libraries; validated round-trip
    against an independent decoder in tools/test-link.js.
-   © 2026 Yuriy Bronshteyn, MD, FASE
    Exposes TEE.QR = { matrix(text) → {size, get(x,y)}, draw(canvas, text, px) }. */
 (function (G) {
   'use strict';
