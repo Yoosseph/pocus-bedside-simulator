@@ -5,6 +5,8 @@
 ## The user
 Yuriy Bronshteyn, MD, FASE — intensivist, anaesthesiologist, echocardiographer, Duke; an author of the JoVE renal-GU protocol this app is built on. He is the clinical authority: never teach him ultrasound; ask him to lock conventions, thresholds and what each view must contain. Explain technical matters at a high-school level, concisely; point out contradictions early. He is non-technical: no Terminal, no Node, never ask him to run a command. Two Macs used alternately — every instruction must work from either. Delivery is a zip with a unique versioned name (`renal-simulator-vX.Y.zip`), the same-named folder inside, and the version in the footer; he uploads the folder's contents on github.com (Add file → Upload files → commit to main) and Netlify redeploys. Never reuse a zip name.
 
+**Where the work is done decides how it ships (Yuriy, 29 Sep 2026).** In Claude Code (claude.ai/code), Claude makes the changes itself: commit on a branch, run the checks, open a pull request and merge it to `main` (Netlify redeploys) — Yuriy uploads nothing. Only in Claude Cowork does he get the versioned zip to upload on github.com.
+
 ## Ground rules
 1. **No frameworks, no ES modules, no CDN, nothing that runs at deploy time.** Plain `<script>` tags exposing `window.TEE.*`; must run from `file://`. The one build step, `tools/build.js`, generates the published `dist/` folder and is run *here*, never by Netlify — see rule 10 and `PUBLISHING.md`.
 2. **One model.** The image, the scoring, the case truth and (later) the 3D inset all read `js/anatomy.js` + `js/body.js` + `js/gastric.js` + `js/abdomen.js` + `js/renal.js`. If a view looks wrong, fix the anatomy or the view target, never the pixels.
