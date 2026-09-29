@@ -1,5 +1,5 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 /* link.js — pairs a phone with the app so the phone becomes the probe (v0.11).
-   © 2026 Yuriy Bronshteyn, MD, FASE
 
    How a session comes up, in order:
    1. RENDEZVOUS. Both sides connect to a public MQTT broker over secure WebSocket (a tiny

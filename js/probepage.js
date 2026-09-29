@@ -1,5 +1,5 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 /* probepage.js — the phone side of the phone-as-probe link (probe.html) (v0.11).
-   © 2026 Yuriy Bronshteyn, MD, FASE
 
    The phone streams, ~25×/s while anything changes:
      { t:'p', rot, fan, rock,   — degrees, decomposed from the motion sensor (motion.js)

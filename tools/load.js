@@ -1,4 +1,5 @@
-// Loads the browser scripts into Node for headless checks. © 2026 Yuriy Bronshteyn, MD, FASE
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
+// Loads the browser scripts into Node for headless checks.
 // load(files?, dir?) — files are script names resolved in dir (default ../js) or absolute paths.
 //
 // RENAL_BUNDLE=dist/js/sim.js node tools/verify.js

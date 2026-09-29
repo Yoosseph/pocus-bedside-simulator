@@ -1,8 +1,9 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 /* renal.js — the renal-GU module's anatomy on top of the FAST organs: the kidney interior
    (medullary pyramids, the collecting system that dilates with the hydronephrosis grade, the
    hilum with its vein, cysts, a mass, a stone, an extra-renal pelvis), the kidney case
    (length, cortex, echogenicity) and the bladder in the paper's four shapes with a Foley
-   balloon, its shaft and a lumen echodensity.   © 2026 Yuriy Bronshteyn, MD, FASE
+   balloon, its shaft and a lumen echodensity.
 
    HOW IT ATTACHES. abdomen.js (copied verbatim from the FAST package) registers its
    classifier with Body.setAbdomen(); this file re-registers a wrapper that classifies the

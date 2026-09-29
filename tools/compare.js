@@ -1,5 +1,6 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 // compare.js — prove dist/ behaves exactly like the master sources, in a real browser.
-// Usage: node tools/compare.js [outDir]          © 2026 Yuriy Bronshteyn, MD, FASE
+// Usage: node tools/compare.js [outDir]
 //
 // Ported from the FAST Exam Simulator v0.8 for the renal v0.3 interface (the v0.2 version drove
 // the preview page, which is gone). Opens index.html and dist/index.html side by side from

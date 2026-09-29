@@ -1,5 +1,5 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 /* profile.js — light email sign-in; progress kept in this browser's localStorage.
-   © 2026 Yuriy Bronshteyn, MD, FASE
 
    Not authentication. No password, no server: the email is simply the name of a local
    profile so several learners can share one device (switch user, export, erase).

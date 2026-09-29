@@ -1,6 +1,6 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 /* tte.js — probe pose generator for surface windows (ENGINE FILE, shared by the cardiac,
    gastric and FAST apps — copy verbatim, never fork; see TEE.ENGINE in vec.js).
-   © 2026 Yuriy Bronshteyn, MD, FASE
 
    The WINDOW TABLE lives in js/windows.js (one file per app) and is registered with
    TTE.setWindows(). This file only knows how to turn a window + a state into a pose.

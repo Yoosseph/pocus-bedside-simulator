@@ -1,7 +1,8 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 // test-phone.js — browser test of the phone-as-probe link and the sharper-image pass on the
 // BUILT pages (dist/), served over http with the offline mini broker. Needs Playwright + the
 // preinstalled Chromium; without them it says so and exits 0 (like compare.js).
-// Usage: node tools/test-phone.js [outDir]          © 2026 Yuriy Bronshteyn, MD, FASE
+// Usage: node tools/test-phone.js [outDir]
 //
 // What it proves, with synthetic DeviceOrientationEvents on the phone page (phone zeroed flat):
 //   - desktop + phone pair through the relay and upgrade to a direct WebRTC channel

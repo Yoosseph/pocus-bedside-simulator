@@ -1,9 +1,10 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 // mini-broker.js — a tiny MQTT-3.1.1-over-WebSocket broker for OFFLINE testing of js/link.js
 // (tools/test-link.js and the browser tests start it; it never ships and never runs in
 // production — the live app uses public brokers). Node core only: the WebSocket server side
 // is hand-rolled RFC 6455. Supports exactly what link.js uses: CONNECT/CONNACK, SUBSCRIBE
 // (qos 0) /SUBACK, PUBLISH qos 0 routed on exact topic match, PINGREQ/PINGRESP, DISCONNECT.
-// Usage: node tools/mini-broker.js [port]        © 2026 Yuriy Bronshteyn, MD, FASE
+// Usage: node tools/mini-broker.js [port]
 const http = require('http'), crypto = require('crypto');
 
 function start(port, cb) {

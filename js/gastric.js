@@ -1,6 +1,6 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 /* gastric.js — the stomach and its contents, the pancreas and vessels behind it, the
    pitfall structures, and the CASE model that sizes the antrum from a target volume.
-   © 2026 Yuriy Bronshteyn, MD, FASE
 
    Everything here is authored in the torso frame (mm; +X patient's left, +Y anterior,
    +Z cranial; midline at x = Body.P.X0 = −12). Body.classify() calls Gastric.classify()

@@ -1,7 +1,7 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 // shot-body.js — screenshot the two body drawings at a set of probe states, so a change to
 // them can be LOOKED AT rather than asserted, and check that they agree with each other and
 // with the readout.   Usage: node tools/shot-body.js [outDir] [--page dist]
-// © 2026 Yuriy Bronshteyn, MD, FASE
 //
 // Ported from the FAST Exam Simulator v0.8. It exists because of FAST v0.7: the front view drew
 // an angle the projection does not have, every test was green, and the only way anyone found

@@ -1,6 +1,6 @@
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
 /* app.js — the Renal-GU POCUS Simulator's Explore interface: free probe, rendering loop, the
    high-detail pass, freeze and save, and the case controls.
-   © 2026 Yuriy Bronshteyn, MD, FASE
 
    Ported from the FAST Exam Simulator v0.8 (app.js), which built this interface and corrected
    it against Yuriy's own field use. v0.3 is Explore only: the learner drives a curvilinear

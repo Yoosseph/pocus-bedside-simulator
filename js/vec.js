@@ -1,4 +1,5 @@
-/* vec.js — small 3D vector helpers. © 2026 Yuriy Bronshteyn, MD, FASE
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
+/* vec.js — small 3D vector helpers.
    Plain script (no modules) so the app also runs from file://. Exposes TEE.V. */
 (function (G) {
   'use strict';

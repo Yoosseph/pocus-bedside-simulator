@@ -1,4 +1,5 @@
-// build.js — generate the published dist/ folder.   © 2026 Yuriy Bronshteyn, MD, FASE
+/* © 2026 Yuriy Bronshteyn. All rights reserved. */
+// build.js — generate the published dist/ folder.
 // Usage: node tools/build.js            (no dependencies; plain node, nothing to install)
 //
 // WHY. netlify.toml publishes dist/, never the repo root, so the live site serves only what a
@@ -47,7 +48,7 @@ const ROOT = path.join(__dirname, '..'), DIST = path.join(ROOT, 'dist');
 const NS_OLD = 'TEE';                 // the shared namespace: names the TEE simulator this grew from
 const NS_NEW = 'Z$';                  // meaningless, and asserted to be unused in the source
 const BUNDLE = 'js/sim.js';
-const BANNER = '/* Renal-GU POCUS Simulator — © 2026 Yuriy Bronshteyn, MD, FASE. All rights reserved. */\n';
+const BANNER = '/* Renal-GU POCUS Simulator — © 2026 Yuriy Bronshteyn. All rights reserved. */\n';
 // The one string the build rewrites: the engine stamp's provenance note, which names the sibling
 // simulators. Nothing reads it (tools/verify.js and tools/regress.js read ENGINE.version only),
 // so blanking it is invisible to every check; it is reported on every run so it never goes quiet.
