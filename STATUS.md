@@ -1,4 +1,8 @@
-# Status — 23 Sep 2026 (v0.4: aorta beside the spine, phone probe, tilt under the image)
+# Status — 29 Sep 2026 (v0.5)
+
+v0.5 (Sep 2026): proprietary licence (LICENSE.txt), © headers, new footer; no change to the simulator. Everything below (v0.4, 23 Sep 2026) still describes the simulator.
+
+# v0.4 — 23 Sep 2026 (aorta beside the spine, phone probe, tilt under the image)
 
 Yuriy's three requests on v0.3, all done:
 
