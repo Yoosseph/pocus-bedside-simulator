@@ -1,6 +1,6 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 // regress.js — does the shared engine still draw the OTHER apps' reference images?
 // Usage: node tools/regress.js [path-to-other-app-folder]     (default ../fast-simulator-v0.1; also run it against ../gastric-simulator-v0.1)
-// © 2026 POCUS Bedside Simulator contributors
 //
 // Loads the other app twice: once entirely from its own folder (OLD), once with THIS package's
 // engine files (vec, anatomy, body, echo, tte) in place of its own (NEW), keeping its app files

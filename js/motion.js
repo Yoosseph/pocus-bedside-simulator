@@ -1,5 +1,5 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 /* motion.js — turns a phone's orientation sensor into probe angles (v0.11).
-   © 2026 POCUS Bedside Simulator contributors
 
    The phone is held like a probe: upright, screen toward the operator, bottom edge = probe
    face on the patient. In device coordinates (W3C: x = right across the screen, y = up the

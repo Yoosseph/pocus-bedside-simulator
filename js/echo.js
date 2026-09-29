@@ -1,5 +1,5 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 /* echo.js — 2D ultrasound sector: rasterise the imaging plane through the anatomy.
-   © 2026 POCUS Bedside Simulator contributors
 
    raster(pose, depthMM, px) samples the imaging plane and returns per-pixel material codes
    plus per-structure pixel counts and centroids. The same raster feeds the picture, the

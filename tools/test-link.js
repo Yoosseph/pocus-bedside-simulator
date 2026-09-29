@@ -1,5 +1,6 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 // test-link.js — offline check of the phone-probe pairing layer (js/link.js) and the QR
-// encoder (js/qr.js). Usage: node tools/test-link.js       © 2026 POCUS Bedside Simulator contributors
+// encoder (js/qr.js). Usage: node tools/test-link.js
 //
 // Starts the mini broker (tools/mini-broker.js) on a local port, then runs a host session
 // and a join session through it exactly as the app and the phone do — Node 22's built-in

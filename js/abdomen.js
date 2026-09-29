@@ -1,6 +1,7 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 /* abdomen.js — the FAST organs (kidneys, spleen, bladder, uterus or prostate, rectum, bowel,
    psoas), the peritoneal recesses as coats of free fluid, and the CASE model that sizes the
-   coats from a case's volume.   © 2026 POCUS Bedside Simulator contributors
+   coats from a case's volume.
 
    Everything is authored in the torso frame (mm; +X patient's left, +Y anterior, +Z cranial;
    midline x = Body.P.X0 = −12; xiphoid z = −62; pubis z = −412). Body.classify() calls

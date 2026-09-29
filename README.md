@@ -1,6 +1,8 @@
 # Renal-GU POCUS Simulator
 
-© 2026 POCUS Bedside Simulator contributors
+© 2026 POCUS Bedside Simulator contributors. All rights reserved.
+
+Every new version: update the footer version number and 'Last updated: Month Year'.
 
 A free, browser-based simulator for learning kidney and bladder point-of-care ultrasound: each kidney in long and short axis with hydronephrosis by grade, the bladder in transverse and sagittal with a Foley balloon, on a schematic adult body in which every image is computed from one model and the case you choose. Built on the protocol of Turk et al., *Point-of-Care Kidney and Genitourinary Ultrasound in Adults: Image Acquisition*, J. Vis. Exp. 208, e66802 (2024).
 

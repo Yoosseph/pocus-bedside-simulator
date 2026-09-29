@@ -1,32 +1,17 @@
+Renal-GU POCUS Simulator
 Copyright © 2026 POCUS Bedside Simulator contributors. All rights reserved.
 
-This is a free educational tool. Please use it, and please share it.
+This software and its associated content — including source code, clinical cases,
+explanatory text, images, simulated data, and visual design — are proprietary.
 
+No part of this work may be copied, reproduced, modified, distributed, published,
+sublicensed, sold, or used to create derivative works, in whole or in part, by any
+means, without the prior written permission of the copyright holder.
 
-YOU MAY
+Access to the hosted application for personal educational use does not grant any
+licence to the underlying code or content.
 
-  - Use this site to learn, and to teach.
-  - Share the link with students, trainees, colleagues and course participants.
-  - Show it in lectures, courses, grand rounds and other teaching.
+The software is provided "as is", without warranty of any kind. It is intended for
+education only; it is not medical advice and not a diagnostic device.
 
-
-YOU MAY NOT, without written permission from the copyright holder
-
-  - Copy, download or reuse the source code, in whole or in part.
-  - Modify it, build on it, or include it in another project.
-  - Host your own copy of it, or redistribute it.
-  - Use it commercially, or charge anyone for access to it.
-
-
-IMPORTANT
-
-This is a teaching tool, not a medical device. The anatomy it shows is deliberately
-simplified and schematic. It is not for diagnosis, and it must not be used to guide
-the care of any patient.
-
-The software is provided as is, with no warranty of any kind, express or implied.
-The copyright holder accepts no liability for any claim, damage or other loss
-arising from its use.
-
-
-For permission requests, please contact the copyright holder.
+Permission requests: contact Yuriy.

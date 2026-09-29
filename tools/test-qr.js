@@ -1,5 +1,6 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 // test-qr.js — round-trip the QR generator through a real decoder.
-// Usage: node tools/test-qr.js [outDir]            © 2026 POCUS Bedside Simulator contributors
+// Usage: node tools/test-qr.js [outDir]
 //
 // js/qr.js is hand-rolled (byte mode, EC level L, versions 1–10) and nothing else in the app
 // can tell whether it is right: a wrong module is still a tidy-looking square. So the matrices

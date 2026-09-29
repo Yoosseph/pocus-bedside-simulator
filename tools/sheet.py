@@ -1,3 +1,4 @@
+# © 2026 POCUS Bedside Simulator contributors. All rights reserved.
 import json, sys, base64
 from PIL import Image, ImageDraw
 # sheet.py — paste the tiles of tte-sheet.js into one PNG. Usage: python3 tools/sheet.py in.json out.png [cols] [tile px]

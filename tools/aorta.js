@@ -1,5 +1,6 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 // aorta.js — where does the abdominal aorta appear relative to the spine, from the flank windows?
-// Usage: node tools/aorta.js [win=ruq|luq] [dir=<js folder>]        © 2026 POCUS Bedside Simulator contributors
+// Usage: node tools/aorta.js [win=ruq|luq] [dir=<js folder>]
 //
 // Yuriy's rule (23 Sep 2026): from the right flank the abdominal aorta is always either just
 // anterior to the spine or partly hidden by it — never seen beyond (deeper than) the vertebral

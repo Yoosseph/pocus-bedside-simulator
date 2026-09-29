@@ -1,6 +1,6 @@
 # Publishing this app — what the live site may serve
 
-© 2026 POCUS Bedside Simulator contributors. The project-wide rule was decided 13 Sep 2026 and first applied
+© 2026 POCUS Bedside Simulator contributors. All rights reserved. The project-wide rule was decided 13 Sep 2026 and first applied
 to the POCUS Cardiac Simulator at v0.10, then to the DVT module at v0.4 and the gastric one at
 v0.3; this is its application to the Renal-GU POCUS Simulator, from v0.2.
 

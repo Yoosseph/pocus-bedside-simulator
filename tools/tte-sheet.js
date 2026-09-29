@@ -1,3 +1,4 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 // tte-sheet.js — render probe poses to a JSON contact sheet (then tools/sheet.py).
 // Usage: node tools/tte-sheet.js out.json [case options] 'ruq:u,v,rot,fan,rock[,depth[,press]]' ...   (explicit states)
 //        node tools/tte-sheet.js out.json --canon [case options]      (all calibrated views at their reference case, or the given case)
@@ -6,7 +7,6 @@
 // Case options: side=right|left grade=none|mild|moderate|severe extra=none|cyst|complex|parapelvic|mass|erp|stone|vessels|prominent
 //               length=110 cortex=8 echo=normal|increased  volume=empty|small|half|full|distended|<mL> shape=ellipsoid|cuboid|undefined|prism
 //               foley=none|balloon contents=clear|clot wall=normal|thick sex=f|m fluid=<mL>
-// © 2026 POCUS Bedside Simulator contributors
 const fs = require('fs');
 const TEE = require('./load')();
 const { TTE, Echo, Views, Renal } = TEE;

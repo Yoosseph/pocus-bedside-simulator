@@ -1,4 +1,5 @@
-// build.js — generate the published dist/ folder.   © 2026 POCUS Bedside Simulator contributors
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+// build.js — generate the published dist/ folder.
 // Usage: node tools/build.js            (no dependencies; plain node, nothing to install)
 //
 // WHY. netlify.toml publishes dist/, never the repo root, so the live site serves only what a
