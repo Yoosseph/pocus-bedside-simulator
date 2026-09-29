@@ -1,5 +1,5 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 /* probepage.js — the phone side of the phone-as-probe link (probe.html) (v0.11).
-   © 2026 POCUS Bedside Simulator contributors
 
    The phone streams, ~25×/s while anything changes:
      { t:'p', rot, fan, rock,   — degrees, decomposed from the motion sensor (motion.js)

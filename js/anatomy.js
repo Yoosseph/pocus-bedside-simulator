@@ -1,5 +1,5 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 /* anatomy.js — schematic normal adult heart as implicit 3D solids.
-   © 2026 POCUS Bedside Simulator contributors
 
    One fixed body frame, millimetres:  +X = patient's left, +Y = anterior, +Z = cranial.
    Origin = centre of the mitral annulus.

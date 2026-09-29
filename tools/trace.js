@@ -1,3 +1,4 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 // trace.js — numeric trace of the renal-GU model BEFORE rendering anything (CLAUDE.md rule 4).
 // Usage: node tools/trace.js [part=kidney|bladder|lines|all] [side=right|left] [grade=none,mild,moderate,severe] [extra=none|cyst|...] [length=110] [cortex=8]
 //        [volumes=empty,small,half,full,distended] [shapes=ellipsoid,...] [foley=none,balloon]
@@ -7,7 +8,6 @@
 // (2) BLADDER: each preset in each shape, with and without the balloon: the sequence down the
 //     suprapubic midline and across the lumen.
 // (3) LINES: the FAST axillary-line traces (materials at rib depth, first bone or air).
-// © 2026 POCUS Bedside Simulator contributors
 const TEE = require('./load')();
 const { V, Anatomy: A, Body: B, TTE, Renal } = TEE;
 const arg = {}; process.argv.slice(2).forEach(a => { const [k, v] = a.split('='); arg[k] = v; });

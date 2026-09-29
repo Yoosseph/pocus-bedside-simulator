@@ -1,4 +1,5 @@
-/* vec.js — small 3D vector helpers. © 2026 POCUS Bedside Simulator contributors
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* vec.js — small 3D vector helpers.
    Plain script (no modules) so the app also runs from file://. Exposes TEE.V. */
 (function (G) {
   'use strict';

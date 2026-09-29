@@ -1,5 +1,6 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 /* windows.js — the FAST simulator's surface windows (app file; the engine's tte.js turns a
-   window + state into a probe pose).   © 2026 POCUS Bedside Simulator contributors
+   window + state into a probe pose).
 
    Flank windows are patches AROUND the body: side 'right' | 'left', phi0 = the window's
    centre line in degrees from the anterior midline (positive toward the patient's left),

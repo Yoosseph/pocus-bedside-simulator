@@ -1,5 +1,5 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 /* views.js — the renal-GU views, their anatomic definitions and the scoring rule.
-   © 2026 POCUS Bedside Simulator contributors
 
    Each view has:
      window    'ruq' | 'luq' | 'pelvis'

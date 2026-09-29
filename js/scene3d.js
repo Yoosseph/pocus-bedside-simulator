@@ -1,5 +1,5 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 /* scene3d.js — 3D orientation inset (Canvas 2D, orthographic, hand-rolled).
-   © 2026 POCUS Bedside Simulator contributors
    Draws the stomach, pancreas, colon, gallbladder and the great vessels as translucent
    solids (the heart above them), the front of the abdominal wall as a wireframe, the probe
    on the skin, and the imaging wedge textured with the live image, cutting through the

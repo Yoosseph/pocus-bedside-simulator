@@ -1,6 +1,7 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 /* body.js — torso wall, ribs, sternum, pelvis, spine, lungs, diaphragm, liver.
    ENGINE FILE, shared by the cardiac, gastric and FAST apps (copy verbatim, never fork;
-   see TEE.ENGINE in vec.js).   © 2026 POCUS Bedside Simulator contributors
+   see TEE.ENGINE in vec.js).
 
    History. Cardiac simulator: torso ellipse, chest wall, six anterior ribs, sternum,
    asymmetric diaphragm, liver, thoracic spine. Gastric simulator: lumbar lordosis, the

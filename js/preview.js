@@ -1,7 +1,8 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 /* preview.js — v0.1 engine preview: the six renal-GU planes at their calibrated states, on any
    case, with a small sweep. The full Explore / Acquire / Measure interface is v0.2 (after the FAST
    interface exists, SPEC §1 decision 13); this page exists so the engine can be looked at in a
-   browser from the zip, with no tools.   © 2026 POCUS Bedside Simulator contributors */
+   browser from the zip, with no tools. */
 (function () {
   'use strict';
   var TEE = window.TEE, Views = TEE.Views, TTE = TEE.TTE, Echo = TEE.Echo, R = TEE.Renal;

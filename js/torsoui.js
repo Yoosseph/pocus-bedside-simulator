@@ -1,6 +1,6 @@
+/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
 /* torsoui.js — the probe controls on the body, for the renal-GU exam (ported from the FAST
    Exam Simulator v0.8, where these drawings were built and corrected against field use).
-   © 2026 POCUS Bedside Simulator contributors
 
    The renal-GU exam uses the FAST package's three windows, and two of them are on the FLANKS,
    where the footprint travels AROUND the body rather than across a flat front. One anterior drawing cannot show
