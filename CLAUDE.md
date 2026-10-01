@@ -41,7 +41,8 @@ low-urine-output algorithm). Abdominal screen convention: indicator marker on sc
   esbuild) would be the Linux builds. Build, test and screenshot in a separate Linux workspace
   (or on Windows), then bring the source files back.
 - Never claim something works without running or seeing it: Playwright screenshots, the
-  alignment test (organ offsets in mm, fail over 10 mm), verify.js when the engine is touched.
+  alignment test (`npm run align`; organ offsets in mm, fail over 10 mm), verify.js when the
+  engine is touched. SwiftShader cannot time the 3D scene: say so instead of quoting fps.
 - Desktop and tablet first; nothing breaks at 390 px; touch input tested.
 - Log every external repo, asset and snippet in `SOURCES.md`.
 - Keep `handoff.md` current at the end of every phase and before any long pause; rewrite stale

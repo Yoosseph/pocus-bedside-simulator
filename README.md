@@ -10,7 +10,9 @@ Start here: `handoff.md` (state and next steps), `CLAUDE.md` (rules), `SOURCES.m
 ```
 npm install
 npm run dev          # http://localhost:5173
-npm test             # unit tests (vitest)
+npm test             # unit tests + the engine ↔ body alignment test (vitest)
+npm run align        # print the alignment report
+npm run perf:worker  # ultrasound worker timings (after npm run build)
 npm run build        # typecheck + production build into dist/
 npm run shots        # screenshots of fixed states of dist/ (Playwright; set CHROMIUM if needed)
 npm run engine:verify   # the ultrasound engine's own checks + the engine lock
