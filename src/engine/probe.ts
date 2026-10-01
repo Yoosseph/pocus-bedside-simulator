@@ -42,6 +42,7 @@ export class Probe {
   private fan: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private fanEdge: THREE.LineLoop;
   private texture: THREE.CanvasTexture | null = null;
+  private texSize = '';
   private fanKey = '';
 
   constructor() {
@@ -108,7 +109,11 @@ export class Probe {
     const local = new THREE.Matrix4().makeBasis(ll, nn, nrm).setPosition(a);
     this.scan.matrix.multiplyMatrices(engineToWorld, local);
     this.scan.matrixWorldNeedsUpdate = true;
-    if (!this.texture || this.texture.image !== image) {
+    // a texture's GPU storage is fixed at its first upload: when the canvas changes size (coarse
+    // → settled → 2×/4×), a new texture is needed or the upload overflows (GL_INVALID_VALUE)
+    const size = `${image.width}x${image.height}`;
+    if (!this.texture || this.texture.image !== image || size !== this.texSize) {
+      this.texSize = size;
       this.texture?.dispose();
       this.texture = new THREE.CanvasTexture(image);
       this.texture.colorSpace = THREE.SRGBColorSpace;
