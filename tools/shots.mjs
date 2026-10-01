@@ -64,6 +64,12 @@ const STATES = [
   { name: 'bedside-phone', viewport: PHONE, touch: true },
   { name: 'suprapubic-phone', viewport: PHONE, touch: true, act: (a) => a.selectRegion('suprapubic'), us: true },
   { name: 'bedside-ao-desktop', viewport: DESKTOP, ao: true },
+  // the female body (own page: ?sex=female)
+  { name: 'female-bedside-desktop', viewport: DESKTOP, female: true },
+  { name: 'female-bedside-skin-desktop', viewport: DESKTOP, female: true, act: (a) => a.setLayer('skin', true) },
+  { name: 'female-right-flank-desktop', viewport: DESKTOP, female: true, act: (a) => a.selectRegion('right-flank'), us: true },
+  { name: 'female-left-flank-desktop', viewport: DESKTOP, female: true, act: (a) => a.selectRegion('left-flank'), us: true },
+  { name: 'female-suprapubic-desktop', viewport: DESKTOP, female: true, act: (a) => a.selectRegion('suprapubic'), us: true },
 ];
 
 const browser = await chromium.launch({
@@ -77,7 +83,7 @@ let failed = 0;
 const groups = new Map();
 for (const s of STATES) {
   if (only && !only.has(s.name)) continue;
-  const key = `${s.viewport.width}x${s.viewport.height}|${!!s.touch}|${!!s.ao}`;
+  const key = `${s.viewport.width}x${s.viewport.height}|${!!s.touch}|${!!s.ao}|${!!s.female}`;
   if (!groups.has(key)) groups.set(key, []);
   groups.get(key).push(s);
 }
@@ -89,7 +95,7 @@ for (const list of groups.values()) {
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
   const tLoad = Date.now();
-  await page.goto(g.ao ? `${url}${process.env.SHOT_QUERY ?? ''}` : `${url}?quality=low`);
+  await page.goto(g.ao ? `${url}${process.env.SHOT_QUERY ?? ''}` : `${url}?quality=low${g.female ? '&sex=female' : ''}`);
   await page.waitForFunction(() => window.__bedside?.getState().ready && !window.__bedside.getState().loading, null, { timeout: 300_000 });
   console.log(`     ${g.viewport.width}×${g.viewport.height}: body loaded in ${((Date.now() - tLoad) / 1000).toFixed(0)} s`);
   for (const s of list) {
