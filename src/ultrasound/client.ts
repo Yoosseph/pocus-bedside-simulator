@@ -2,7 +2,7 @@
  * The one thin typed adapter between the app and Yuriy's engine, which runs unchanged in a
  * Web Worker (engine.worker.ts). The main thread never waits on it: every call is a promise.
  */
-import type { EngineCase, EngineWindow, FrameResult, InitResult, NearestResult, PoseInfo, ProbeState, Quality, V3, WorkerRequest } from './types';
+import type { EngineGeometry, EngineCase, EngineWindow, FrameResult, InitResult, NearestResult, PoseInfo, ProbeState, Quality, V3, WorkerRequest } from './types';
 
 type Pending = { resolve: (v: any) => void; reject: (e: Error) => void };
 
@@ -54,6 +54,14 @@ export class EngineClient {
   }
   locate(win: EngineWindow, point: V3, v: number) {
     return this.call<{ u: number; v: number }>({ type: 'locate', win, point, v });
+  }
+  /** one drag step; null when a newer probe move superseded it */
+  async drag(win: EngineWindow, point: V3, state: ProbeState, depth: number, lim: { u: [number, number]; v: [number, number] }) {
+    const r = await this.call<{ u: number; v: number; clamped: boolean; frame: FrameResult | null } | { superseded: true }>({ type: 'drag', win, point, state, depth, lim });
+    return 'u' in r ? r : null;
+  }
+  geometry(grid: { win: EngineWindow; u: number; v: number }[]) {
+    return this.call<EngineGeometry>({ type: 'geometry', grid });
   }
   setCase(c: Partial<EngineCase>) {
     return this.call<EngineCase>({ type: 'setCase', c });

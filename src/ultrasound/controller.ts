@@ -6,7 +6,7 @@
  * and the "in this image" line are measured on the settled frame, as before.
  */
 import { EngineClient } from './client';
-import type { EngineCase, EngineWindow, FrameResult, InitResult, ProbeState, Quality, WindowInfo } from './types';
+import type { EngineCase, EngineWindow, FrameResult, InitResult, ProbeState, Quality, V3, WindowInfo } from './types';
 import { UltrasoundScreen } from './screen';
 import { getState, setState, store } from '../state/store';
 
@@ -53,6 +53,8 @@ export class UltrasoundController {
   screen: UltrasoundScreen | null = null;
   /** called with every displayed frame (the 3D probe and scan plane follow it) */
   onFrame?: (f: FrameResult, image: HTMLCanvasElement) => void;
+  /** a drag step was answered; clamped = the pointer is past the window's edge */
+  onDrag?: (clamped: boolean) => void;
   private inflight = false;
   private dirty: Quality | null = null;
   private settleTimer = 0;
@@ -96,6 +98,40 @@ export class UltrasoundController {
     setState({ win, probe, targetView: null });
     this.request('coarse');
     if (settle) this.settleSoon();
+  }
+  /**
+   * Dragging the probe over the skin: the newest skin point (engine mm) is located and imaged
+   * in one worker round trip. Points that arrive while one is in flight replace each other, so
+   * the image follows the hand at the worker's pace and never queues up behind it.
+   */
+  dragTo(point: V3) {
+    if (!this.info || getState().frozen) return;
+    this.cancelAnim();
+    this.dragPoint = point;
+    this.pumpDrag();
+  }
+  private dragPoint: V3 | null = null;
+  private dragBusy = false;
+  private pumpDrag() {
+    if (this.dragBusy || !this.dragPoint) return;
+    const point = this.dragPoint;
+    this.dragPoint = null;
+    this.dragBusy = true;
+    const { win, probe, depth } = getState();
+    const w = this.window(win)!;
+    const gen = ++this.gen;
+    clearTimeout(this.settleTimer);
+    this.client.drag(win, point, probe, depth, { u: w.u, v: w.v }).then((r) => {
+      if (r && gen === this.gen && !getState().frozen) {
+        setState({ probe: clampState(w, { ...getState().probe, u: r.u, v: r.v }), targetView: null });
+        this.onDrag?.(r.clamped);
+        if (r.frame) this.show(r.frame);
+      }
+    }).catch((e) => console.error(e)).finally(() => {
+      this.dragBusy = false;
+      if (this.dragPoint) this.pumpDrag();
+      else this.settleSoon();
+    });
   }
   nudge(key: keyof ProbeState, dv: number) {
     this.set({ [key]: (getState().probe[key] || 0) + dv } as Partial<ProbeState>);

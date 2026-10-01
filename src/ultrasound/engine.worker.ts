@@ -154,10 +154,42 @@ function locate(win: EngineWindow, point: V3, vHint: number) {
   return { u: (a + b) / 2, v };
 }
 
+/** the engine's own geometry, for the alignment (fit.ts, organs.ts) */
+function geometry(grid: { win: EngineWindow; u: number; v: number }[]) {
+  const skin = [];
+  for (const g of grid) {
+    const s = T.Body.surface(g.u, g.v, T.TTE.WINDOWS[g.win]);
+    if (s) skin.push({ win: g.win, p: v3(s.p), n: v3(s.n) });
+  }
+  const kid = (side: string) => { const k = T.Renal.kidney(side); return { c: v3(k.c), eL: v3(k.eL), eM: v3(k.eM), eA: v3(k.eA), r: v3(k.r) }; };
+  const b = T.Renal.bladder();
+  return { skin, kidneyRight: kid('right'), kidneyLeft: kid('left'), bladder: { c: v3(b.c), ax: v3(b.ax), mL: b.mL } };
+}
+
+/** a drag step: locate the skin point, then a coarse image of the probe there */
+async function drag(req: Extract<WorkerRequest, { type: 'drag' }>, gen: number) {
+  const { u, v } = locate(req.win, req.point, req.state.v);
+  const state = { ...req.state, u: Math.max(req.lim.u[0], Math.min(req.lim.u[1], u)), v: Math.max(req.lim.v[0], Math.min(req.lim.v[1], v)) };
+  const f = await frame({ type: 'frame', win: req.win, state, depth: req.depth, quality: 'coarse' }, gen);
+  // clamped: the point lies outside the window's range, so the probe stops at its edge. Measured
+  // along the skin (the depth difference between the two bodies' skins does not count): more
+  // than 12 mm between the pointer's point and the nearest skin point the window can reach
+  const sp = T.Body.surface(state.u, state.v, T.TTE.WINDOWS[req.win]);
+  let clamped = !sp;
+  if (sp) {
+    const d = [req.point[0] - sp.p[0], req.point[1] - sp.p[1], req.point[2] - sp.p[2]];
+    const dn = d[0] * sp.n[0] + d[1] * sp.n[1] + d[2] * sp.n[2];
+    clamped = Math.hypot(d[0] - dn * sp.n[0], d[1] - dn * sp.n[1], d[2] - dn * sp.n[2]) > 12;
+  }
+  return { u: state.u, v: state.v, clamped, frame: 'rgba' in f ? f : null };
+}
+
 let queue: Promise<void> = Promise.resolve();
 scope.onmessage = (ev: MessageEvent<{ rid: number; req: WorkerRequest }>) => {
   const { rid, req } = ev.data;
-  if (req.type === 'frame') frameGen++;
+  // anything that moves the probe makes a detail pass still running (or a frame still waiting)
+  // stale at once — a drag must never wait behind a 4× pass of where the probe used to be
+  if (req.type === 'frame' || req.type === 'drag') frameGen++;
   const gen = frameGen;
   // one request at a time, in order; a frame that is already stale when its turn comes is dropped
   queue = queue.then(async () => {
@@ -173,9 +205,15 @@ scope.onmessage = (ev: MessageEvent<{ rid: number; req: WorkerRequest }>) => {
         case 'nearest': result = nearest(req.win, req.state); break;
         case 'pose': { const p = T.TTE.pose(req.win, req.state); result = p ? poseInfo(p) : null; break; }
         case 'locate': result = locate(req.win, req.point, req.v); break;
+        case 'geometry': result = geometry(req.grid); break;
+        case 'drag':
+          if (gen !== frameGen) { result = { superseded: true }; break; }
+          result = await drag(req, gen);
+          break;
       }
       const r = result as FrameResult;
-      if (req.type === 'frame' && r && (r as any).rgba) scope.postMessage({ rid, ok: true, result }, [r.rgba.buffer]);
+      const rgba = req.type === 'frame' ? (r as any)?.rgba : req.type === 'drag' ? (result as any)?.frame?.rgba : null;
+      if (rgba) scope.postMessage({ rid, ok: true, result }, [rgba.buffer]);
       else scope.postMessage({ rid, ok: true, result });
     } catch (e) {
       scope.postMessage({ rid, ok: false, error: e instanceof Error ? `${e.message}\n${e.stack}` : String(e) });
