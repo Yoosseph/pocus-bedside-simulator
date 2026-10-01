@@ -30,7 +30,9 @@ export const LAYER_IDS: LayerId[] = LAYER_DEFS.map((l) => l.id);
 export const PEEL_STEPS = ['Nothing', 'Skin', 'Muscles', 'Vessels and nerves', 'Neighbouring organs'];
 
 /** the order layers are downloaded: what the opening view shows first */
-export const LOAD_ORDER: LayerId[] = ['muscles', 'skeleton', 'organs', 'arteries', 'veins', 'nerves', 'skin'];
+// the skin (0.5 MB, hidden by default) comes first: the probe sits on it and the alignment
+// is measured on it
+export const LOAD_ORDER: LayerId[] = ['skin', 'muscles', 'skeleton', 'organs', 'arteries', 'veins', 'nerves'];
 
 export function defaultLayers(): Record<LayerId, boolean> {
   return Object.fromEntries(LAYER_DEFS.map((l) => [l.id, l.defaultOn])) as Record<LayerId, boolean>;
