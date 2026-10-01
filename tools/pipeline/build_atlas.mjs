@@ -23,10 +23,12 @@ import { dedup, meshopt, prune, reorder, weld } from '@gltf-transform/functions'
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
+import { buildFemale } from './female.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=')));
 const SRC = args.src ?? 'tools/pipeline/raw/atlas/public/models';
-const OUT = args.out ?? 'public/models/male';
+const SEX = args.sex ?? 'male';
+const OUT = args.out ?? `public/models/${SEX}`;
 
 const atlas = JSON.parse(readFileSync(join(SRC, 'atlas.json'), 'utf8'));
 const chunks = atlas.chunks.map((c) => readFileSync(join(SRC, c.url.split('/').pop())));
@@ -80,8 +82,8 @@ function layerOf(p, style) {
 // ------------------------------------------------------------------ geometry
 const toRAS = (x, y, z) => [-x, z, y];
 
-function partArrays(p) {
-  const buf = chunks[p.chunk];
+function partArrays(p, from = chunks) {
+  const buf = from[p.chunk];
   const pos = new Float32Array(buf.buffer, buf.byteOffset + p.positions, p.vertexCount * 3);
   const nrm = new Int16Array(buf.buffer, buf.byteOffset + p.normals, p.vertexCount * 3);
   const idx = new Uint32Array(buf.buffer, buf.byteOffset + p.indices, p.indexCount);
@@ -124,9 +126,14 @@ function principalAxis(P) {
 const r4 = (v) => v.map((x) => +x.toFixed(4));
 
 // ------------------------------------------------------------------ build
-const parts = [];
-const geo = new Map();
-for (const p of atlas.parts) {
+let parts = [];
+let geo = new Map();
+if (SEX === 'female') {
+  const atlasF = JSON.parse(readFileSync(join(SRC, 'atlas-female.json'), 'utf8'));
+  const chunksF = atlasF.chunks.map((c) => readFileSync(join(SRC, c.url.split('/').pop())));
+  ({ parts, geo } = await buildFemale({ atlasF, chunksF, atlasM: atlas, chunksM: chunks, partArrays, styleOf, layerOf, bounds, principalAxis, r4 }));
+}
+else for (const p of atlas.parts) {
   const style = styleOf(p);
   const layer = layerOf(p, style);
   const g = partArrays(p);
@@ -247,7 +254,9 @@ function cast(origin, dir) {
   return { point: r4(hit.point.toArray()), normal: r4(n.toArray()) };
 }
 const kR = byName('Right kidney'), kL = byName('Left kidney');
-const hipR = byName('Right hip bone'), hipL = byName('Left hip bone');
+const FEMALE = SEX === 'female';
+// her pelvis is in parts (pubis, ilium, ischium); the symphysis is on the pubes
+const hipR = byName(FEMALE ? 'Right pubis' : 'Right hip bone'), hipL = byName(FEMALE ? 'Left pubis' : 'Left hip bone');
 const phi = (115 * Math.PI) / 180;
 // symphysis top: highest point of the hip bones within 2.5 cm of the midline
 let symTop = -Infinity;
@@ -258,18 +267,31 @@ let xiTip = null;
 { const P = geo.get(xi.key).P; for (let i = 0; i < P.length; i += 3) if (!xiTip || P[i + 2] < xiTip[2]) xiTip = [P[i], P[i + 1], P[i + 2]]; }
 let symFront = null;
 for (const h of [hipR, hipL]) { const P = geo.get(h.key).P; for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i]) < 0.025 && Math.abs(P[i + 2] - symTop) < 0.01 && (!symFront || P[i + 1] > symFront[1])) symFront = [P[i], P[i + 1], P[i + 2]]; }
-// external urethral meatus (where the Foley catheter enters): the tip of the glans along the
-// penis's axis (root of the corpora → glans), 2 mm proud of it
+// external urethral meatus (where the Foley catheter enters)
 const centroid = (P) => { const c = [0, 0, 0], n = P.length / 3; for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) c[k] += P[i + k] / n; return c; };
-const glansP = geo.get(byName('Glans penis').key).P, rootC = centroid(geo.get(byName('Corpus cavernosum of penis').key).P), glansC = centroid(glansP);
-const penisAxis = new THREE.Vector3(...glansC).sub(new THREE.Vector3(...rootC)).normalize();
-let tip = null, best = -Infinity;
-for (let i = 0; i < glansP.length; i += 3) { const d = glansP[i] * penisAxis.x + glansP[i + 1] * penisAxis.y + glansP[i + 2] * penisAxis.z; if (d > best) { best = d; tip = [glansP[i], glansP[i + 1], glansP[i + 2]]; } }
-const meatus = new THREE.Vector3(...tip).addScaledVector(penisAxis, 0.002);
+let meatus, meatusDir;
+if (!FEMALE) {
+  // the tip of the glans along the penis's axis (root of the corpora → glans), 2 mm proud of it
+  const glansP = geo.get(byName('Glans penis').key).P, rootC = centroid(geo.get(byName('Corpus cavernosum of penis').key).P), glansC = centroid(glansP);
+  meatusDir = new THREE.Vector3(...glansC).sub(new THREE.Vector3(...rootC)).normalize();
+  let tip = null, best = -Infinity;
+  for (let i = 0; i < glansP.length; i += 3) { const d = glansP[i] * meatusDir.x + glansP[i + 1] * meatusDir.y + glansP[i + 2] * meatusDir.z; if (d > best) { best = d; tip = [glansP[i], glansP[i + 1], glansP[i + 2]]; } }
+  meatus = new THREE.Vector3(...tip).addScaledVector(meatusDir, 0.002);
+} else {
+  // the female urethra (~4 cm, not in HRA) runs from the bladder neck down and forward to the
+  // vestibule: from the neck along that line to the skin
+  const neck = new THREE.Vector3(...centroid(geo.get(byName('Urinary bladder neck smooth muscle').key).P));
+  meatusDir = new THREE.Vector3(0, 0.45, -0.89).normalize();
+  const rc = new THREE.Raycaster(neck, meatusDir, 0, 0.3);
+  rc.firstHitOnly = true;
+  const h = rc.intersectObject(skin)[0];
+  if (!h) throw new Error('female meatus: no skin below the bladder neck');
+  meatus = h.point.clone().addScaledVector(meatusDir, 0.002);
+}
 const landmarks = {
   kidneyRight: kR.centre, kidneyLeft: kL.centre, bladder: byName('Urinary bladder').centre,
   xiphoidTip: r4(xiTip), symphysisTop: r4([0, symFront[1] - 0.012, symTop]),
-  meatus: r4(meatus.toArray()), meatusDir: r4(penisAxis.toArray()),
+  meatus: r4(meatus.toArray()), meatusDir: r4(meatusDir.toArray()),
 };
 const anchors = {
   // engine window ruq: mid-axillary line (phi0 -90°) at the right kidney's height
@@ -284,7 +306,22 @@ const anchors = {
 // ------------------------------------------------------------------ regions
 const ids = (names) => parts.filter((p) => names.some((n) => (n instanceof RegExp ? n.test(p.name) : p.name === n))).map((p) => p.key);
 const liver = parts.filter((p) => p.style === 'liver').map((p) => p.key);
-const regions = {
+const regions = FEMALE ? {
+  'right-flank': {
+    targets: [...ids([/^Right (kidney|renal|minor calyx|major calyx|hilum of kidney)/, 'Right ureter', 'Right adrenal gland', 'Gallbladder']), ...liver],
+    isolate: [...ids([/^Right (kidney|renal|minor calyx|major calyx|hilum of kidney)/, 'Right ureter', 'Right adrenal gland', 'Gallbladder', 'Right psoas major', 'Diaphragm', 'Inferior vena cava', 'Descending aorta',
+      /^Right (eighth|ninth|tenth|eleventh|twelfth) rib$/, /^Thoracic vertebra (11|12)$/, /^Lumbar vertebra [123]$/, 'Right quadratus lumborum']), ...liver],
+  },
+  'left-flank': {
+    targets: ids([/^Left (kidney|renal|minor calyx|major calyx|hilum of kidney)/, 'Left ureter', 'Left adrenal gland', 'Spleen']),
+    isolate: ids([/^Left (kidney|renal|minor calyx|major calyx|hilum of kidney)/, 'Left ureter', 'Left adrenal gland', 'Spleen', 'Left psoas major', 'Diaphragm', 'Descending aorta', 'Stomach', /pancrea/i,
+      /^Left (eighth|ninth|tenth|eleventh|twelfth) rib$/, /^Thoracic vertebra (11|12)$/, /^Lumbar vertebra [123]$/, 'Left quadratus lumborum']),
+  },
+  suprapubic: {
+    targets: ids([/^Urinary bladder/, /urinary bladder/i, 'Uterus', /uter(us|ine)|cervi|ovar/i, 'Vagina', 'Rectum']),
+    isolate: ids([/^Urinary bladder/, /urinary bladder/i, 'Uterus', /uter(us|ine)|cervi|ovar/i, 'Vagina', 'Rectum', 'Sacrum', /^(Right|Left) (pubis|ilium|ischium)$/, 'Left ureter', 'Right ureter']),
+  },
+} : {
   'right-flank': {
     targets: [...ids(['Right kidney', 'Right ureter', 'Right adrenal gland', 'Gallbladder']), ...liver],
     isolate: [...ids(['Right kidney', 'Right ureter', 'Right adrenal gland', 'Gallbladder', 'Right psoas major', 'Diaphragm', 'Inferior vena cava', 'Abdominal aorta',
@@ -300,6 +337,13 @@ const regions = {
     isolate: ids(['Urinary bladder', 'Prostate', 'Left seminal vesicle', 'Right seminal vesicle', 'Rectum', 'Urethra', 'Sacrum', 'Right hip bone', 'Left hip bone',
       'Left ureter', 'Right ureter', /deferent duct/]),
   },
+};
+// organ groups that move together in the alignment (organs.ts): the kidney's own internal parts
+// (HRA models them), the bladder's pieces
+const groups = {
+  kidneyRight: FEMALE ? ids([/^Right (kidney|renal (pyramid|papilla|column|pelvis)|minor calyx|major calyx|hilum of kidney)$/]) : ids(['Right kidney']),
+  kidneyLeft: FEMALE ? ids([/^Left (kidney|renal (pyramid|papilla|column|pelvis)|minor calyx|major calyx|hilum of kidney)$/]) : ids(['Left kidney']),
+  bladder: FEMALE ? ids([/^Urinary bladder/, /urinary bladder/i, /ureteral orifice/i]) : ids(['Urinary bladder']),
 };
 
 // ------------------------------------------------------------------ write GLBs
@@ -331,8 +375,10 @@ for (const layer of LAYERS) {
 }
 
 const manifest = {
-  sex: 'male',
-  source: 'BodyParts3D 4.0 (© DBCLS, CC BY 4.0), as processed by JFFTokki/female-atlas (MIT)',
+  sex: SEX,
+  source: FEMALE
+    ? 'HRA united-female v1.5 (HuBMAP, CC BY 4.0) + BodyParts3D 4.0 (© DBCLS, CC BY 4.0) parts warped into her body, both as processed by JFFTokki/female-atlas (MIT)'
+    : 'BodyParts3D 4.0 (© DBCLS, CC BY 4.0), as processed by JFFTokki/female-atlas (MIT)',
   frame: 'body RAS, metres: +X patient right, +Y anterior, +Z superior',
   layers: LAYERS,
   files,
@@ -340,6 +386,7 @@ const manifest = {
   anchors,
   landmarks,
   regions,
+  groups,
   generated: new Date().toISOString().slice(0, 10),
 };
 writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest));
