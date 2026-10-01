@@ -252,10 +252,40 @@ function serve(dir) {
     const r = await rotDrag(win, st);
     ok(r.worstKnob < 8 && r.worstFoot < 25 && r.rotErr < 1.5, `${win} ${label}: a 10° drag keeps the knob under the pointer (${r.worstKnob.toFixed(1)} px), turns the probe one-for-one (error ${r.rotErr.toFixed(2)}°) and the footprint never jumps (${r.worstFoot.toFixed(0)}° at most)`);
   }
-  // the footprint shortens as the indicator tips toward the viewer: the transverse position is visible on the body view
-  const len = async (rot) => { await ev(`window.RenalApp.setWindow('ruq'); window.RenalApp.set({ u: 0, v: -200, rot: ${rot}, fan: 0, rock: 0 }, true)`); await settle(400); return page.$eval('.torso-svg .foot', e => parseFloat(/scale\(([\d.]+)/.exec(e.parentNode.getAttribute('transform'))[1])); };
-  const lg = await len(0), tr = await len(-90), lg2 = await len(-180);
-  ok(lg > 0.95 && tr < 0.4 && lg2 > 0.95, `right flank: the footprint is full length along the body at rot 0 (${lg}), a short block with the ⊙ at the transverse position (${tr}), full length again at 180° (${lg2})`);
+  // YURIY'S CONVENTION (1 Oct): the flanks are drawn unrolled — up is the head; on the RIGHT flank anterior is screen RIGHT and
+  // posterior screen LEFT; on the LEFT flank anterior is screen LEFT and posterior screen RIGHT. The white knob sits on the
+  // footprint in line with the orange indicator dot, so the two always turn together.
+  const sideOf = async () => page.evaluate(() => { const c = document.querySelector('.torso-svg .ring').getBoundingClientRect(), d = document.querySelector('.torso-svg .foot-line').getBoundingClientRect(), k = document.querySelector('.torso-svg .knob').getBoundingClientRect(), dot = document.querySelector('.torso-svg .indicator').getBoundingClientRect();
+    const cx = c.x + c.width / 2, cy = c.y + c.height / 2, ang = (r) => Math.atan2(-(r.y + r.height / 2 - cy), r.x + r.width / 2 - cx) * 180 / Math.PI;
+    return { dot: ang(dot), knob: ang(k) }; });
+  const setLevel = async (win, rot) => { const W = await ev(`JSON.stringify(window.__N.TTE.WINDOWS['${win}'].home)`).then(JSON.parse); await ev(`window.RenalApp.setWindow('${win}'); window.RenalApp.set(${JSON.stringify({ u: 0, v: W.v, rot, fan: 0, rock: 0, press: 0 })}, true)`); await settle(450); };
+  const wrapd = (a) => ((a + 540) % 360) - 180;
+  for (const [win, rot, want, label] of [['ruq', 0, 90, 'head'], ['ruq', -90, 0, 'anterior (screen RIGHT)'], ['ruq', 90, 180, 'posterior (screen LEFT)'], ['luq', 0, 90, 'head'], ['luq', 90, 180, 'anterior (screen LEFT)'], ['luq', -90, 0, 'posterior (screen RIGHT)'], ['ruq', 180, -90, 'feet']]) {
+    await setLevel(win, rot);
+    const sd = await sideOf(), say = await page.$eval('.torso-svg .ind-lbl', e => e.textContent);
+    ok(Math.abs(wrapd(sd.dot - want)) < 12 && Math.abs(wrapd(sd.knob - sd.dot)) < 6, `${win} indicator ${label}: the orange dot is at ${sd.dot.toFixed(0)}° (wanted ${want}°) and the white knob beside it at ${sd.knob.toFixed(0)}°; the label says "${say}"`);
+  }
+  await setLevel('ruq', 0); ok(await page.$eval('#unrollNote', e => !e.hidden && /right of the drawing/.test(e.textContent)), 'the right flank says it is drawn unrolled and which side is the front');
+  await setLevel('luq', 0); ok(await page.$eval('#unrollNote', e => !e.hidden && /front is on the left/.test(e.textContent)), 'the left flank says the opposite');
+  await setLevel('pelvis', 0); ok(await page.$eval('#unrollNote', e => e.hidden), 'the suprapubic window has no such note (it faces the viewer)');
+  // the knob can always be grabbed: it lies inside the drawing at every rotation on both flanks
+  for (const win of ['ruq', 'luq']) for (const rot of [-180, -135, -90, -45, 0, 45, 90, 135]) {
+    await setLevel(win, rot);
+    const inside = await page.evaluate(() => { const s = document.querySelector('.torso-svg').getBoundingClientRect(), k = document.querySelector('.torso-svg .knob').getBoundingClientRect(); return k.left >= s.left - 0.5 && k.right <= s.right + 0.5 && k.top >= s.top - 0.5 && k.bottom <= s.bottom + 0.5; });
+    if (!inside) ok(false, `${win} rot ${rot}: the knob lies outside the drawing`);
+  }
+  ok(true, 'the knob stays inside the drawing at 16 flank rotations');
+  // turning by mouse moves the white knob and the orange dot the SAME way
+  for (const win of ['ruq', 'luq']) {
+    await setLevel(win, 0);
+    const c = await page.$eval('.torso-svg .ring', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), k0 = await page.$eval('.torso-svg .knob', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    const R = Math.hypot(k0[0] - c[0], k0[1] - c[1]), a0 = Math.atan2(k0[1] - c[1], k0[0] - c[0]), before = await sideOf();
+    await page.mouse.move(k0[0], k0[1]); await page.mouse.down();
+    for (const deg of [4, 8, 12]) { const a = a0 + deg * Math.PI / 180; await page.mouse.move(c[0] + R * Math.cos(a), c[1] + R * Math.sin(a), { steps: 2 }); await settle(70); }
+    await page.mouse.up(); await settle(200);
+    const after = await sideOf(), dDot = wrapd(after.dot - before.dot), dKnob = wrapd(after.knob - before.knob), dRot = (await state()).rot;
+    ok(Math.sign(dDot) === Math.sign(dKnob) && Math.abs(dDot - dKnob) < 5 && Math.abs(dKnob) > 8, `${win}: a 12° pointer turn moves the orange dot ${dDot.toFixed(0)}° and the white knob ${dKnob.toFixed(0)}° — the same way (the probe turned ${dRot.toFixed(0)}°)`);
+  }
   await page.click('#modeTabs button[data-mode="measure"]'); await settle(500); await page.click('#modeTabs button[data-mode="explore"]'); await settle(500);
 
   console.log('— 390 px, both modes, light and dark —');
