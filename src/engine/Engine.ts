@@ -1,87 +1,131 @@
 /**
  * The imperative 3D engine (Dental Scope pattern): owns Three.js and the render loop,
  * subscribes to the app store, never re-renders React per frame. Renders on demand.
+ *
+ * Frames
+ *   body RAS (manifest, GLBs): metres, +X patient right, +Y anterior, +Z superior.
+ *   world: metres, +Y up; the bed along Z with the head at -Z: world = (-x, y, -z) + offset.
+ *   engine: Yuriy's body frame, mm, +x patient left, +y anterior, +z cranial (alignment.ts).
  */
 import * as THREE from 'three';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
 import { REGION_BY_ID, type RegionId } from '../anatomy/regions';
-import { loadManifest, type GroupId, type Manifest } from '../anatomy/manifest';
+import { loadManifest, type LayerId, type Manifest, type Vec3 } from '../anatomy/manifest';
+import { LAYER_IDS, LOAD_ORDER } from '../anatomy/layers';
 import { actions, getState, setState, store, type AppState } from '../state/store';
-import { groupsNeeded } from '../state/visibility';
+import { cutLayers, partFilter } from '../state/visibility';
 import { Animator } from './animator';
 import { AssetLoader } from './assets';
+import { Anatomy } from './anatomy';
 import { BED, FoleyKit, buildBed } from './bed';
-import { Body } from './body';
 import { CameraRig } from './camera';
 import { Hotspots } from './hotspots';
-import { buildStage } from './stage';
+import { Probe } from './probe';
+import { ContactShadow, Pipeline, buildStage } from './stage';
+import { UltrasoundController } from '../ultrasound/controller';
+import { engineDirToRAS, engineToRAS, fitSimilarity, rasToEngine, engineAxesToRAS, type Similarity } from '../ultrasound/alignment';
+import type { FrameResult } from '../ultrasound/types';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
-(THREE.BufferGeometry.prototype as unknown as { computeBoundsTree: typeof computeBoundsTree }).computeBoundsTree = computeBoundsTree;
-(THREE.BufferGeometry.prototype as unknown as { disposeBoundsTree: typeof disposeBoundsTree }).disposeBoundsTree = disposeBoundsTree;
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 
-/** the bedside framing: from the patient's right, at the foot end, looking at the bed */
 const BEDSIDE = {
-  target: new THREE.Vector3(0, 0.66, 0.08),
-  direction: new THREE.Vector3(-0.78, 0.62, 0.62).normalize(),
-  /** portrait screens: from the foot end, so the bed's length runs up the screen */
-  portrait: new THREE.Vector3(-0.32, 0.8, 0.75).normalize(),
-  radius: 1.08,
+  target: new THREE.Vector3(0, 0.72, 0.02),
+  direction: new THREE.Vector3(-0.78, 0.62, 0.52).normalize(),
+  portrait: new THREE.Vector3(-0.3, 0.82, 0.72).normalize(),
+  radius: 0.86,
 };
+/** how far below the skin the inspection cut-away is centred, and its radius (m) */
+const CUT = { depth: 0.05, radius: 0.115 };
 
 export class Engine {
   readonly scene = new THREE.Scene();
   readonly animator = new Animator();
   readonly renderer: THREE.WebGLRenderer;
   readonly rig: CameraRig;
-  body: Body | null = null;
+  readonly us: UltrasoundController;
+  anatomy: Anatomy | null = null;
   manifest: Manifest | null = null;
+  /** engine → body RAS (rough fit, see alignment.ts) */
+  sim: Similarity | null = null;
+  readonly bodyRoot = new THREE.Group();
   readonly foley = new FoleyKit();
+  readonly probe = new Probe();
   private hotspots: Hotspots;
+  private pipeline: Pipeline;
+  private shadow = new ContactShadow();
+  private ground: THREE.Object3D[];
   private loader = new AssetLoader();
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
   private down: { x: number; y: number; t: number } | null = null;
+  private drag: { pointerId: number } | null = null;
+  private locating = false;
+  private pendingLocate: THREE.Vector3 | null = null;
   private needsRender = true;
+  private aoDue = false;
+  private lastMotion = 0;
   private lastT = performance.now();
   private raf = 0;
   private unsub: (() => void)[] = [];
   private resizeObs?: ResizeObserver;
   private size = { w: 1, h: 1 };
   private disposed = false;
-  /** frames drawn (tests read it) */
+  private tooltip: HTMLDivElement;
+  private hoverT = 0;
+  private hoverKey: string | null = null;
+  /** world contact of the probe and the world beam direction (for the cut-away and the camera) */
+  private contact = new THREE.Vector3();
+  private beam = new THREE.Vector3(0, -1, 0);
   frames = 0;
+  /** the user has moved the camera since the last automatic framing */
+  private userMoved = false;
+  /** when the scene was last drawn (tests wait for quiet) */
+  lastRender = 0;
 
   constructor(private container: HTMLElement, labelLayer: HTMLElement) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const params = new URLSearchParams(location.search);
+    const low = params.get('quality') === 'low';
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: low });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.renderer.toneMappingExposure = 1.0;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.VSMShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
     this.renderer.domElement.className = 'scene-canvas';
     container.appendChild(this.renderer.domElement);
 
-    // honour reduced motion: camera moves jump instead of flying (also what the screenshot tests use)
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.animator.reducedMotion = !!reduce?.matches;
     reduce?.addEventListener?.('change', (e) => (this.animator.reducedMotion = e.matches));
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 40);
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.02, 40);
     this.rig = new CameraRig(camera, this.renderer.domElement, this.animator);
-    this.rig.controls.addEventListener('change', () => (this.needsRender = true));
-    this.rig.onUserInteract = () => actions.setHover(null);
+    this.rig.controls.addEventListener('change', () => { this.needsRender = true; this.motion(); });
+    this.rig.onUserInteract = () => { this.userMoved = true; actions.setHover(null); };
 
-    buildStage(this.scene, this.renderer);
-    this.scene.add(buildBed(), this.foley.group);
+    ({ ground: this.ground } = buildStage(this.scene, this.renderer, this.shadow));
+    this.scene.add(this.shadow.group, buildBed(), this.foley.group, this.bodyRoot, this.probe.group, this.probe.scan);
+    this.bodyRoot.matrixAutoUpdate = false;
     this.hotspots = new Hotspots(labelLayer, (id) => actions.selectRegion(id), (id) => actions.setHover(id));
     this.scene.add(this.hotspots.group);
+    const mobile = window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent);
+    this.pipeline = new Pipeline(this.renderer, this.scene, camera, !low && !mobile);
+
+    this.tooltip = document.createElement('div');
+    this.tooltip.className = 'part-tooltip';
+    this.tooltip.hidden = true;
+    container.appendChild(this.tooltip);
+
+    this.us = new UltrasoundController();
+    this.us.onFrame = (f, img) => this.onFrame(f, img);
 
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', this.onPointerDown);
     el.addEventListener('pointermove', this.onPointerMove);
     el.addEventListener('pointerup', this.onPointerUp);
-    el.addEventListener('pointerleave', () => actions.setHover(null));
+    el.addEventListener('pointercancel', this.onPointerUp);
+    el.addEventListener('pointerleave', () => { actions.setHover(null); this.setTooltip(null); });
+    el.addEventListener('wheel', this.onWheel, { capture: true, passive: false });
     window.addEventListener('keydown', this.onKey);
     this.resizeObs = new ResizeObserver(() => this.resize());
     this.resizeObs.observe(container);
@@ -89,72 +133,173 @@ export class Engine {
     this.frameBedside(0);
   }
 
+  // ------------------------------------------------------------------ start-up
   async start() {
-    const s = getState();
     try {
-      setState({ loading: { label: 'Patient', progress: 0 } });
-      const manifest = await loadManifest(s.sex);
+      setState({ loading: { label: 'Anatomy', progress: 0 } });
+      const manifest = await loadManifest(getState().sex);
       if (this.disposed) return;
       this.manifest = manifest;
-      const body = new Body(manifest, this.loader);
-      this.body = body;
-      this.scene.add(body.root);
-      await body.loadGroup('skin', (p) => setState({ loading: { label: 'Patient', progress: p } }));
-      if (this.disposed) return;
-      body.skin?.geometry.computeBoundsTree?.();
-      setState({ loaded: { ...getState().loaded, skin: true } });
+      this.placeBody(manifest);
+      const anatomy = new Anatomy(manifest, this.loader, `${import.meta.env.BASE_URL}models/${manifest.sex}/`);
+      this.anatomy = anatomy;
+      this.bodyRoot.add(anatomy.root);
       for (const id of Object.keys(manifest.anchors) as RegionId[]) {
         const a = manifest.anchors[id];
-        this.hotspots.add(id, body.toWorld(a.point), body.dirToWorld(a.normal).normalize());
+        this.hotspots.add(id, this.toWorld(a.point), this.dirToWorld(a.normal));
       }
-      // the catheter runs to the urethral meatus: just below and in front of the suprapubic window
       const sp = manifest.anchors.suprapubic.point;
-      this.foley.connect(body.toWorld([sp[0], sp[1] + 0.035, sp[2] - 0.075]));
-      body.applyLayers(getState().layers);
+      this.foley.connect(this.toWorld([sp[0], sp[1] + 0.03, sp[2] - 0.085]));
+      this.unsub.push(store.subscribe((st, prev) => this.onState(st, prev)));
+      this.applyVisibility(getState());
+      this.loop();
+      // the alignment needs both the body's and the engine's landmarks
+      this.us.client.ready.then((info) => {
+        if (this.disposed || !this.manifest) return;
+        const lm = this.manifest.landmarks, el = info.landmarks;
+        const keys = ['kidneyRight', 'kidneyLeft', 'xiphoidTip', 'symphysisTop'] as const;
+        this.sim = fitSimilarity(
+          Object.fromEntries(keys.map((k) => [k, engineAxesToRAS(el[k])])) as Record<string, Vec3>,
+          Object.fromEntries(keys.map((k) => [k, lm[k]])) as Record<string, Vec3>,
+        );
+        console.info('engine → body alignment (rough): scale', this.sim.s.toFixed(3), 'residuals mm', this.sim.residualMm);
+        const last = this.us.lastFrame;
+        if (last && getState().region) this.onFrame(last, this.us.screen?.image ?? document.createElement('canvas'));
+      });
+      // layers in order: what the opening view shows first
+      let done = 0;
+      for (const id of LOAD_ORDER) {
+        setState({ loading: { label: labelOf(id), progress: done / LOAD_ORDER.length } });
+        await anatomy.loadLayer(id, (p) => setState({ loading: { label: labelOf(id), progress: (done + p) / LOAD_ORDER.length } }));
+        if (this.disposed) return;
+        done++;
+        setState({ loaded: { ...getState().loaded, [id]: true } });
+        this.applyVisibility(getState());
+        this.shadow.dirty = true;
+        this.needsRender = true;
+        if (id === 'skin') anatomy.prepareRaycast('skin');
+      }
       setState({ loading: null });
+      this.scheduleBVH();
     } catch (e) {
       setState({ loading: null, error: e instanceof Error ? e.message : String(e) });
     }
-    this.unsub.push(store.subscribe((st, prev) => this.onState(st, prev)));
-    this.onState(getState(), { ...getState(), region: null });
-    this.needsRender = true;
-    this.loop();
+  }
+
+  /** build the pickers in idle time, one layer at a time */
+  private scheduleBVH() {
+    const todo = LAYER_IDS.filter((id) => id !== 'skin');
+    const next = () => {
+      if (this.disposed || !todo.length || !this.anatomy) return;
+      this.anatomy.prepareRaycast(todo.shift()!);
+      (window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 50)))(next);
+    };
+    setTimeout(next, 400);
+  }
+
+  private placeBody(m: Manifest) {
+    const skin = m.parts.find((p) => p.name === 'Skin') ?? m.parts[0];
+    const [lo, hi] = skin.bounds;
+    const sink = 0.012, headMargin = 0.08;
+    const mat = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1));
+    mat.setPosition(0, BED.mattressTop - sink - lo[1], -BED.length / 2 + headMargin + hi[2]);
+    this.bodyRoot.matrix.copy(mat);
+    this.bodyRoot.matrixWorldNeedsUpdate = true;
+    this.bodyRoot.updateMatrixWorld(true);
+  }
+  toWorld(p: Vec3, out = new THREE.Vector3()) { return out.set(p[0], p[1], p[2]).applyMatrix4(this.bodyRoot.matrix); }
+  dirToWorld(d: Vec3, out = new THREE.Vector3()) { return out.set(d[0], d[1], d[2]).transformDirection(this.bodyRoot.matrix); }
+  toRAS(w: THREE.Vector3): Vec3 {
+    const p = w.clone().applyMatrix4(new THREE.Matrix4().copy(this.bodyRoot.matrix).invert());
+    return [p.x, p.y, p.z];
+  }
+  /** engine millimetres → world (incl. the engine frame's reflection) */
+  engineToWorldMatrix(): THREE.Matrix4 {
+    const { R, s, t } = this.sim!;
+    const m = new THREE.Matrix4().set(
+      -s * R[0] / 1000, s * R[1] / 1000, s * R[2] / 1000, t[0],
+      -s * R[3] / 1000, s * R[4] / 1000, s * R[5] / 1000, t[1],
+      -s * R[6] / 1000, s * R[7] / 1000, s * R[8] / 1000, t[2],
+      0, 0, 0, 1,
+    );
+    return new THREE.Matrix4().multiplyMatrices(this.bodyRoot.matrix, m);
   }
 
   // ------------------------------------------------------------------ state
   private onState(s: AppState, prev: AppState) {
     if (s.region !== prev.region) {
-      if (s.region) this.flyToRegion(s.region);
-      else this.frameBedside();
+      if (s.region) {
+        const r = REGION_BY_ID[s.region];
+        this.us.enterWindow(r.window, r.startView);
+        this.flyToRegion(s.region);
+      } else {
+        this.probe.hide();
+        this.frameBedside();
+      }
     }
-    if (s.layers !== prev.layers || s.region !== prev.region) {
-      this.ensureGroups(s);
-      this.body?.applyLayers(s.layers);
+    if (s.layers !== prev.layers || s.region !== prev.region || s.isolate !== prev.isolate || s.peelDepth !== prev.peelDepth) {
+      this.applyVisibility(s);
+      this.shadow.dirty = true;
     }
+    if (s.selected !== prev.selected) this.anatomy?.setHighlight(s.selected?.key ?? null);
     this.needsRender = true;
+    this.motion();
   }
 
-  private ensureGroups(s: AppState) {
-    const body = this.body;
-    if (!body || !this.manifest) return;
-    const regionGroups: GroupId[] = s.region ? this.manifest.regions[s.region].groups : [];
-    const need = groupsNeeded(s.layers, regionGroups).filter((g) => !getState().loaded[g]);
-    for (const g of need) {
-      setState({ loading: { label: labelFor(g), progress: 0 } });
-      body.loadGroup(g, (p) => setState({ loading: { label: labelFor(g), progress: p } })).then(() => {
-        setState({ loaded: { ...getState().loaded, [g]: true }, loading: null });
-        body.applyLayers(getState().layers);
-        this.needsRender = true;
-      }).catch((e) => setState({ loading: null, error: `Could not load ${g}: ${e instanceof Error ? e.message : e}` }));
+  private applyVisibility(s: AppState) {
+    const a = this.anatomy;
+    if (!a || !this.manifest) return;
+    for (const id of LAYER_IDS) a.setLayerVisible(id, s.layers[id]);
+    a.setPartsVisible(partFilter({ region: s.region, isolate: s.isolate, regions: this.manifest.regions }));
+    if (s.region) a.setExempt(new Set(this.manifest.regions[s.region].targets));
+    this.updateCut();
+  }
+
+  private updateCut() {
+    const a = this.anatomy, s = getState();
+    if (!a) return;
+    if (!s.region || !this.probe.group.visible) { a.setCut(new Set(), null, CUT.radius); return; }
+    const c = this.contact.clone().addScaledVector(this.beam, CUT.depth);
+    const r = this.toRAS(c);
+    a.setCut(cutLayers(s.region, s.peelDepth), new THREE.Vector3(...r), CUT.radius);
+  }
+
+  // ------------------------------------------------------------------ the probe follows the engine
+  private onFrame(f: FrameResult, image: HTMLCanvasElement) {
+    if (!this.sim || !getState().region) return;
+    const p = f.pose;
+    const contact = this.toWorld(engineToRAS(this.sim, p.surf));
+    const beam = this.dirToWorld(engineDirToRAS(this.sim, p.n)).normalize();
+    const ind = this.dirToWorld(engineDirToRAS(this.sim, p.i)).normalize();
+    // sit the probe on the mesh skin: cast along the beam from outside
+    let snapped = contact.clone();
+    const skin = this.anatomy?.layers.get('skin')?.mesh;
+    if (skin) {
+      this.raycaster.set(contact.clone().addScaledVector(beam, -0.12), beam);
+      this.raycaster.far = 0.3;
+      (this.raycaster as THREE.Raycaster & { firstHitOnly?: boolean }).firstHitOnly = true;
+      const hit = this.raycaster.intersectObject(skin, false)[0];
+      if (hit) snapped = hit.point.clone();
+      this.raycaster.far = Infinity;
+      (this.raycaster as THREE.Raycaster & { firstHitOnly?: boolean }).firstHitOnly = false;
     }
+    const press = (getState().probe.press || 0) / 1000;
+    this.contact.copy(snapped);
+    this.beam.copy(beam);
+    this.probe.place(snapped.clone().addScaledVector(beam, press * 0.5), beam, ind);
+    const m = new THREE.Matrix4().makeTranslation(snapped.x - contact.x, snapped.y - contact.y, snapped.z - contact.z).multiply(this.engineToWorldMatrix());
+    this.probe.setFrame(f, image, m);
+    this.updateCut();
+    this.needsRender = true;
+    this.motion();
   }
 
   // ------------------------------------------------------------------ camera
   frameBedside(duration = 1.2) {
+    this.userMoved = false;
     const portrait = this.rig.camera.aspect < 0.8;
     const dir = portrait ? BEDSIDE.portrait : BEDSIDE.direction;
-    // a portrait screen frames the bed's length, not its bounding sphere's width
-    const dist = this.rig.distanceFor(BEDSIDE.radius, portrait ? 0.8 : 1.08);
+    const dist = this.rig.distanceFor(BEDSIDE.radius, portrait ? 0.82 : 1.05);
     if (duration <= 0) {
       this.rig.set(BEDSIDE.target.clone().addScaledVector(dir, dist), BEDSIDE.target);
       this.needsRender = true;
@@ -164,76 +309,204 @@ export class Engine {
   }
 
   flyToRegion(id: RegionId, duration = 1.2) {
-    const body = this.body;
+    this.userMoved = false;
     const a = this.manifest?.anchors[id];
-    if (!body || !a) return;
+    if (!a) return;
     const region = REGION_BY_ID[id];
-    const p = body.toWorld(a.point);
-    const n = body.dirToWorld(a.normal).normalize();
-    // look slightly into the body, from the region's framing direction
-    const center = p.clone().addScaledVector(n, -0.05);
-    const dir = body.dirToWorld(region.frame.dir).normalize();
-    this.rig.focusSphere(center, region.frame.radius, { direction: dir, duration, padding: 1.1 });
+    const p = this.toWorld(a.point), n = this.dirToWorld(a.normal);
+    const center = p.addScaledVector(n, -0.06);
+    const dir = this.dirToWorld(region.frame.dir).normalize();
+    // the ultrasound panel covers the right of a wide screen: aim a little to its left
+    this.rig.focusSphere(center, region.frame.radius, { direction: dir, duration, padding: 1.05 });
   }
 
   // ------------------------------------------------------------------ input
-  private setPointer(e: PointerEvent) {
+  private setPointer(e: PointerEvent | WheelEvent) {
     const r = this.renderer.domElement.getBoundingClientRect();
     this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    this.raycaster.setFromCamera(this.pointer, this.rig.camera);
+  }
+  private hitProbe(): boolean {
+    if (!this.probe.group.visible) return false;
+    return this.raycaster.intersectObjects(this.probe.grab, false).length > 0;
+  }
+  private hitSkin(): THREE.Vector3 | null {
+    const skin = this.anatomy?.layers.get('skin');
+    if (!skin?.bvh) return null;
+    (this.raycaster as THREE.Raycaster & { firstHitOnly?: boolean }).firstHitOnly = true;
+    const h = this.raycaster.intersectObject(skin.mesh, false)[0];
+    (this.raycaster as THREE.Raycaster & { firstHitOnly?: boolean }).firstHitOnly = false;
+    return h ? h.point : null;
   }
   private pickHotspot(): RegionId | null {
-    this.raycaster.setFromCamera(this.pointer, this.rig.camera);
     const hits = this.raycaster.intersectObjects(this.hotspots.hitMeshes, false);
-    if (!hits.length) return null;
-    // the spot must not be hidden behind the body
-    const skin = this.body?.skin;
-    if (skin) {
-      const s = this.raycaster.intersectObject(skin, false)[0];
-      if (s && s.distance < hits[0].distance - 0.02) return null;
-    }
-    return hits[0].object.userData.region as RegionId;
+    return hits.length ? (hits[0].object.userData.region as RegionId) : null;
   }
+
   private onPointerDown = (e: PointerEvent) => {
     this.down = { x: e.clientX, y: e.clientY, t: performance.now() };
-  };
-  private onPointerMove = (e: PointerEvent) => {
-    if (e.pointerType !== 'mouse' || this.down) return;
+    if (!getState().region || !this.probe.group.visible) return;
     this.setPointer(e);
-    const id = this.pickHotspot();
-    actions.setHover(id);
-    this.renderer.domElement.style.cursor = id ? 'pointer' : '';
+    // grab the probe — or the skin within 7 cm of it — to slide it
+    let grab = this.hitProbe();
+    if (!grab) {
+      const s = this.hitSkin();
+      grab = !!s && s.distanceTo(this.contact) < 0.07;
+    }
+    if (grab) {
+      this.drag = { pointerId: e.pointerId };
+      this.rig.controls.enabled = false;
+      this.renderer.domElement.setPointerCapture(e.pointerId);
+      this.renderer.domElement.style.cursor = 'grabbing';
+      this.setTooltip(null);
+      e.preventDefault();
+    }
   };
+
+  private onPointerMove = (e: PointerEvent) => {
+    this.setPointer(e);
+    if (this.drag) {
+      const s = this.hitSkin();
+      if (s) this.locate(s);
+      return;
+    }
+    if (e.pointerType !== 'mouse' || this.down) return;
+    const spot = this.pickHotspot();
+    actions.setHover(spot);
+    if (getState().region && this.hitProbe()) {
+      this.renderer.domElement.style.cursor = 'grab';
+      this.setTooltip(null);
+      return;
+    }
+    this.renderer.domElement.style.cursor = spot ? 'pointer' : '';
+    // part names under the cursor (throttled)
+    const now = performance.now();
+    if (now - this.hoverT < 60) return;
+    this.hoverT = now;
+    const hit = spot ? null : this.anatomy?.pick(this.raycaster);
+    this.setTooltip(hit ? { name: hit.part.name, system: hit.part.system, x: e.clientX, y: e.clientY, key: hit.part.key } : null);
+  };
+
   private onPointerUp = (e: PointerEvent) => {
     const d = this.down;
     this.down = null;
+    if (this.drag) {
+      this.drag = null;
+      this.rig.controls.enabled = true;
+      this.renderer.domElement.style.cursor = '';
+      return;
+    }
     if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 500) return;
     this.setPointer(e);
-    const id = this.pickHotspot();
-    if (id) actions.selectRegion(id);
+    const spot = this.pickHotspot();
+    if (spot) { actions.selectRegion(spot); return; }
+    const hit = this.anatomy?.pick(this.raycaster);
+    actions.select(hit ? { key: hit.part.key, name: hit.part.name, system: hit.part.system } : null);
   };
+
+  /** wheel over the probe turns it (the indicator); elsewhere it zooms */
+  private onWheel = (e: WheelEvent) => {
+    if (!getState().region || !this.probe.group.visible) return;
+    this.setPointer(e);
+    if (!this.hitProbe()) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    this.us.nudge('rot', e.deltaY > 0 ? 3 : -3);
+  };
+
+  /** skin point (world) → the window's (u, v), asked of the engine; latest wins */
+  private locate(world: THREE.Vector3) {
+    if (!this.sim) return;
+    if (this.locating) { this.pendingLocate = world.clone(); return; }
+    this.locating = true;
+    const s = getState();
+    const p = rasToEngine(this.sim, this.toRAS(world));
+    this.us.client.locate(s.win, p, s.probe.v).then(({ u, v }) => {
+      this.us.set({ u, v });
+    }).finally(() => {
+      this.locating = false;
+      const next = this.pendingLocate;
+      this.pendingLocate = null;
+      if (next) this.locate(next);
+    });
+  }
+
+  private setTooltip(t: { name: string; system: string; x: number; y: number; key: string } | null) {
+    const el = this.tooltip;
+    if (!t) {
+      if (!el.hidden) el.hidden = true;
+      if (this.hoverKey && getState().selected?.key !== this.hoverKey) this.anatomy?.setHighlight(getState().selected?.key ?? null);
+      this.hoverKey = null;
+      this.needsRender = true;
+      return;
+    }
+    const r = this.container.getBoundingClientRect();
+    el.hidden = false;
+    el.innerHTML = `<strong>${t.name.replace(/[<&]/g, '')}</strong><span>${t.system}</span>`;
+    el.style.transform = `translate(${t.x - r.left + 14}px, ${t.y - r.top + 16}px)`;
+    if (this.hoverKey !== t.key) {
+      this.hoverKey = t.key;
+      this.anatomy?.setHighlight(t.key, getState().selected?.key === t.key ? 1 : 0.45);
+      this.needsRender = true;
+    }
+  }
+
   private onKey = (e: KeyboardEvent) => {
     const t = e.target as HTMLElement | null;
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const k = e.key.toLowerCase();
-    const region = ['1', '2', '3'].includes(k) ? (['right-flank', 'left-flank', 'suprapubic'] as RegionId[])[+k - 1] : null;
-    if (region) { actions.selectRegion(region); e.preventDefault(); return; }
-    if (k === '0' || k === 'escape' || k === 'b') { actions.bedside(); e.preventDefault(); return; }
-    if (k === 's') { actions.toggleLayer('skin'); e.preventDefault(); return; }
-    if (k === 'k') { actions.toggleLayer('skeleton'); e.preventDefault(); return; }
-    if (k === 'o') { actions.toggleLayer('organs'); e.preventDefault(); return; }
-    if (k === '+' || k === '=') { this.rig.zoom(0.8); e.preventDefault(); return; }
-    if (k === '-') { this.rig.zoom(1.25); e.preventDefault(); }
+    const s = getState(), k = e.key, f = e.shiftKey ? 0.5 : 2;
+    let handled = true;
+    if (k === '1' || k === '2' || k === '3') actions.selectRegion((['right-flank', 'left-flank', 'suprapubic'] as RegionId[])[+k - 1]);
+    else if (k === '0' || k === 'Escape' || k === 'b' || k === 'B') actions.bedside();
+    else if (k === 'p') actions.peel();
+    else if (k === 'P') actions.unpeel();
+    else if (k === 'i' || k === 'I') { if (s.region) actions.toggleIsolate(); }
+    else if (k === 'l' || k === 'L') actions.toggleLabels();
+    else if (s.region) {
+      switch (k) {
+        case 'ArrowUp': this.us.nudge('v', f); break;
+        case 'ArrowDown': this.us.nudge('v', -f); break;
+        case 'ArrowRight': this.us.nudge('u', f); break;
+        case 'ArrowLeft': this.us.nudge('u', -f); break;
+        case 'q': case 'Q': this.us.nudge('rot', -f); break;
+        case 'e': case 'E': this.us.nudge('rot', f); break;
+        case 'w': case 'W': this.us.nudge('fan', f); break;
+        case 's': case 'S': this.us.nudge('fan', -f); break;
+        case 'a': case 'A': this.us.nudge('rock', -f); break;
+        case 'd': case 'D': this.us.nudge('rock', f); break;
+        case 'z': case 'Z': this.us.nudge('press', -(e.shiftKey ? 1 : 4)); break;
+        case 'x': case 'X': this.us.nudge('press', e.shiftKey ? 1 : 4); break;
+        case '[': case '-': this.us.setDepth(s.depth - 10); break;
+        case ']': case '=': this.us.setDepth(s.depth + 10); break;
+        case 'f': case 'F': case ' ': this.us.toggleFreeze(); break;
+        case 'r': case 'R': this.us.reset(); break;
+        default: handled = false;
+      }
+    } else if (k === '+' || k === '=') this.rig.zoom(0.8);
+    else if (k === '-') this.rig.zoom(1.25);
+    else handled = false;
+    if (handled) e.preventDefault();
   };
 
   // ------------------------------------------------------------------ loop
+  private motion() { this.lastMotion = performance.now(); this.aoDue = true; }
+
   private resize() {
     const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
     this.size = { w, h };
     this.renderer.setSize(w, h, false);
+    this.pipeline.setSize(w, h);
     this.rig.camera.aspect = w / h;
     this.rig.camera.updateProjectionMatrix();
     this.needsRender = true;
+    this.motion();
+    // the viewport changed shape (the ultrasound panel opened, a phone turned): keep the
+    // automatic framing unless the user has taken the camera
+    if (!this.userMoved && this.manifest) {
+      const r = getState().region;
+      if (r) this.flyToRegion(r, 0); else this.frameBedside(0);
+    }
   }
 
   private loop = () => {
@@ -247,11 +520,17 @@ export class Engine {
     const moved = this.rig.controls.update();
     const s = getState();
     const spots = this.hotspots.update(this.rig.camera, this.size.w, this.size.h, s.hoverRegion, s.region, dt);
-    if (!(this.needsRender || animating || moved || spots)) return;
+    if (animating || moved || spots) this.motion();
+    const still = t - this.lastMotion > 260;
+    const aoNow = still && this.aoDue && this.pipeline.aoEnabled;
+    if (!(this.needsRender || animating || moved || spots || aoNow)) return;
     this.needsRender = false;
-    this.renderer.render(this.scene, this.rig.camera);
+    this.shadow.update(this.renderer, this.scene, [...this.ground, this.probe.scan, this.hotspots.group]);
+    this.pipeline.render(this.scene, this.rig.camera, aoNow);
+    if (aoNow) this.aoDue = false;
     this.frames++;
-    if (!getState().ready && this.body?.skin) setState({ ready: true });
+    this.lastRender = performance.now();
+    if (!getState().ready && getState().loaded.muscles) setState({ ready: true });
   };
 
   /** nothing moving and nothing loading (tests wait for this) */
@@ -267,13 +546,13 @@ export class Engine {
     window.removeEventListener('keydown', this.onKey);
     this.hotspots.dispose();
     this.rig.controls.dispose();
+    this.us.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
+    this.tooltip.remove();
   }
 }
 
-function labelFor(g: GroupId): string {
-  return { skin: 'Patient', skeleton: 'Skeleton', abdomen: 'Abdominal organs', pelvis: 'Pelvic organs' }[g];
+function labelOf(id: LayerId): string {
+  return { skin: 'Skin', muscles: 'Muscles', arteries: 'Arteries', veins: 'Veins', nerves: 'Nerves', organs: 'Organs', skeleton: 'Skeleton' }[id];
 }
-
-export { BED };

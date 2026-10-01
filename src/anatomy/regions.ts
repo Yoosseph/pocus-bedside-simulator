@@ -20,27 +20,28 @@ export interface Region {
   views: string[];
   /**
    * Camera framing on entry: the sphere to fit (radius, m) and the direction to look from, in
-   * body RAS (+x patient right, +y anterior = up on the bed, +z head). Chosen from slightly
-   * toward the feet so the arms folded over the chest stay behind the window, not in front of it.
+   * body RAS (+x patient right, +y anterior = up on the bed, +z head).
    */
   frame: { radius: number; dir: [number, number, number] };
+  /** the engine view the probe starts on when the region is inspected */
+  startView: string;
 }
 
 export const REGIONS: Region[] = [
   {
     id: 'right-flank', window: 'ruq', label: 'Right flank', key: '1',
     blurb: 'Right kidney, long and short axis, with the liver beside it.',
-    views: ['rk-long', 'rk-short'], frame: { radius: 0.27, dir: [1, 0.55, -0.45] },
+    views: ['rk-long', 'rk-short'], frame: { radius: 0.34, dir: [1, 0.42, -0.06] }, startView: 'rk-long',
   },
   {
     id: 'left-flank', window: 'luq', label: 'Left flank', key: '2',
     blurb: 'Left kidney, long and short axis, with the spleen beside it.',
-    views: ['lk-long', 'lk-short'], frame: { radius: 0.27, dir: [-1, 0.55, -0.45] },
+    views: ['lk-long', 'lk-short'], frame: { radius: 0.34, dir: [-1, 0.38, -0.1] }, startView: 'lk-long',
   },
   {
     id: 'suprapubic', window: 'pelvis', label: 'Suprapubic', key: '3',
     blurb: 'Bladder, transverse and sagittal; Foley balloon.',
-    views: ['bl-trans', 'bl-sag'], frame: { radius: 0.27, dir: [0.15, 1, -0.55] },
+    views: ['bl-trans', 'bl-sag'], frame: { radius: 0.34, dir: [0.45, 1, -0.6] }, startView: 'bl-trans',
   },
 ];
 

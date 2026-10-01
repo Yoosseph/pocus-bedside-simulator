@@ -1,30 +1,35 @@
 /**
- * Pure visibility resolver: which body parts are drawn, and how, for a given state.
- * One function so later modes (dive-in, Isolate, Real view) extend it in one place.
+ * Pure visibility rules: which parts are drawn and which layers are cut in the inspected
+ * window, for a given state. One place so later modes extend it.
  */
-import type { GroupId, PartInfo } from '../anatomy/manifest';
-import type { LayerId } from './store';
+import type { LayerId, PartInfo } from '../anatomy/manifest';
+import { LAYER_IDS, cutAt } from '../anatomy/layers';
+import type { RegionId } from '../anatomy/regions';
 
-export interface PartVisual {
-  visible: boolean;
-  opacity: number;
+export interface VisibilityContext {
+  region: RegionId | null;
+  isolate: boolean;
+  /** region → part keys to keep when isolating, and those never cut away */
+  regions: Record<RegionId, { targets: string[]; isolate: string[] }>;
 }
 
-export function layerOf(group: GroupId): LayerId {
-  if (group === 'skin') return 'skin';
-  if (group === 'skeleton') return 'skeleton';
-  return 'organs';
+const ARM_SIDE: Partial<Record<RegionId, 'right' | 'left'>> = { 'right-flank': 'right', 'left-flank': 'left' };
+
+/** a predicate for the parts shown (layer visibility is applied per layer mesh, not here) */
+export function partFilter(ctx: VisibilityContext): (p: Pick<PartInfo, 'key' | 'arm'>) => boolean {
+  if (!ctx.region) return () => true;
+  const r = ctx.regions[ctx.region];
+  const arm = ARM_SIDE[ctx.region];
+  if (ctx.isolate) {
+    const keep = new Set([...r.isolate, ...r.targets]);
+    return (p) => keep.has(p.key);
+  }
+  // the arm on the inspected side is moved out of the way (hidden)
+  return (p) => !(arm && p.arm === arm);
 }
 
-export function resolvePart(part: Pick<PartInfo, 'group'>, layers: Record<LayerId, boolean>): PartVisual {
-  const on = layers[layerOf(part.group)];
-  return { visible: on, opacity: on ? 1 : 0 };
-}
-
-/** Groups that must be loaded to show the current layers and region. */
-export function groupsNeeded(layers: Record<LayerId, boolean>, regionGroups: GroupId[]): GroupId[] {
-  const need = new Set<GroupId>(['skin', ...regionGroups]);
-  if (layers.skeleton) need.add('skeleton');
-  if (layers.organs) { need.add('abdomen'); need.add('pelvis'); }
-  return [...need];
+/** the layers cut away around the probe while a region is inspected */
+export function cutLayers(region: RegionId | null, peelDepth: number): Set<LayerId> {
+  if (!region) return new Set();
+  return new Set(LAYER_IDS.filter((id) => cutAt(id, peelDepth)));
 }
