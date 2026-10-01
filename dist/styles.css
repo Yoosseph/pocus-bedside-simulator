@@ -92,7 +92,16 @@ h1, h2, h3 { margin: 0; line-height: 1.2; }
 .torso-svg .pressed .foot { fill: #1b1f25; }
 .torso-svg g:focus { outline: none; } .torso-svg g:focus-visible .foot { stroke: var(--accent); stroke-width: 2.5; }
 
-.probe-row { display: grid; grid-template-columns: 118px auto minmax(0, 1fr); gap: 8px; align-items: start; }
+.probe-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.probe-row .pad-wrap { flex: 0 0 118px; }
+.probe-row .gauge-wrap { flex: 0 0 auto; }
+.probe-row .readouts { flex: 1 1 260px; }
+
+.phone-note { background: rgba(227,154,18,.12); border: 1px solid rgba(227,154,18,.45); border-radius: 8px; padding: 6px 9px; color: var(--ink); }
+body.phone-drives .pad-wrap, body.phone-drives .gauge-wrap { opacity: .45; }
+body.phone-drives .pad-svg, body.phone-drives .gauge-svg,
+body.phone-drives .torso-svg .foot, body.phone-drives .torso-svg .knob, body.phone-drives .torso-svg .ring,
+body.phone-drives .ring-svg { cursor: not-allowed; }
 .ctl-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; margin-bottom: 3px; white-space: nowrap; }
 .ctl-lbl .muted { text-transform: none; letter-spacing: 0; font-weight: 500; }
 .pad-host { touch-action: none; }
@@ -205,7 +214,8 @@ select, input[type="email"], textarea { border: 1px solid var(--line); backgroun
 #helpViews { display: grid; gap: 3px; } #helpViews p { margin: 4px 0 0; }
 
 .foot { max-width: 1600px; margin: 0 auto; padding: 4px 16px 24px; font-size: 12px; color: var(--muted); }
-.foot p { margin: 4px 0; } .copyright { font-weight: 600; }
+.foot p { margin: 4px 0; }
+.credit { font-weight: 600; color: var(--ink); } .copyright { font-weight: 600; }
 
 .torso-pair { display: grid; gap: 10px; min-width: 0; }
 .torso-col { min-width: 0; display: grid; gap: 4px; }
@@ -274,7 +284,6 @@ select, input[type="email"], textarea { border: 1px solid var(--line); backgroun
   .task-panel { grid-area: task; }
   .panel { padding: 8px; }
   .torso-host { max-width: 340px; margin: 0 auto; }
-  .probe-row { grid-template-columns: 118px auto minmax(0, 1fr); }
   .readouts { grid-template-columns: 1fr; }
   .legend { display: none; }
   .phone-code { font-size: 28px; }

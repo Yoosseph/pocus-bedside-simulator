@@ -183,6 +183,47 @@ function serve(dir) {                                        // tiny static serv
   const beforeCase = await state();
   await app.click('#volSeg button[data-vol="distended"]'); await app.waitForTimeout(600);
   ok('changing the case does not re-zero the phone', JSON.stringify(await state()) === JSON.stringify(beforeCase));
+  // v0.11: WHILE THE PHONE IS LINKED THE MOUSE DOES NOT DRIVE THE PROBE. A drag on the tilt pad,
+  // on the footprint and around the ring must leave the state alone; the notices must show;
+  // a click on a window strip must still switch window; and after Unlink the same drags work.
+  await app.evaluate('window.RenalApp.setWindow("ruq")'); await app.waitForTimeout(700);
+  await app.evaluate('document.querySelectorAll(".modal").forEach(function(m){m.hidden=true})');   // the pairing modal covers the page
+  ok('phone-driving notices shown while linked', await app.evaluate('!document.getElementById("phoneDriveNote").hidden && !document.getElementById("phoneDriveNote2").hidden && document.body.classList.contains("phone-drives")'));
+  async function dragOn(sel, dx, dy) {
+    const b = await app.$eval(sel, e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await app.mouse.move(b.x, b.y); await app.mouse.down(); await app.mouse.move(b.x + dx, b.y + dy, { steps: 6 }); await app.mouse.up();
+    await app.waitForTimeout(250);
+  }
+  const lockedBefore = await state();
+  await dragOn('.pad-svg', 30, -25);
+  ok('tilt pad drag ignored while the phone is linked', JSON.stringify(await state()) === JSON.stringify(lockedBefore), JSON.stringify([lockedBefore, await state()]));
+  await dragOn('.torso-svg .foot', 0, 40);
+  ok('footprint drag ignored while the phone is linked', JSON.stringify(await state()) === JSON.stringify(lockedBefore), JSON.stringify([lockedBefore, await state()]));
+  await dragOn('.ring-svg', 30, 20);
+  ok('ring drag ignored while the phone is linked', JSON.stringify(await state()) === JSON.stringify(lockedBefore), JSON.stringify([lockedBefore, await state()]));
+  await app.click('.torso-svg .win[data-win="luq"]'); await app.waitForTimeout(600);
+  ok('clicking a window strip still switches window while linked', (await app.evaluate('window.RenalApp.win')) === 'luq');
+  await app.evaluate('window.RenalApp.setWindow("ruq")'); await app.waitForTimeout(600);
+  // unlink → the mouse is back
+  await app.evaluate('document.getElementById("btnPhoneUnlink").click()'); await app.waitForTimeout(600);
+  ok('notices hidden after Unlink', await app.evaluate('document.getElementById("phoneDriveNote").hidden && document.getElementById("phoneDriveNote2").hidden && !document.body.classList.contains("phone-drives")'));
+  const freeBefore = await state();
+  await dragOn('.pad-svg', 30, -25);
+  const freeAfter = await state();
+  ok('tilt pad drag moves the probe again after Unlink', freeAfter.fan !== freeBefore.fan || freeAfter.rock !== freeBefore.rock, JSON.stringify([freeBefore, freeAfter]));
+  // re-link for the rest of the run (same code, the phone page is still open)
+  await app.evaluate('document.getElementById("btnPhone").click()'); await app.waitForTimeout(300);
+  const code2 = await app.$eval('#phoneCode', e => e.textContent.trim());
+  await phone.evaluate(`(function(){var i=document.getElementById('codeIn');i.value=${JSON.stringify(code2)};i.dispatchEvent(new Event('input'));})()`);
+  await phone.evaluate('document.getElementById("btnUnlink").click()').catch(() => {});   // the phone side dropped too
+  await phone.waitForTimeout(300);
+  await phone.click('#btnConnect');
+  await phone.waitForTimeout(300); await orient(0, 0, 0);
+  await app.waitForFunction('!document.getElementById("phoneLinked").hidden', null, { timeout: 20000 }).catch(() => {});
+  await phone.waitForTimeout(400); await orient(0, 0, 0);
+  ok('re-linked after Unlink', await app.evaluate('!document.getElementById("phoneLinked").hidden'));
+  await app.evaluate('document.querySelectorAll(".modal").forEach(function(m){m.hidden=true})');
+  await app.waitForTimeout(500);
 
   // frozen image: frames dropped
   await app.evaluate('window.RenalApp.setWindow("ruq")'); await app.waitForTimeout(700);

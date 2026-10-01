@@ -1,3 +1,14 @@
+# Status — 1 Oct 2026 (v0.6)
+
+v0.6: FAST v0.9–v0.11 ported (v0.12's physical paint, phased probe and password gate were NOT taken; they change the image and were not asked for).
+- **Flex tilt row** (FAST v0.9): `.probe-row` is flex, so the hidden Press gauge no longer leaves an empty track on the flank windows. Looked at on the right flank at 1400 px: no gap.
+- **Mouse steps back while the phone is linked** (FAST v0.11): `app.pointerLocked`, `phone-drives` class, two amber notices; dragging the footprint, ring, tilt pad and press gauge is ignored, window clicks still work, keyboard untouched. Seven browser checks added to `tools/test-phone.js` (all pass, same as FAST's).
+- **Credit line** in the `index.html` footer (not `probe.html`, as in FAST): "Created by Yuriy, MD, FASE, with co-creators Ben Smith, MD; Ryan Martin; and Yoseph."
+- Footer v0.6 · October 2026. No simulator numbers moved; engine untouched.
+- Checks: `check.js --fast-app` against FAST's current main (v0.13 tree): all ten steps pass, including regress (FAST's default paint is unchanged, so FAST images still match). Note the baseline in the old handoff (2.49 %) was against FAST v0.8.
+
+---
+
 # Status — 29 Sep 2026 (v0.5)
 
 v0.5 (Sep 2026): proprietary licence (LICENSE.txt), © headers, new footer; no change to the simulator. Everything below (v0.4, 23 Sep 2026) still describes the simulator.

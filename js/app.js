@@ -721,7 +721,20 @@
     if (snap !== false) app.set({ rot: rotFlat, fan: 0, rock: 0 }, true);
   }
   app.phoneRebase = phoneRebase;                            // exposed for the browser tests
-  function phoneLinked() { return phone.session && (phone.session.state === 'direct' || phone.session.state === 'relay'); }
+  function phoneLinked() { return !!(phone.session && (phone.session.state === 'direct' || phone.session.state === 'relay')); }
+  /* WHILE THE PHONE IS LINKED, THE MOUSE DOES NOT DRIVE THE PROBE (Yuriy, 28 Sep 2026: "they
+     seem to compete with each other"). Every phone frame sets rot, fan and rock absolutely, so a
+     drag on the tilt pad or the footprint was overwritten a few milliseconds later and the two
+     inputs fought. The drawings ask this before starting a drag; window clicks still work,
+     because switching window is not moving the probe (it re-zeroes the phone). The keyboard is
+     left alone: a hand holding a phone is not on the arrow keys, and locking it would hide a
+     shortcut a learner might reach for on purpose. */
+  app.pointerLocked = function () { return !!app.locked || phoneLinked(); };
+  function phoneDriveUI(linked) {
+    document.body.classList.toggle('phone-drives', linked);
+    var n = $('phoneDriveNote'); if (n) n.hidden = !linked;
+    var n2 = $('phoneDriveNote2'); if (n2) n2.hidden = !linked;
+  }
   function phoneSendWin() {
     if (!phone.session) return;
     phoneRebase();
@@ -739,6 +752,7 @@
     $('phoneLinked').hidden = !linked;
     $('phoneKind').textContent = s === 'direct' ? ' · direct' : s === 'relay' ? ' · via relay' : '';
     $('btnPhone').classList.toggle('phone-on', linked);
+    phoneDriveUI(linked);
   }
   function phoneStart() {
     if (phone.session && phone.session.state !== 'failed' && phone.session.state !== 'closed') return;

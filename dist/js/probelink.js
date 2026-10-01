@@ -39,7 +39,7 @@ for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++)
 _b[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
 return _b;
 }
-function _gX(x) { return x < -1 ? -1 : x > 1 ? 1 : x; }
+function _gY(x) { return x < -1 ? -1 : x > 1 ? 1 : x; }
  
 function decompose(M) {
  
@@ -47,10 +47,10 @@ var n = [-M[1], -M[4], -M[7]], i = [M[0], M[3], M[6]];
  
 var _bf = [n[0], n[2], -n[1]], _S = [i[0], i[2], -i[1]];
 var _di = [_bf[1] * _S[2] - _bf[2] * _S[1], _bf[2] * _S[0] - _bf[0] * _S[2], _bf[0] * _S[1] - _bf[1] * _S[0]];
-var fan = Math.asin(_gX(_di[2]));
+var fan = Math.asin(_gY(_di[2]));
 var rot = Math.atan2(-_di[0], _di[1]);
-var _a6 = Math.cos(rot), sr = Math.sin(rot), _I = Math.sin(fan), _gV = Math.cos(fan);
-var _bb = [_a6, sr, 0], n2 = [sr * _I, -_a6 * _I, _gV];
+var _a6 = Math.cos(rot), sr = Math.sin(rot), _I = Math.sin(fan), _gW = Math.cos(fan);
+var _bb = [_a6, sr, 0], n2 = [sr * _I, -_a6 * _I, _gW];
 var rock = Math.atan2(-(_S[0] * n2[0] + _S[1] * n2[1] + _S[2] * n2[2]),
 _S[0] * _bb[0] + _S[1] * _bb[1] + _S[2] * _bb[2]);
 return { rot: rot * _dZ, fan: fan * _dZ, rock: rock * _dZ };
@@ -78,7 +78,7 @@ matT: matT, matMul: matMul, decompose: decompose, Tracker: Tracker };
 (function (_e) {
 'use strict';
 var Z$ = _e.Z$ || (_e.Z$ = {});
-var _gQ = [
+var _gR = [
 'wss://broker.emqx.io:8084/mqtt',
 'wss://broker.hivemq.com:8884/mqtt',
 'wss://test.mosquitto.org:8081/mqtt'
@@ -93,7 +93,7 @@ for (i = 0; i < n; i++) s += _cV[b[i] % A];
 return s;
 }
  
-function _go(s) {
+function _gp(s) {
 var out = [], i, c;
 for (i = 0; i < s.length; i++) {
 c = s.charCodeAt(i);
@@ -103,10 +103,10 @@ else out.push(224 | c >> 12, 128 | (c >> 6) & 63, 128 | c & 63);
 }
 return out;
 }
-function _cL(s) { var b = _go(s); return [b.length >> 8, b.length & 255].concat(b); }
-function _iA(n) { var out = []; do { var d = n % 128; n = Math.floor(n / 128); out.push(n ? d | 128 : d); } while (n); return out; }
-function _bJ(type, body) { return new Uint8Array([type].concat(_iA(body.length)).concat(body)); }
-function _cs(url, _id, _cw, _ic) {
+function _cL(s) { var b = _gp(s); return [b.length >> 8, b.length & 255].concat(b); }
+function _iC(n) { var out = []; do { var d = n % 128; n = Math.floor(n / 128); out.push(n ? d | 128 : d); } while (n); return out; }
+function _bJ(type, body) { return new Uint8Array([type].concat(_iC(body.length)).concat(body)); }
+function _cs(url, _ie, _cw, _id) {
 var self = this;
 this.ok = false; this.closed = false; this.pid = 1;
 var ws;
@@ -135,14 +135,14 @@ var type = _R[0] >> 4, body = _R.subarray(pos, pos + len);
 _R = _R.slice(pos + len);
 if (type === 2) {  
 clearTimeout(_eD);
-if (body[1] === 0) { self.ok = true; self.ping = setInterval(function () { try { ws.send(_bJ(0xC0, [])); } catch (e) { } }, 25000); _id(); }
+if (body[1] === 0) { self.ok = true; self.ping = setInterval(function () { try { ws.send(_bJ(0xC0, [])); } catch (e) { } }, 25000); _ie(); }
 else { self.close(); _cw(); }
 } else if (type === 3) {  
 var tl = body[0] << 8 | body[1], _aZ = '', i;
 for (i = 0; i < tl; i++) _aZ += String.fromCharCode(body[2 + i]);
 var _fQ = body.subarray(2 + tl), _an = '';
 try { _an = decodeURIComponent(escape(String.fromCharCode.apply(null, _fQ))); } catch (e) { _an = String.fromCharCode.apply(null, _fQ); }
-_ic(_aZ, _an);
+_id(_aZ, _an);
 }
 }
 };
@@ -152,7 +152,7 @@ var body = [this.pid >> 8, this.pid & 255].concat(_cL(_aZ)).concat([0]); this.pi
 try { this.ws.send(_bJ(0x82, body)); } catch (e) { }
 };
 _cs.prototype.pub = function (_aZ, text) {
-var body = _cL(_aZ).concat(_go(text));
+var body = _cL(_aZ).concat(_gp(text));
 try { this.ws.send(_bJ(0x30, body)); } catch (e) { }
 };
 _cs.prototype.close = function () {
@@ -161,7 +161,7 @@ try { this.ws.send(_bJ(0xE0, [])); } catch (e) { }
 try { this.ws.close(); } catch (e) { }
 };
  
-var _f4 = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
+var _f5 = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
 function _P(role, code, _ak) {
 var self = this;
 _ak = _ak || {};
@@ -174,8 +174,8 @@ this._base = 'renal1/' + code;
 this._role = role;
 this._peerSeen = 0; this._dc = null; this._pc = null; this._mq = null;
 this._closed = false;
-var brokers = (_ak.brokers || _gQ).slice(), _p = 0;
-function _gk() {
+var brokers = (_ak.brokers || _gR).slice(), _p = 0;
+function _gl() {
 if (self._closed) return;
 if (_p >= brokers.length) { self._set('failed', 'No pairing server reachable — check the internet connection.'); return; }
 var url = brokers[_p++];
@@ -189,11 +189,11 @@ if (role === 'join') self._hello();
 function () {  
 if (self._closed) return;
 if (self._mq === _dE) { self._mq = null; if (self.state !== 'direct') self._set('connecting'); }
-_gk();
+_gl();
 },
 function (_aZ, _an) { self._recv(_an); });
 }
-_gk();
+_gl();
 this._hb = setInterval(function () {
 if (self._closed) return;
 self._raw({ t: 'hb' });
@@ -267,7 +267,7 @@ _P.prototype._offer = function () {
 var self = this;
 if (!_e.RTCPeerConnection) return;  
 try {
-var _u = this._pc = new RTCPeerConnection(_f4);
+var _u = this._pc = new RTCPeerConnection(_f5);
 this._wireDc(_u.createDataChannel('probe'));
 _u.createOffer().then(function (_b) { return _u.setLocalDescription(_b); })
 .then(function () { return _eU(_u); })
@@ -280,7 +280,7 @@ var self = this;
 if (!_e.RTCPeerConnection) return;
 this._teardownRtc();
 try {
-var _u = this._pc = new RTCPeerConnection(_f4);
+var _u = this._pc = new RTCPeerConnection(_f5);
 _u.ondatachannel = function (_t) { self._wireDc(_t.channel); };
 _u.setRemoteDescription({ type: 'offer', sdp: sdp })
 .then(function () { return _u.createAnswer(); })
@@ -316,23 +316,23 @@ var Z$ = _e.Z$, Motion = Z$.Motion, Link = Z$.Link;
 function $(id) { return document.getElementById(id); }
 var _bW = new Motion.Tracker();
 var session = null, _fD = false, du = 0, dv = 0, _ft = null;
-var _gd = 0.35;
+var _ge = 0.35;
  
-var _hK = { direct: 'direct link', relay: 'via relay' };
+var _hL = { direct: 'direct link', relay: 'via relay' };
 function status(state, detail) {
 var dot = $('statusDot'), _an = $('statusTxt');
 dot.className = state === 'direct' ? 'direct' : state === 'relay' ? 'relay' : (state === 'failed' ? 'bad' : '');
 _an.textContent = state === 'direct' || state === 'relay' ? 'linked' :
 state === 'searching' ? 'searching…' : state === 'connecting' ? 'connecting…' :
 state === 'failed' ? 'failed' : 'not linked';
-$('linkKind').textContent = _hK[state] || '';
+$('linkKind').textContent = _hL[state] || '';
 var linked = state === 'direct' || state === 'relay';
 $('probeUI').className = linked ? 'on' : '';
 $('connectCard').style.display = linked ? 'none' : '';
 if (detail) $('connectMsg').textContent = detail;
 }
  
-function _i0(then) {
+function _i2(then) {
 function _fv() {
 _e.addEventListener('deviceorientation', function (_t) {
 var ang = (_e.screen && _e.screen.orientation && _e.screen.orientation.angle) || _e.orientation || 0;
@@ -361,15 +361,15 @@ var code = $('codeIn').value.toUpperCase().replace(/[^A-Z2-9]/g, '');
 if (code.length !== 5) { $('connectMsg').textContent = 'The code has 5 characters.'; return; }
 $('btnConnect').disabled = true;
 $('connectMsg').textContent = '';
-_i0(function () {
+_i2(function () {
 if (session) session.close();
-session = Link.join(code, { brokers: _gR() });
-var _gt = false;
+session = Link.join(code, { brokers: _gS() });
+var _gu = false;
 session.onstatus = function (s, d) {
 status(s, d); $('btnConnect').disabled = false;
  
  
-if ((s === 'relay' || s === 'direct') && !_gt) { _gt = true; _bW.zero(); du = dv = 0; }
+if ((s === 'relay' || s === 'direct') && !_gu) { _gu = true; _bW.zero(); du = dv = 0; }
 };
 session.onmessage = function (m) {
 if (m.t === 'win') {
@@ -381,7 +381,7 @@ _bW.zero(); du = dv = 0;
 };
 });
 }
-function _gR() {  
+function _gS() {  
 try {
 var m = location.search.match(/[?&]relay=([^&]+)/);
 return m ? [decodeURIComponent(m[1])] : undefined;
@@ -392,8 +392,8 @@ var pad = $('pad'), touch = null;
 pad.addEventListener('pointerdown', function (_t) { touch = { x: _t.clientX, y: _t.clientY }; pad.classList.add('touching'); pad.setPointerCapture(_t.pointerId); _t.preventDefault(); });
 pad.addEventListener('pointermove', function (_t) {
 if (!touch) return;
-du += (_t.clientX - touch.x) * _gd;  
-dv -= (_t.clientY - touch.y) * _gd;  
+du += (_t.clientX - touch.x) * _ge;  
+dv -= (_t.clientY - touch.y) * _ge;  
 touch = { x: _t.clientX, y: _t.clientY };
 });
 function _eN() { touch = null; pad.classList.remove('touching'); }

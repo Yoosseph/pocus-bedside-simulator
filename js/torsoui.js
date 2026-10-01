@@ -425,10 +425,15 @@
     svg.addEventListener('pointerdown', function (e) {
       if (app.locked) return;
       var t = e.target, m = self.mm(e), st = app.state;
+      /* while a phone drives the probe, only a click on a window strip does anything here:
+         a slide or a turn by mouse would be overwritten by the next phone frame (app.js) */
+      var phoneDrives = app.pointerLocked && app.pointerLocked() && !app.locked;
       if (t === self.knob || t === self.ring) {
+        if (phoneDrives) return;
         var s = skin(app.win, st.u, st.v), cx = s ? s.p[0] : st.u;
         drag = { kind: 'rotate', rot0: st.rot, a0: Math.atan2(m.z - st.v, m.x - cx) / DEG, cx: cx };
       } else if (self.gFoot.contains(t)) {
+        if (phoneDrives) return;
         drag = { kind: 'slide', dv: st.v - m.z, du: anterior(app.win) ? st.u - m.x : 0 };
       } else if (t.classList && t.classList.contains('win')) {
         drag = { kind: 'place', win: t.getAttribute('data-win'), moved: false, x0: e.clientX, y0: e.clientY };
@@ -613,6 +618,7 @@
         var w = t.getAttribute('data-win');
         if (w !== app.win) { app.setWindow(w); return; }
       }
+      if (app.pointerLocked && app.pointerLocked()) return;    // the phone is driving (app.js)
       drag = true; svg.setPointerCapture(e.pointerId); app.beginInteraction(); from(e); e.preventDefault();
     });
     svg.addEventListener('pointermove', function (e) { if (drag) from(e); });
@@ -642,7 +648,7 @@
       var lim = TTE.WINDOWS[app.win].lim;
       app.set({ rock: clamp((p.x - 50) / 42, -1, 1) * lim.rock, fan: clamp((50 - p.y) / 42, -1, 1) * lim.fan });
     }
-    svg.addEventListener('pointerdown', function (e) { if (app.locked) return; drag = true; svg.setPointerCapture(e.pointerId); app.beginInteraction(); from(e); e.preventDefault(); });
+    svg.addEventListener('pointerdown', function (e) { if (app.pointerLocked ? app.pointerLocked() : app.locked) return; drag = true; svg.setPointerCapture(e.pointerId); app.beginInteraction(); from(e); e.preventDefault(); });
     svg.addEventListener('pointermove', function (e) { if (drag) from(e); });
     function end() { if (drag) { drag = false; app.endInteraction(); } }
     svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
@@ -675,7 +681,7 @@
       var W = TTE.WINDOWS[app.win]; if (!W.press) return;
       app.set({ press: W.press[0] + clamp((90 - p.y) / 84, 0, 1) * (W.press[1] - W.press[0]) });
     }
-    svg.addEventListener('pointerdown', function (e) { if (app.locked) return; drag = true; svg.setPointerCapture(e.pointerId); app.beginInteraction(); from(e); e.preventDefault(); });
+    svg.addEventListener('pointerdown', function (e) { if (app.pointerLocked ? app.pointerLocked() : app.locked) return; drag = true; svg.setPointerCapture(e.pointerId); app.beginInteraction(); from(e); e.preventDefault(); });
     svg.addEventListener('pointermove', function (e) { if (drag) from(e); });
     function end() { if (drag) { drag = false; app.endInteraction(); } }
     svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
