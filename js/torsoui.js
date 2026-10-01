@@ -199,7 +199,9 @@
        windows live in — rather than the whole trunk, so that a millimetre on the body is
        about a pixel on the screen and the footprint is big enough to grab. */
     var zTop = -30, zBot = P.zPubis - 13;
-    var vb = [X0 - AX - 26, -zTop - 16, 2 * AX + 52, (zTop - zBot) + 32].map(function (n) { return Math.round(n); });
+    /* the side margin is wide enough (58 mm) for a flank footprint drawn unrolled and pointing outward — the
+       foot and its knob reach about 48 mm past the skin edge — so the knob can always be grabbed */
+    var vb = [X0 - AX - 58, -zTop - 16, 2 * AX + 116, (zTop - zBot) + 32].map(function (n) { return Math.round(n); });
     this.vb = vb;                                              // kept: the labels are clamped to it
     var svg = this.svg = el('svg', { viewBox: vb.join(' '), class: 'torso-svg', role: 'img', 'aria-label': 'The torso from the front, with the three windows, the kidneys, the bladder and the probe' });
     host.appendChild(svg);
@@ -318,18 +320,7 @@
     el('rect', { x: -hl, y: -7.5, width: 2 * hl, height: 15, rx: 5, class: 'foot' }, this.gFoot);
     el('line', { x1: -hl + 6, y1: 0, x2: hl - 12, y2: 0, class: 'foot-line' }, this.gFoot);
     this.indDot = el('ellipse', { cx: hl - 6, cy: 0, rx: 2.8, ry: 2.8, class: 'indicator' }, this.gFoot);   // an ellipse: the foot is foreshortened along its length, and the dot must still look round
-    /* THE KNOB IS A DIAL, NOT PART OF THE FOOT (v0.7, Yuriy 1 Oct: "rotation is insanely painful, the
-       probe rotates 180° or more", on the flanks only). The foot is drawn at the indicator's IN-PAGE
-       angle. On a flank that is a poor measure of the turn: near the short-axis views the indicator
-       points almost straight out of the page, so its in-page part is tiny and its angle swings wildly —
-       about 120° of drawn swing for a 16° turn at the right kidney's short axis, a full 180° flip for
-       4° at the flat phone start. The knob rode on that foot, so it leapt away from the pointer
-       the moment the drag began. Now the knob sits on the ring at 90° + rot (on the suprapubic window
-       that is exactly where the foot's own knob was), so it stays under the pointer and a drag turns it
-       one-for-one; and the foot holds its last RELIABLE angle while the indicator is mostly out of the page
-       (the ⊙ / ⊗ glyph already says where the indicator points). */
-    this.knob = el('circle', { cx: hl + 9, cy: 0, r: 7, class: 'knob' }, this.gRot);
-    this.knobR = hl + 9;
+    this.knob = el('circle', { cx: hl + 9, cy: 0, r: 7, class: 'knob' }, this.gFoot);   // on the foot, in line with the indicator dot: they turn together
     this.gFoot.setAttribute('tabindex', '0'); this.gFoot.setAttribute('role', 'img');
     this.gFoot.setAttribute('aria-label', 'Probe footprint. Drag up and down to slide along the body; drag the knob to rotate.');
     /* OUT-OF-PLANE INDICATOR. On a flank window the indicator often points at the viewer
@@ -377,7 +368,7 @@
   };
 
   TorsoUI.prototype.update = function (pose) {
-    var app = this.app, st = app.state, w = app.win, self = this;
+    var app = this.app, st = app.state, w = app.win, self = this, Wn = TTE.WINDOWS[w];
     if (!pose) pose = TTE.pose(w, st);
     var pos = TTE.position();
     this.drawOrgans();
@@ -385,25 +376,31 @@
     var s = skin(w, st.u, st.v), x = s ? s.p[0] : st.u;
     this.gRot.setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + (-st.v).toFixed(1) + ')');
     if (pose) {
-      /* The footprint is drawn at the indicator's IN-PLANE angle, but only that angle is
-         honest — and only when there is enough of it to measure. `inPlane` is how much of the
-         indicator lies in the page, `out` how much points through it. When out wins, the
-         in-plane angle is noise (at the right flank's home it is atan2(0,0) exactly), so the
-         flat marker gives way to the ⊙ / ⊗ glyph. */
-      var ip = Math.hypot(pose.i[0], pose.i[2]), out = pose.i[1];
-      var ang = ip >= 0.45 || this.lastAng == null ? Math.atan2(pose.i[2], pose.i[0]) / DEG : this.lastAng;   // below 0.45 the in-page angle is not a measure of the turn: hold the last good one
+      /* THE FLANK WINDOWS ARE DRAWN UNFOLDED (Yuriy, 1 Oct 2026). A flank footprint seen from the front is
+         edge-on: the beam lies in the page, so turning the probe about it tips the indicator toward or
+         away from the viewer and its drawn angle becomes ill-conditioned (120° of drawn swing for 16° of
+         turn, a 180° flip for 4°) — and, drawn that way, anterior and posterior fall on the wrong sides
+         of the footprint for anyone who thinks of the flank as wrapping round the body. So on a flank
+         the footprint is drawn as if the strip of skin were unrolled into the page, the way the
+         flank lies on the drawing: UP is the head, and the horizontal is front-to-back, with the front
+         toward the middle of the body — on the right flank anterior is screen RIGHT and posterior screen
+         LEFT; on the left flank anterior is screen LEFT and posterior screen RIGHT. The beam is then the
+         one direction that goes into the page, the indicator is always in it (the in-page part is
+         ≥ 0.77 at every ordinary state), and turning the probe about its beam is a true in-plane turn:
+         the drawn angle is 90° + the rotation, to within a few degrees, in every window. The suprapubic
+         window faces the viewer and is drawn as it always was (patient's left = screen right). */
+      var flank = !!(Wn.side && Wn.side !== 'front'), sgn = Wn.side === 'left' ? -1 : 1;
+      var px = flank ? sgn * pose.i[1] : pose.i[0], pz = pose.i[2], out = flank ? pose.i[0] : pose.i[1];
+      var ip = Math.hypot(px, pz);
+      var ang = ip >= 0.3 || this.lastAng == null ? Math.atan2(pz, px) / DEG : this.lastAng;   // only at an extreme tilt does the in-page part vanish: hold the last good angle
       this.lastAng = ang;
-      var dial = (90 + st.rot) * DEG;                         // the knob: a dial on the ring, one-for-one with the rotation
-      this.knob.setAttribute('cx', (this.knobR * Math.cos(dial)).toFixed(1)); this.knob.setAttribute('cy', (-this.knobR * Math.sin(dial)).toFixed(1));
-      /* FORESHORTENING (v0.7): the footprint is a real rectangle whose long side lies along the indicator, so
-         seen from the front its drawn length is its true length times the in-page part of the indicator.
-         Turning the probe about its beam on a flank tips the indicator toward or away from the viewer
-         and the footprint visibly shortens to a stub and lengthens again — a turn you can see, where the
-         angle alone barely moved (or moved the wrong way). A floor keeps the stub grabbable. */
-      var sx = Math.max(0.3, Math.min(1, ip));
+      /* an extreme beam tilt foreshortens the footprint along its length, as a real rectangle would */
+      var sx = Math.max(0.3, Math.min(1, ip / 0.7));
       this.gFoot.setAttribute('transform', 'rotate(' + (-ang).toFixed(1) + ') scale(' + sx.toFixed(3) + ',1)');
       this.indDot.setAttribute('rx', (2.8 / sx).toFixed(2));
-      var edgeOn = Math.abs(out) > ip;
+      /* only the suprapubic window can have its indicator through the page (an extreme tilt); on a flank the
+         page is the unrolled skin and the indicator is always in it */
+      var edgeOn = !flank && Math.abs(out) > ip;
       this.gOut.style.display = edgeOn ? '' : 'none';
       this.indDot.style.opacity = edgeOn ? 0 : 1;
       if (edgeOn) {
@@ -416,6 +413,8 @@
          width — not an estimate of it, because the estimate is what would silently push half
          the sentence off the picture the day the wording changes. */
       this.indLbl.textContent = 'indicator → ' + indicatorSay(pose.i);
+      var un = document.getElementById('unrollNote');
+      if (un) { un.hidden = !flank; un.textContent = flank ? 'The flank is drawn unrolled: up is the head, and toward the middle of the body is the front — ' + (Wn.side === 'left' ? 'front is on the left of the drawing, back on the right.' : 'front is on the right of the drawing, back on the left.') : ''; }
       this.indNote.textContent = edgeOn ? (out > 0 ? '(toward you, out of this page)' : '(away from you, into this page)') : '';
       this.place(this.indLbl, x, -st.v + 34);
       this.place(this.indNote, x, -st.v + 47);

@@ -32,8 +32,8 @@ return Math.acos(Math.max(-1, Math.min(1, d)));
 },
  
 frame: function (a, hint) {
-var e1 = V.norm(a), e2 = V.perp(hint, e1), _hH = V.cross(e1, e2);
-return [e1, e2, _hH];
+var e1 = V.norm(a), e2 = V.perp(hint, e1), _hJ = V.cross(e1, e2);
+return [e1, e2, _hJ];
 },
 DEG: Math.PI / 180
 };
@@ -51,8 +51,8 @@ var TH = V.cross(LH, U);
 function H(a, l, h) { return [a * U[0] + l * LH[0] + h * TH[0], a * U[1] + l * LH[1] + h * TH[1], a * U[2] + l * LH[2] + h * TH[2]]; }
 function Hd(a, l, h) { return V.norm(H(a, l, h)); }
  
-function ell(c, _hG, e1, r) {  
-var a0 = V.norm(_hG), _aC = V.perp(e1, a0), _aW = V.cross(a0, _aC);
+function ell(c, _hI, e1, r) {  
+var a0 = V.norm(_hI), _aC = V.perp(e1, a0), _aW = V.cross(a0, _aC);
 return { t: 'E', c: c, ax: [a0, _aC, _aW], r: r, br: Math.max(r[0], r[1], r[2]) };
 }
 function _bz(E, w) { return ell(E.c, E.ax[0], E.ax[1], [E.r[0] + w, E.r[1] + w, E.r[2] + w]); }
@@ -60,23 +60,23 @@ function _3(pts, rads) {
 var segs = [], i, _j = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
 for (i = 0; i < pts.length - 1; i++) {
 var a = pts[i], b = pts[i + 1], d = V.sub(b, a), L2 = V.dot(d, d);
-var mid = V.lerp(a, b, 0.5), _z = Math.max(rads[i], rads[i + 1]);
-segs.push({ a: a, d: d, L2: L2, r0: rads[i], r1: rads[i + 1], m: mid, br: Math.sqrt(L2) / 2 + _z });
+var mid = V.lerp(a, b, 0.5), _A = Math.max(rads[i], rads[i + 1]);
+segs.push({ a: a, d: d, L2: L2, r0: rads[i], r1: rads[i + 1], m: mid, br: Math.sqrt(L2) / 2 + _A });
 }
 pts.forEach(function (p, k) { for (var j = 0; j < 3; j++) { _j[j] = Math.min(_j[j], p[j] - rads[k]); hi[j] = Math.max(hi[j], p[j] + rads[k]); } });
 var c = V.lerp(_j, hi, 0.5);
 return { t: 'T', pts: pts, rads: rads, segs: segs, c: c, br: V.len(V.sub(hi, _j)) / 2 };
 }
-function _jG(T, w) { return _3(T.pts, T.rads.map(function (r) { return r + w; })); }
+function _jH(T, w) { return _3(T.pts, T.rads.map(function (r) { return r + w; })); }
  
 function spline(_6, n) {
 var out = [], i, k;
 for (i = 0; i < _6.length - 1; i++) {
-var _H = _6[Math.max(0, i - 1)], _d0 = _6[i], _d1 = _6[i + 1], _bO = _6[Math.min(_6.length - 1, i + 2)];
+var _H = _6[Math.max(0, i - 1)], _d1 = _6[i], _d2 = _6[i + 1], _bO = _6[Math.min(_6.length - 1, i + 2)];
 for (k = 0; k < n; k++) {
-var t = k / n, _br = t * t, _es = _br * t, _b = [];
+var t = k / n, _br = t * t, _eu = _br * t, _b = [];
 for (var j = 0; j < 3; j++) {
-_b[j] = 0.5 * ((2 * _d0[j]) + (-_H[j] + _d1[j]) * t + (2 * _H[j] - 5 * _d0[j] + 4 * _d1[j] - _bO[j]) * _br + (-_H[j] + 3 * _d0[j] - 3 * _d1[j] + _bO[j]) * _es);
+_b[j] = 0.5 * ((2 * _d1[j]) + (-_H[j] + _d2[j]) * t + (2 * _H[j] - 5 * _d1[j] + 4 * _d2[j] - _bO[j]) * _br + (-_H[j] + 3 * _d1[j] - 3 * _d2[j] + _bO[j]) * _eu);
 }
 out.push(_b);
 }
@@ -91,30 +91,30 @@ var _aa = (_c * a[1][0] + dy * a[1][1] + _i * a[1][2]) / E.r[1];
 var _R = (_c * a[2][0] + dy * a[2][1] + _i * a[2][2]) / E.r[2];
 return _9 * _9 + _aa * _aa + _R * _R <= 1;
 }
-function _id(T, x, y, z) {
+function _if(T, x, y, z) {
 var s = T.segs;
 for (var i = 0; i < s.length; i++) {
 var g = s[i], _aj = x - g.m[0], my = y - g.m[1], _aL = z - g.m[2];
 if (_aj * _aj + my * my + _aL * _aL > g.br * g.br) continue;
-var px = x - g.a[0], _h = y - g.a[1], _D = z - g.a[2];
-var t = (px * g.d[0] + _h * g.d[1] + _D * g.d[2]) / g.L2;
+var px = x - g.a[0], _h = y - g.a[1], _u = z - g.a[2];
+var t = (px * g.d[0] + _h * g.d[1] + _u * g.d[2]) / g.L2;
 t = t < 0 ? 0 : t > 1 ? 1 : t;
-var _n = px - g.d[0] * t, _r = _h - g.d[1] * t, _C = _D - g.d[2] * t, r = g.r0 + (g.r1 - g.r0) * t;
-if (_n * _n + _r * _r + _C * _C <= r * r) return true;
+var _n = px - g.d[0] * t, _r = _h - g.d[1] * t, _D = _u - g.d[2] * t, r = g.r0 + (g.r1 - g.r0) * t;
+if (_n * _n + _r * _r + _D * _D <= r * r) return true;
 }
 return false;
 }
-function inside(S, x, y, z) { return S.t === 'E' ? _bj(S, x, y, z) : _id(S, x, y, z); }
-function _jF(T, x, y, z) {
+function inside(S, x, y, z) { return S.t === 'E' ? _bj(S, x, y, z) : _if(S, x, y, z); }
+function _jG(T, x, y, z) {
 var s = T.segs, best = 1e9;
 for (var i = 0; i < s.length; i++) {
 var g = s[i], _aj = x - g.m[0], my = y - g.m[1], _aL = z - g.m[2];
 if (_aj * _aj + my * my + _aL * _aL > g.br * g.br) continue;
-var px = x - g.a[0], _h = y - g.a[1], _D = z - g.a[2];
-var t = (px * g.d[0] + _h * g.d[1] + _D * g.d[2]) / g.L2;
+var px = x - g.a[0], _h = y - g.a[1], _u = z - g.a[2];
+var t = (px * g.d[0] + _h * g.d[1] + _u * g.d[2]) / g.L2;
 t = t < 0 ? 0 : t > 1 ? 1 : t;
-var _n = px - g.d[0] * t, _r = _h - g.d[1] * t, _C = _D - g.d[2] * t, r = g.r0 + (g.r1 - g.r0) * t;
-var d = Math.sqrt(_n * _n + _r * _r + _C * _C) - r;
+var _n = px - g.d[0] * t, _r = _h - g.d[1] * t, _D = _u - g.d[2] * t, r = g.r0 + (g.r1 - g.r0) * t;
+var d = Math.sqrt(_n * _n + _r * _r + _D * _D) - r;
 if (d < best) best = d;
 }
 return best;
@@ -128,8 +128,8 @@ var AR = Hd(-0.196, -0.63, 0.75);
 var TVC = H(6, -46, -2);  
 var PVC = H(11, -2, 43);  
 var LA_C = H(-26, -2, 14), RA_C = H(-8, -26, -2);
-var SVC_J = H(-11, -28, 15), SVC_U = V.add(SVC_J, [-4, -5, 40]), _jS = V.add(SVC_J, [-6, -8, 80]);
-var IVC_J = H(-8, -27, -19), IVC_D = V.add(IVC_J, [0, -14, -30]), _if = V.add(IVC_J, [2, -30, -70]);
+var SVC_J = H(-11, -28, 15), SVC_U = V.add(SVC_J, [-4, -5, 40]), _jT = V.add(SVC_J, [-6, -8, 80]);
+var IVC_J = H(-8, -27, -19), IVC_D = V.add(IVC_J, [0, -14, -30]), _ih = V.add(IVC_J, [2, -30, -70]);
 var _bP = V.norm([0.3, -0.55, 0.78]);
 var PA_BIF = V.add(PVC, V.mul(_bP, 34));
  
@@ -137,33 +137,33 @@ var parts = [];
 function part(_b) { _b.i = parts.length; parts.push(_b); return _b; }
  
  
-var _hy = V.lerp(TVC, IVC_J, 0.38);
-part({ sid: 'CS', cav: _3([H(4, 24, -4), H(1, 14, -14), H(-1, 2, -18), _hy], [4, 4.2, 4.2, 4.5]), w: 1.3, conn: ['RA'] });
+var _hA = V.lerp(TVC, IVC_J, 0.38);
+part({ sid: 'CS', cav: _3([H(4, 24, -4), H(1, 14, -14), H(-1, 2, -18), _hA], [4, 4.2, 4.2, 4.5]), w: 1.3, conn: ['RA'] });
  
-var _dg = [V.add(A0, V.mul(AR, -6)), A0, V.add(A0, V.mul(AR, 10)), V.add(A0, V.mul(AR, 23)),
+var _dh = [V.add(A0, V.mul(AR, -6)), A0, V.add(A0, V.mul(AR, 10)), V.add(A0, V.mul(AR, 23)),
 [-27, 28, 62], [-22, 20, 86], [-8, 0, 99], [5, -25, 101], [7, -45, 88], [-1, -56, 64],
 [-7, -58, 20], [-6, -57, -40], [-4, -46, -95], [2, -40, -130], [8, -41, -165], [8, -41, -215]];
 var _b8 = [9.5, 11.5, 15.5, 12.8, 14, 13.5, 13, 12.5, 12, 11.5, 11, 11, 11, 10.5, 10, 9.5];
-var _aY = spline(_dg, 6), _bb = [];
+var _aY = spline(_dh, 6), _bb = [];
 (function () {  
 var n = 6;
-for (var i = 0; i < _aY.length; i++) { var k = Math.min(_dg.length - 1, Math.floor(i / n)), f = (i % n) / n; _bb.push(k >= _dg.length - 1 ? _b8[k] : _b8[k] + (_b8[k + 1] - _b8[k]) * f); }
+for (var i = 0; i < _aY.length; i++) { var k = Math.min(_dh.length - 1, Math.floor(i / n)), f = (i % n) / n; _bb.push(k >= _dh.length - 1 ? _b8[k] : _b8[k] + (_b8[k + 1] - _b8[k]) * f); }
 })();
  
 function sub(pts, r, i0, _bh) { return _3(pts.slice(i0, _bh + 1), r.slice(i0, _bh + 1)); }
-var _g9 = sub(_aY, _bb, 0, 18), _g7 = sub(_aY, _bb, 18, 30), _g6 = sub(_aY, _bb, 30, 54), _g8 = sub(_aY, _bb, 54, _aY.length - 1);
-part({ sid: 'AOROOT', cav: _g9, w: 2.2, conn: ['LVOT', 'AOASC'] });
-part({ sid: 'AOASC', cav: _g7, w: 2.2, conn: ['AOROOT', 'ARCH'] });
-part({ sid: 'ARCH', cav: _g6, w: 2.2, conn: ['AOASC', 'DAO'] });
-part({ sid: 'DAO', cav: _g8, w: 2.4, conn: ['ARCH'] });
+var _hc = sub(_aY, _bb, 0, 18), _g9 = sub(_aY, _bb, 18, 30), _g8 = sub(_aY, _bb, 30, 54), _ha = sub(_aY, _bb, 54, _aY.length - 1);
+part({ sid: 'AOROOT', cav: _hc, w: 2.2, conn: ['LVOT', 'AOASC'] });
+part({ sid: 'AOASC', cav: _g9, w: 2.2, conn: ['AOROOT', 'ARCH'] });
+part({ sid: 'ARCH', cav: _g8, w: 2.2, conn: ['AOASC', 'DAO'] });
+part({ sid: 'DAO', cav: _ha, w: 2.4, conn: ['ARCH'] });
  
-var _jR = H(20, -24, 18);
+var _jS = H(20, -24, 18);
 part({ sid: 'MPA', cav: _3([V.add(PVC, V.mul(_bP, -4)), PVC, V.add(PVC, V.mul(_bP, 18)), PA_BIF], [10.5, 11, 12.5, 12]), w: 2, conn: ['RVOT', 'RPA', 'LPA'] });
 part({ sid: 'RPA', cav: _3(spline([PA_BIF, [-4, -12, 64], [-28, -17, 61], [-52, -16, 57]], 4), [9, 8.5, 8, 7.5, 7.5, 7.5, 7.5, 7, 7, 7, 7, 7, 7]), w: 1.8, conn: ['MPA'] });
 part({ sid: 'LPA', cav: _3(spline([PA_BIF, [38, -12, 62], [52, -28, 52]], 4), [9, 8.5, 8, 8, 7.5, 7.5, 7, 7, 7]), w: 1.8, conn: ['MPA'] });
  
  
-part({ sid: 'IVC', cav: _3([V.add(IVC_J, [0, 0, 4]), IVC_J, IVC_D, _if, [-36, -20, -120], [-38, -18, -165], [-38, -18, -215]], [9.5, 10, 10, 9.5, 9.5, 9, 9]), w: 1.6, conn: ['RA'] });
+part({ sid: 'IVC', cav: _3([V.add(IVC_J, [0, 0, 4]), IVC_J, IVC_D, _ih, [-36, -20, -120], [-38, -18, -165], [-38, -18, -215]], [9.5, 10, 10, 9.5, 9.5, 9, 9]), w: 1.6, conn: ['RA'] });
  
 function vein(sid, a, l, h, d, len) {
 var dir = V.norm(d), _b = V.add(H(a, l, h), V.mul(dir, 11)), e = V.add(_b, V.mul(dir, len));
@@ -173,11 +173,11 @@ vein('LUPV', -30, 19, 16, V.add(V.mul(U, -0.3), V.add(V.mul(LH, 0.8), V.mul(TH, 
 vein('LLPV', -32, 20, -6, V.add(V.mul(U, -0.35), V.add(V.mul(LH, 0.85), V.mul(TH, -0.3))), 30);
 vein('RUPV', -34, -12, 16, V.add(V.mul(U, -0.7), V.add(V.mul(LH, -0.55), V.mul(TH, 0.35))), 32);
 vein('RLPV', -36, -10, -6, V.add(V.mul(U, -0.75), V.add(V.mul(LH, -0.5), V.mul(TH, -0.3))), 30);
-var _fM = Hd(0.8, 0.12, 0.6), _ij = V.add(H(-12, 6, 20), V.mul(_fM, 10));
+var _fO = Hd(0.8, 0.12, 0.6), _il = V.add(H(-12, 6, 20), V.mul(_fO, 10));
  
  
  
-var _gy = ell(H(28, -33, 6), U, LH, [46, 31, 29]);
+var _gA = ell(H(28, -33, 6), U, LH, [46, 31, 29]);
  
 part({ sid: 'LVOT', cav: _3([H(15, -8, 10), H(7, -10, 14), V.add(A0, V.mul(AR, -5))], [9, 10, 10]), w: 2.5, conn: ['LV', 'AOROOT'] });
 part({ sid: 'RVOT', cav: _3(spline([H(18, -28, 10), H(16, -24, 20), H(14, -17, 30), V.add(PVC, V.mul(_bP, -4))], 5),
@@ -186,20 +186,20 @@ part({ sid: 'RVOT', cav: _3(spline([H(18, -28, 10), H(16, -24, 20), H(14, -17, 3
 part({ sid: 'LAFUN', cav: _3([LA_C, H(-2, 1, 0)], [16, 14]), w: 2.5, conn: ['LA', 'LV'], clip: { p: [0, 0, 0], n: V.mul(U, -1) } });
 part({ sid: 'RAFUN', cav: _3([RA_C, TVC], [15, 14]), w: 2.5, conn: ['RA', 'RV'], clip: { p: TVC, n: V.mul(U, -1) } });
  
-var _fT = ell(H(30, 0, 0), U, LH, [52, 24, 24]);
-var _dS = ell(H(30, 0, 0), U, LH, [61, 33, 33]);
-part({ sid: 'LV', cav: _fT, out: _dS, conn: ['LAFUN', 'LVOT'], clip: { p: [0, 0, 0], n: U }, wallSid: 'LVMYO' });
-part({ sid: 'RV', cav: _gy, out: _bz(_gy, 4.5), conn: ['RAFUN', 'RVOT'], clip: { p: TVC, n: U }, wallSid: 'RVMYO' });
+var _fV = ell(H(30, 0, 0), U, LH, [52, 24, 24]);
+var _dT = ell(H(30, 0, 0), U, LH, [61, 33, 33]);
+part({ sid: 'LV', cav: _fV, out: _dT, conn: ['LAFUN', 'LVOT'], clip: { p: [0, 0, 0], n: U }, wallSid: 'LVMYO' });
+part({ sid: 'RV', cav: _gA, out: _bz(_gA, 4.5), conn: ['RAFUN', 'RVOT'], clip: { p: TVC, n: U }, wallSid: 'RVMYO' });
  
-var _ii = ell(LA_C, U, LH, [17, 22, 22]);
-part({ sid: 'LA', cav: _ii, w: 2.5, conn: ['LAFUN', 'LAA', 'LUPV', 'LLPV', 'RUPV', 'RLPV'] });
-var _i3 = ell(RA_C, U, LH, [14, 15, 19]);
-part({ sid: 'RA', cav: _i3, w: 2.5, conn: ['RAFUN', 'SVC', 'IVC'] });
+var _ik = ell(LA_C, U, LH, [17, 22, 22]);
+part({ sid: 'LA', cav: _ik, w: 2.5, conn: ['LAFUN', 'LAA', 'LUPV', 'LLPV', 'RUPV', 'RLPV'] });
+var _i5 = ell(RA_C, U, LH, [14, 15, 19]);
+part({ sid: 'RA', cav: _i5, w: 2.5, conn: ['RAFUN', 'SVC', 'IVC'] });
  
 var bySid = {};
 parts.forEach(function (p) { bySid[p.sid] = p; });
 parts.forEach(function (p) {
-if (!p.out) { p.out = p.cav.t === 'E' ? _bz(p.cav, p.w) : _jG(p.cav, p.w); if (p.cav.t === 'T') p.tubeW = p.w; }
+if (!p.out) { p.out = p.cav.t === 'E' ? _bz(p.cav, p.w) : _jH(p.cav, p.w); if (p.cav.t === 'T') p.tubeW = p.w; }
 p.connMask = 0;
 p.conn.forEach(function (s) { if (bySid[s]) p.connMask |= (1 << bySid[s].i); });
 p.connMask |= (1 << p.i);
@@ -211,38 +211,38 @@ var paps = [
 { sid: 'PAPPM', e: ell(H(50, -6, -14), U, LH, [13, 6.5, 6.5]) }  
 ];
  
-function av(sid, c, ax, R, _hA) {  
-var a = V.norm(ax), e1 = V.perp(_hA, a), e2 = V.cross(a, e1);
+function av(sid, c, ax, R, _hC) {  
+var a = V.norm(ax), e1 = V.perp(_hC, a), e2 = V.cross(a, e1);
 return { sid: sid, kind: 'semi', c: c, a: a, e1: e1, e2: e2, R: R, br: R + 8 };
 }
-function _eF(sid, c, n, _i8, Rv, Rw, dome) {  
-var a = V.norm(n), e1 = V.perp(_i8, a), e2 = V.cross(a, e1);
+function _eI(sid, c, n, _ja, Rv, Rw, dome) {  
+var a = V.norm(n), e1 = V.perp(_ja, a), e2 = V.cross(a, e1);
 return { sid: sid, kind: 'av', c: c, a: a, e1: e1, e2: e2, Rv: Rv, Rw: Rw, dome: dome, br: Math.max(Rv, Rw) + 8 };
 }
 var valves = [
-_eF('MV', [0, 0, 0], U, MV_RIDGE, 17, 13, 9),
-_eF('TV', TVC, Hd(1, 0.15, -0.1), Hd(0, 0.2, 1), 14, 12, 5),
+_eI('MV', [0, 0, 0], U, MV_RIDGE, 17, 13, 9),
+_eI('TV', TVC, Hd(1, 0.15, -0.1), Hd(0, 0.2, 1), 14, 12, 5),
 av('AV', A0, AR, 11.5, Hd(0.8, -0.4, 0)),  
 av('PV', PVC, _bP, 11, V.mul(U, -1))
 ];
  
-var _ja = { RV: 1, RA: 1, RAFUN: 1, MPA: 1 };
-var _i9 = { RVOT: 1 };
+var _jc = { RV: 1, RA: 1, RAFUN: 1, MPA: 1 };
+var _jb = { RVOT: 1 };
 var MAT = { BG: 0, BLOOD: 1, MYO: 2, WALL: 3, VALVE: 4, PERI: 5, PAP: 6, LIVER: 7 };
-var _is = _bz(_fT, 6);
-parts.forEach(function (p) { p.rs = !!_ja[p.sid]; p.ro = !!_i9[p.sid]; });
+var _iu = _bz(_fV, 6);
+parts.forEach(function (p) { p.rs = !!_jc[p.sid]; p.ro = !!_jb[p.sid]; });
 var LIVER = ell([-55, 15, -115], [1, 0, 0], [0, 1, 0], [85, 70, 55]);
-var _iP = _bz(_dS, 3.5), _iQ = _bz(parts[bySid.RV.i].out, 1.5);
-function _jI(v, x, y, z) {
+var _iR = _bz(_dT, 3.5), _iS = _bz(parts[bySid.RV.i].out, 1.5);
+function _jJ(v, x, y, z) {
 var _c = x - v.c[0], dy = y - v.c[1], _i = z - v.c[2];
 var ax = _c * v.a[0] + dy * v.a[1] + _i * v.a[2];
 if (ax < -4 || ax > 9) return false;
 var p = _c * v.e1[0] + dy * v.e1[1] + _i * v.e1[2], q = _c * v.e2[0] + dy * v.e2[1] + _i * v.e2[2];
 if (v.kind === 'av') {
-var _z = (p / v.Rv) * (p / v.Rv) + (q / v.Rw) * (q / v.Rw);
-if (_z > 1.12) return false;
-if (_z > 0.86 && ax > -2.5 && ax < 2.5) return true;  
-if (_z > 1) return false;
+var _A = (p / v.Rv) * (p / v.Rv) + (q / v.Rw) * (q / v.Rw);
+if (_A > 1.12) return false;
+if (_A > 0.86 && ax > -2.5 && ax < 2.5) return true;  
+if (_A > 1) return false;
 var s = v.dome * (1 - Math.abs(q) / v.Rw * 1.0);  
 return Math.abs(ax - s * Math.sqrt(Math.max(0, 1 - (p / v.Rv) * (p / v.Rv)))) < 1.3;
 }
@@ -268,24 +268,24 @@ parts.forEach(function (p) { p.sidI = _2(p.sid); p.wallI = _2(p.wallSid || 'WALL
 _2('IVS'); paps.forEach(function (p) { p.sidI = _2(p.sid); });
 valves.forEach(function (v) { v.sidI = _2(v.sid); });
 _2('PERI'); _2('LIVER');
-var IVS_I = SIDX.IVS, _jd = parts[bySid.RV.i].out;
+var IVS_I = SIDX.IVS, _jf = parts[bySid.RV.i].out;
 function near(_b, x, y, z) { var _c = x - _b.c[0], dy = y - _b.c[1], _i = z - _b.c[2]; return _c * _c + dy * dy + _i * _i <= _b.br * _b.br; }
-function _eU(p, x, y, z) { var c = p.clip; return !c || ((x - c.p[0]) * c.n[0] + (y - c.p[1]) * c.n[1] + (z - c.p[2]) * c.n[2]) >= 0; }
+function _eX(p, x, y, z) { var c = p.clip; return !c || ((x - c.p[0]) * c.n[0] + (y - c.p[1]) * c.n[1] + (z - c.p[2]) * c.n[2]) >= 0; }
 function classify(x, y, z, act) {
 var i, n, v, p;
 if (_bF) { var _bE = _bF(x, y, z); if (_bE) return _bE; }  
-var _gT = act ? act.valves : valves;
-for (i = 0; i < _gT.length; i++) { v = _gT[i]; if (near(v, x, y, z) && _jI(v, x, y, z)) return MAT.VALVE * 256 + v.sidI; }
-var _d7 = act ? act.parts : parts, _cV = 0, firstShell = -1;
-for (i = 0, n = _d7.length; i < n; i++) {
-p = _d7[i];
-if (!near(p, x, y, z) || !_eU(p, x, y, z)) continue;  
-if (p.rs && _bj(_dS, x, y, z)) continue;
-if (p.ro && _bj(_is, x, y, z)) continue;
-var _dJ;
-if (p.cav.t === 'T' && p.tubeW != null) { var td = _jF(p.cav, x, y, z); if (td > p.tubeW) continue; _dJ = td <= 0; }
-else { if (!inside(p.out, x, y, z)) continue; _dJ = inside(p.cav, x, y, z); }
-if (_dJ) {
+var _gV = act ? act.valves : valves;
+for (i = 0; i < _gV.length; i++) { v = _gV[i]; if (near(v, x, y, z) && _jJ(v, x, y, z)) return MAT.VALVE * 256 + v.sidI; }
+var _d8 = act ? act.parts : parts, _cV = 0, firstShell = -1;
+for (i = 0, n = _d8.length; i < n; i++) {
+p = _d8[i];
+if (!near(p, x, y, z) || !_eX(p, x, y, z)) continue;  
+if (p.rs && _bj(_dT, x, y, z)) continue;
+if (p.ro && _bj(_iu, x, y, z)) continue;
+var _dK;
+if (p.cav.t === 'T' && p.tubeW != null) { var td = _jG(p.cav, x, y, z); if (td > p.tubeW) continue; _dK = td <= 0; }
+else { if (!inside(p.out, x, y, z)) continue; _dK = inside(p.cav, x, y, z); }
+if (_dK) {
 if ((_cV & ~p.connMask) === 0) {
 if (p.sid === 'LV') { for (var k = 0; k < paps.length; k++) if (_bj(paps[k].e, x, y, z)) return MAT.PAP * 256 + paps[k].sidI; }
 return MAT.BLOOD * 256 + p.sidI;
@@ -296,13 +296,13 @@ _cV |= (1 << p.i);
 if (firstShell < 0) firstShell = i;
 }
 if (firstShell >= 0 || i < n) {
-var _bN = _d7[firstShell >= 0 ? firstShell : i];
-if (_bN.sid === 'LV') return MAT.MYO * 256 + (inside(_jd, x, y, z) ? IVS_I : _bN.wallI);
+var _bN = _d8[firstShell >= 0 ? firstShell : i];
+if (_bN.sid === 'LV') return MAT.MYO * 256 + (inside(_jf, x, y, z) ? IVS_I : _bN.wallI);
 if (_bN.sid === 'RV') return MAT.MYO * 256 + _bN.wallI;
 return MAT.WALL * 256 + _bN.wallI;
 }
-if (_bj(_iP, x, y, z) && ((x) * U[0] + y * U[1] + z * U[2]) > -2) return MAT.PERI * 256 + SIDX.PERI;
-if (inside(_iQ, x, y, z) && _eU(parts[bySid.RV.i], x, y, z)) return MAT.PERI * 256 + SIDX.PERI;
+if (_bj(_iR, x, y, z) && ((x) * U[0] + y * U[1] + z * U[2]) > -2) return MAT.PERI * 256 + SIDX.PERI;
+if (inside(_iS, x, y, z) && _eX(parts[bySid.RV.i], x, y, z)) return MAT.PERI * 256 + SIDX.PERI;
 if (_bw) return _bw(x, y, z, true);  
 if (_bj(LIVER, x, y, z)) return MAT.LIVER * 256 + SIDX.LIVER;
 return 0;
@@ -310,17 +310,17 @@ return 0;
 var _bw = null, _bF = null;
 function setBackground(_G) { _bw = _G; }
 function setForeground(_G) { _bF = _G; }
-var _hZ = -72;  
+var _h1 = -72;  
 function blocking(x, y, z) {
 if (_bF) { var _bE = _bF(x, y, z); if (_bE) return _bE >> 8; }
-var m = z > _hZ ? classify(x, y, z) >> 8 : (_bw ? _bw(x, y, z, true) >> 8 : 0);
+var m = z > _h1 ? classify(x, y, z) >> 8 : (_bw ? _bw(x, y, z, true) >> 8 : 0);
 return m === MAT.AIR || m === MAT.BONE ? m : 0;
 }
  
-function cull(_b, _dW, pad) {
+function cull(_b, _dX, pad) {
 pad = pad || 0;
-function _fm(s) { return Math.abs((s.c[0] - _b[0]) * _dW[0] + (s.c[1] - _b[1]) * _dW[1] + (s.c[2] - _b[2]) * _dW[2]) <= s.br + pad; }
-return { parts: parts.filter(_fm), valves: valves.filter(_fm) };
+function _fo(s) { return Math.abs((s.c[0] - _b[0]) * _dX[0] + (s.c[1] - _b[1]) * _dX[1] + (s.c[2] - _b[2]) * _dX[2]) <= s.br + pad; }
+return { parts: parts.filter(_fo), valves: valves.filter(_fo) };
 }
 var NAMES = {
 AOROOT: 'Ao root', AOASC: 'Asc Ao', ARCH: 'Arch', DAO: 'Desc Ao', MPA: 'MPA', RPA: 'RPA', LPA: 'LPA',
@@ -333,7 +333,7 @@ U: U, LH: LH, TH: TH, H: H, Hd: Hd, MAT: MAT, SIDS: SIDS, SIDX: SIDX, NAMES: NAM
 parts: parts, bySid: bySid, valves: valves, paps: paps, classify: classify, blocking: blocking, cull: cull, inside: inside, setBackground: setBackground, setForeground: setForeground,
 spline: spline,
 L: { M: M, APEX: APEX, A0: A0, AR: AR, TVC: TVC, PVC: PVC, LA_C: LA_C, RA_C: RA_C, PA_BIF: PA_BIF,
-SVC_J: SVC_J, SVC_U: SVC_U, IVC_J: IVC_J, IVC_D: IVC_D, LAA: V.add(_ij, V.mul(_fM, 14)), MV_RIDGE: MV_RIDGE },
+SVC_J: SVC_J, SVC_U: SVC_U, IVC_J: IVC_J, IVC_D: IVC_D, LAA: V.add(_il, V.mul(_fO, 14)), MV_RIDGE: MV_RIDGE },
 aorta: { pts: _aY, r: _bb }
 };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -349,11 +349,11 @@ MAT.FATR = 19; MAT.MUSCLE = 20; MAT.FAT = 21;
 MAT.RFAT = 22;  
 MAT.KCORTEX = 23; MAT.KSINUS = 24; MAT.SPLEEN = 25; MAT.PFAT = 26; MAT.UTERUS = 27; MAT.PROST = 28;  
 function sid(s) { if (!(s in SIDX)) { SIDX[s] = SIDS.length; SIDS.push(s); } return SIDX[s]; }
-var _h6 = sid('SKIN'), _h3 = sid('FAT'), _h4 = sid('MUSCLE'), _cy = sid('RIB'),
-_fy = sid('STERNUM'), _fw = sid('LUNG'), _fs = sid('DIAPHRAGM'), _ft = sid('HEPV'),
-_h5 = sid('SHADOW'), _dG = sid('SOFT'), _dH = sid('SPINE'),
-_dF = sid('RFAT'), I_LTIP = sid('LTIP'), _dE = sid('PUBIS'), _fu = sid('ILIUM'), _fx = sid('SACRUM');
-var _fv = SIDX.LIVER;
+var _h8 = sid('SKIN'), _h5 = sid('FAT'), _h6 = sid('MUSCLE'), _cy = sid('RIB'),
+_fA = sid('STERNUM'), _fy = sid('LUNG'), _fu = sid('DIAPHRAGM'), _fv = sid('HEPV'),
+_h7 = sid('SHADOW'), _dH = sid('SOFT'), _dI = sid('SPINE'),
+_dG = sid('RFAT'), I_LTIP = sid('LTIP'), _dF = sid('PUBIS'), _fw = sid('ILIUM'), _fz = sid('SACRUM');
+var _fx = SIDX.LIVER;
  
 var P = {
 X0: -12, YC: -12, AX: 160, BY: 118,  
@@ -384,42 +384,42 @@ pubis: { z: [-412, -378], halfW: 70, d0: 9, d1: 34, ramiDeg: [35, 80], ramiZ: [-
 ilium: { z: [-400, -270], deg: [80, 170], d0: 17, d1: 51 },  
 decub: [0, 0]  
 };
-var _ak = [0, 0], _gj = 'supine';
-function setPosition(p) { _gj = p || 'supine'; _ak = [0, 0]; }
-function position() { return _gj; }
+var _ak = [0, 0], _gl = 'supine';
+function setPosition(p) { _gl = p || 'supine'; _ak = [0, 0]; }
+function position() { return _gl; }
  
 function by(z) {  
 if (z >= P.taperZ[0]) return P.BY;
 if (z <= P.taperZ[1]) return P.taperBY;
 return P.BY + (P.taperBY - P.BY) * (P.taperZ[0] - z) / (P.taperZ[0] - P.taperZ[1]);
 }
-function _hr(z) { return (z < P.taperZ[0] && z > P.taperZ[1]) ? (P.BY - P.taperBY) / (P.taperZ[0] - P.taperZ[1]) : 0; }
+function _ht(z) { return (z < P.taperZ[0] && z > P.taperZ[1]) ? (P.BY - P.taperBY) / (P.taperZ[0] - P.taperZ[1]) : 0; }
 function skinY(x, z) {  
 var q = (x - P.X0) / P.AX; if (Math.abs(q) >= 0.995) return null;
 return P.YC + by(z == null ? 0 : z) * Math.sqrt(1 - q * q);
 }
  
-function _dK(_c, dy, z) {
-var b = by(z), _ap = 2 * _c / (P.AX * P.AX), _aq = 2 * dy / (b * b), _cu = -2 * dy * dy / (b * b * b) * _hr(z);
+function _dL(_c, dy, z) {
+var b = by(z), _ap = 2 * _c / (P.AX * P.AX), _aq = 2 * dy / (b * b), _cu = -2 * dy * dy / (b * b * b) * _ht(z);
 return V.norm([-_ap, -_aq, -_cu]);
 }
-function inwardN(x) { return _dK(x - P.X0, skinY(x, 0) - P.YC, 0); }
+function inwardN(x) { return _dL(x - P.X0, skinY(x, 0) - P.YC, 0); }
 function phiOf(_c, dy, z) { return Math.atan2(_c / P.AX, dy / by(z)); }  
 function surfaceAt(phi, z) {  
 var b = by(z), _c = P.AX * Math.sin(phi), dy = b * Math.cos(phi);
-return { p: [P.X0 + _c - _ak[0], P.YC + dy - _ak[1], z], n: _dK(_c, dy, z), t: [0, 0, 1], phi: phi };
+return { p: [P.X0 + _c - _ak[0], P.YC + dy - _ak[1], z], n: _dL(_c, dy, z), t: [0, 0, 1], phi: phi };
 }
 function surface(u, v, W) {
 if (v < P.zPubis) return null;
 if (!W || !W.side || W.side === 'front') {
 var y = skinY(u, v); if (y == null) return null;
-return { p: [u - _ak[0], y - _ak[1], v], n: _dK(u - P.X0, y - P.YC, v), t: [0, 0, 1], phi: phiOf(u - P.X0, y - P.YC, v) };
+return { p: [u - _ak[0], y - _ak[1], v], n: _dL(u - P.X0, y - P.YC, v), t: [0, 0, 1], phi: phiOf(u - P.X0, y - P.YC, v) };
 }
-var phi = W.phi0 * V.DEG, _jk = W.side === 'left' ? -1 : 1, s = 0, step = 1, b = by(v);
-var arc = Math.abs(u), dir = (u >= 0 ? 1 : -1) * _jk;
+var phi = W.phi0 * V.DEG, _eq = W.side === 'left' ? -1 : 1, s = 0, step = 1, b = by(v);
+var arc = Math.abs(u), dir = (u >= 0 ? 1 : -1) * _eq;
 while (s < arc) {  
-var r = Math.hypot(P.AX * Math.cos(phi), b * Math.sin(phi)), _e4 = Math.min(step, arc - s);
-phi += dir * _e4 / r; s += _e4;
+var r = Math.hypot(P.AX * Math.cos(phi), b * Math.sin(phi)), _e6 = Math.min(step, arc - s);
+phi += dir * _e6 / r; s += _e6;
 }
 return surfaceAt(phi, v);
 }
@@ -432,28 +432,28 @@ return P.diaBase + P.diaRise * Math.exp(-t * t / P.diaWidth);
  
 function diaZ2(_c, dy) {
 var lat = (Math.abs(_c) - P.diaLatFrom) / (P.AX - P.diaLatFrom);
-var _iU = (-dy / P.BY - P.diaPostFrom) / (1 - P.diaPostFrom);
-var _hE = Math.max(P.diaLatDrop * smooth(lat), P.diaPostDrop * smooth(_iU));
-return diaZ(_c) - _hE;
+var _iW = (-dy / P.BY - P.diaPostFrom) / (1 - P.diaPostFrom);
+var _hG = Math.max(P.diaLatDrop * smooth(lat), P.diaPostDrop * smooth(_iW));
+return diaZ(_c) - _hG;
 }
  
 function spineFront(z) {
-var z0 = P.lumbarZ[0], _gZ = P.lumbarZ[1];
-if (z >= z0) return P.spineFront; if (z <= _gZ) return P.lumbarFront;
-return P.spineFront + (P.lumbarFront - P.spineFront) * (z0 - z) / (z0 - _gZ);
+var z0 = P.lumbarZ[0], _g1 = P.lumbarZ[1];
+if (z >= z0) return P.spineFront; if (z <= _g1) return P.lumbarFront;
+return P.spineFront + (P.lumbarFront - P.spineFront) * (z0 - z) / (z0 - _g1);
 }
-function _js(z) { return z < P.lumbarZ[1] ? P.lumbarHalf : z > P.lumbarZ[0] ? P.spineHalf : P.spineHalf + (P.lumbarHalf - P.spineHalf) * (P.lumbarZ[0] - z) / (P.lumbarZ[0] - P.lumbarZ[1]); }
+function _jt(z) { return z < P.lumbarZ[1] ? P.lumbarHalf : z > P.lumbarZ[0] ? P.spineHalf : P.spineHalf + (P.lumbarHalf - P.spineHalf) * (P.lumbarZ[0] - z) / (P.lumbarZ[0] - P.lumbarZ[1]); }
 function sacrumFront(z) {  
 var f = (P.sacrumTop - z) / (P.sacrumTop - P.zPubis); f = f < 0 ? 0 : f > 1 ? 1 : f;
 return P.lumbarFront - P.sacrumDrop * Math.pow(f, 1.5);
 }
-function _fz(b, x, y, z) { return x >= b.x[0] && x <= b.x[1] && z >= b.z[0] && z <= b.z[1] && y >= b.y; }
-function _e6(E, x, y) {
+function _fB(b, x, y, z) { return x >= b.x[0] && x <= b.x[1] && z >= b.z[0] && z <= b.z[1] && y >= b.y; }
+function _e8(E, x, y) {
 var c = E.c, r = E.r;
 var t = 1 - ((x - c[0]) / r[0]) * ((x - c[0]) / r[0]) - ((y - c[1]) / r[1]) * ((y - c[1]) / r[1]);
 return t <= 0 ? -1e9 : c[2] + r[2] * Math.sqrt(t);
 }
-function liverTopZ(x, y) { return Math.max(_e6(P.liver, x, y), _e6(P.liverR2, x, y)); }  
+function liverTopZ(x, y) { return Math.max(_e8(P.liver, x, y), _e8(P.liverR2, x, y)); }  
 function inEll(E, x, y, z) {
 var c = E.c, r = E.r, a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2];
 return a * a + b * b + d * d <= 1;
@@ -465,93 +465,93 @@ if (!inEll(P.liver, x, y, z)) return false;
 return z >= P.liverSplitZ || x <= P.liverSplitX;
 }
 function isLiverTip(x, y, z) { return z < P.liverR2.c[2] - P.liverR2.r[2] + P.liverTipZ && inEll(P.liverR2, x, y, z); }
-var _fF = A.L.IVC_J, _fE = A.L.IVC_D, _cx = V.lerp(_fF, _fE, 0.6);
-var _fn = V.norm(V.sub(_fE, _fF));
-var _fo = V.perp([1, 0, 0], _fn);  
-var _h1 = V.norm(V.cross(_fn, _fo));  
-function _dC(a, b, len) {
-return V.add(_cx, V.mul(V.norm(V.add(V.mul(_fo, a), V.mul(_h1, b))), len));
+var _fH = A.L.IVC_J, _fG = A.L.IVC_D, _cx = V.lerp(_fH, _fG, 0.6);
+var _fq = V.norm(V.sub(_fG, _fH));
+var _fr = V.perp([1, 0, 0], _fq);  
+var _h3 = V.norm(V.cross(_fq, _fr));  
+function _dD(a, b, len) {
+return V.add(_cx, V.mul(V.norm(V.add(V.mul(_fr, a), V.mul(_h3, b))), len));
 }
-var _dD = [[_cx, _dC(-1, 0.3, 66)],  
-[_cx, _dC(-0.4, -0.92, 58)],  
-[_cx, _dC(0.88, -0.45, 52)]];  
-function _ic(x, y, z) {
-for (var i = 0; i < _dD.length; i++) {
-var a = _dD[i][0], b = _dD[i][1];
+var _dE = [[_cx, _dD(-1, 0.3, 66)],  
+[_cx, _dD(-0.4, -0.92, 58)],  
+[_cx, _dD(0.88, -0.45, 52)]];  
+function _ie(x, y, z) {
+for (var i = 0; i < _dE.length; i++) {
+var a = _dE[i][0], b = _dE[i][1];
 var _c = b[0] - a[0], dy = b[1] - a[1], _i = b[2] - a[2];
-var px = x - a[0], _h = y - a[1], _D = z - a[2];
-var t = (px * _c + _h * dy + _D * _i) / (_c * _c + dy * dy + _i * _i);
+var px = x - a[0], _h = y - a[1], _u = z - a[2];
+var t = (px * _c + _h * dy + _u * _i) / (_c * _c + dy * dy + _i * _i);
 t = t < 0 ? 0 : t > 1 ? 1 : t;
-var _n = px - _c * t, _r = _h - dy * t, _C = _D - _i * t;
+var _n = px - _c * t, _r = _h - dy * t, _D = _u - _i * t;
 var r = 7.0 - 3.2 * t;
-if (_n * _n + _r * _r + _C * _C <= r * r) return true;
+if (_n * _n + _r * _r + _D * _D <= r * r) return true;
 }
 return false;
 }
-var _aX = A.aorta, _df = [];
+var _aX = A.aorta, _dg = [];
 (function () {
 for (var i = 0; i < _aX.pts.length - 1; i++) {
 if (_aX.pts[i][2] > P.aoClearZmax && _aX.pts[i + 1][2] > P.aoClearZmax) continue;
 var a = _aX.pts[i], b = _aX.pts[i + 1], d = V.sub(b, a);
-_df.push({ a: a, d: d, L2: V.dot(d, d) || 1e-6, r: Math.max(_aX.r[i], _aX.r[i + 1]) + 2.4 + P.aoClear });
+_dg.push({ a: a, d: d, L2: V.dot(d, d) || 1e-6, r: Math.max(_aX.r[i], _aX.r[i + 1]) + 2.4 + P.aoClear });
 }
 })();
 function nearAorta(x, y, z) {
 if (z > P.aoClearZmax + 30 || Math.abs(x + 10) > 60 || y > 20) return false;  
-for (var i = 0; i < _df.length; i++) {
-var g = _df[i], px = x - g.a[0], _h = y - g.a[1], _D = z - g.a[2];
-var t = (px * g.d[0] + _h * g.d[1] + _D * g.d[2]) / g.L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
-var _n = px - g.d[0] * t, _r = _h - g.d[1] * t, _C = _D - g.d[2] * t;
-if (_n * _n + _r * _r + _C * _C <= g.r * g.r) return true;
+for (var i = 0; i < _dg.length; i++) {
+var g = _dg[i], px = x - g.a[0], _h = y - g.a[1], _u = z - g.a[2];
+var t = (px * g.d[0] + _h * g.d[1] + _u * g.d[2]) / g.L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+var _n = px - g.d[0] * t, _r = _h - g.d[1] * t, _D = _u - g.d[2] * t;
+if (_n * _n + _r * _r + _D * _D <= g.r * g.r) return true;
 }
 return false;
 }
-var _gh = Math.acos(-30 / P.BY) / V.DEG;  
+var _gj = Math.acos(-30 / P.BY) / V.DEG;  
 function ribAt(k, _c, _bT) {
 var _ab = Math.abs(_bT);
 if (k < P.ribN) {  
-var _hF = P.AX * Math.sin(_gh * V.DEG);
-return P.ribZ0 - k * P.ribPitch - P.ribSlope * _hF + P.ribTilt * (_ab - _gh);
+var _hH = P.AX * Math.sin(_gj * V.DEG);
+return P.ribZ0 - k * P.ribPitch - P.ribSlope * _hH + P.ribTilt * (_ab - _gj);
 }
 return P.ribZ0 - k * P.ribPitch - P.ribSlope * P.AX + P.ribTilt * (_ab - 90);  
 }
 var _b1 = { t: 0, n: [0, 0, 0] };
 function setSlab(n, t) { _b1.t = t || 0; if (n) _b1.n = n; }
-function _gH(x, y, z, _c) {
-var _L = spineFront(z), _fq = _js(z), _dv = P.spineFront - P.spineBack;
-if (!(Math.abs(_c) <= _fq && y <= _L && y >= _L - _dv && ((z % P.spinePitch) + P.spinePitch) % P.spinePitch > P.spineDisc)) return false;
-var _r = (y - (_L - _dv / 2)) / (_dv / 2), _n = _c / _fq;
+function _gJ(x, y, z, _c) {
+var _L = spineFront(z), _fs = _jt(z), _dw = P.spineFront - P.spineBack;
+if (!(Math.abs(_c) <= _fs && y <= _L && y >= _L - _dw && ((z % P.spinePitch) + P.spinePitch) % P.spinePitch > P.spineDisc)) return false;
+var _r = (y - (_L - _dw / 2)) / (_dw / 2), _n = _c / _fs;
 return z > P.lumbarZ[0] || _r < 0 || _n * _n + _r * _r <= 1;
 }
 function boneAt(x, y, z, _c, depth) {
  
 if (z < P.sacrumTop) {
-var _gE = sacrumFront(z), _h2 = P.sacrumHalf + (z > P.sacrumTop - 40 ? 15 * (1 - (P.sacrumTop - z) / 40) : 0);  
-if (Math.abs(_c) <= _h2 && y <= _gE && y >= _gE - P.sacrumThick) return MAT.BONE * 256 + _fx;
+var _gG = sacrumFront(z), _h4 = P.sacrumHalf + (z > P.sacrumTop - 40 ? 15 * (1 - (P.sacrumTop - z) / 40) : 0);  
+if (Math.abs(_c) <= _h4 && y <= _gG && y >= _gG - P.sacrumThick) return MAT.BONE * 256 + _fz;
 } else {
-if (_gH(x, y, z, _c)) return MAT.BONE * 256 + _dH;
+if (_gJ(x, y, z, _c)) return MAT.BONE * 256 + _dI;
 if (_b1.t > 0 && z < P.lumbarZ[0] && Math.abs(_c) < 40 && y > -100 && y < -20) {
 var _aN = _b1.n;
 for (var _cX = -2; _cX <= 2; _cX++) { if (!_cX) continue; var _cH = _b1.t * _cX / 2;
-if (_gH(x + _aN[0] * _cH, y + _aN[1] * _cH, z + _aN[2] * _cH, _c + _aN[0] * _cH)) return MAT.BONE * 256 + _dH; }
+if (_gJ(x + _aN[0] * _cH, y + _aN[1] * _cH, z + _aN[2] * _cH, _c + _aN[0] * _cH)) return MAT.BONE * 256 + _dI; }
 }
 }
 var dy = y - P.YC, _bT = phiOf(_c, dy, z) / V.DEG, _ab = Math.abs(_bT);
  
 if (z <= P.pubis.z[1] && z >= P.pubis.z[0]) {
-if (dy > 0 && Math.abs(_c) <= P.pubis.halfW && depth >= P.pubis.d0 && depth <= P.pubis.d1) return MAT.BONE * 256 + _dE;
-if (_ab >= P.pubis.ramiDeg[0] && _ab <= P.pubis.ramiDeg[1] && z >= P.pubis.ramiZ[0] && z <= P.pubis.ramiZ[1] && depth >= P.dMusc && depth <= P.dMusc + 20) return MAT.BONE * 256 + _dE;
+if (dy > 0 && Math.abs(_c) <= P.pubis.halfW && depth >= P.pubis.d0 && depth <= P.pubis.d1) return MAT.BONE * 256 + _dF;
+if (_ab >= P.pubis.ramiDeg[0] && _ab <= P.pubis.ramiDeg[1] && z >= P.pubis.ramiZ[0] && z <= P.pubis.ramiZ[1] && depth >= P.dMusc && depth <= P.dMusc + 20) return MAT.BONE * 256 + _dF;
 }
-if (z <= P.ilium.z[1] && z >= P.ilium.z[0] && _ab >= P.ilium.deg[0] && _ab <= P.ilium.deg[1] && depth >= P.ilium.d0 && depth <= P.ilium.d1) return MAT.BONE * 256 + _fu;
+if (z <= P.ilium.z[1] && z >= P.ilium.z[0] && _ab >= P.ilium.deg[0] && _ab <= P.ilium.deg[1] && depth >= P.ilium.d0 && depth <= P.ilium.d1) return MAT.BONE * 256 + _fw;
 if (depth >= P.dFat && depth <= P.sternDeep && Math.abs(_c) <= P.sternHalf && dy > -30 &&
-z >= P.xiphoid && z <= P.sternTop) return MAT.BONE * 256 + _fy;
+z >= P.xiphoid && z <= P.sternTop) return MAT.BONE * 256 + _fA;
 if (depth < P.dFat || depth > P.ribDeep) return 0;
 var k;
 if (dy > -30) {  
 if (Math.abs(_c) > P.sternHalf && z >= costalMargin(_c)) {
-var _jq = P.ribSlope * Math.abs(_c);
+var _jr = P.ribSlope * Math.abs(_c);
 for (k = 0; k < P.ribN; k++) {
-if (Math.abs(z - (P.ribZ0 - k * P.ribPitch - _jq)) <= P.ribHalf) return MAT.BONE * 256 + _cy;
+if (Math.abs(z - (P.ribZ0 - k * P.ribPitch - _jr)) <= P.ribHalf) return MAT.BONE * 256 + _cy;
 }
 }
 } else if (_ab <= 165) {  
@@ -568,7 +568,7 @@ return 0;
 }
  
 function depthOf(_c, dy, z) {
-var b = by(z == null ? 0 : z), _go = _c / P.AX, _gp = dy / b, _R = _go * _go + _gp * _gp;
+var b = by(z == null ? 0 : z), _gq = _c / P.AX, _gr = dy / b, _R = _gq * _gq + _gr * _gr;
 if (_R >= 1) return -1;
 var q = Math.sqrt(_R);
 if (q < 1e-3) return b;
@@ -582,48 +582,48 @@ if (depth < 0) return 0;
 return boneAt(x, y, z, _c, depth);
 }
  
-var _da = null;
-function setAbdomen(_G) { _da = _G; }
+var _db = null;
+function setAbdomen(_G) { _db = _G; }
  
-var _dt = null;
-function setDomeTop(_G) { _dt = _G; }
+var _du = null;
+function setDomeTop(_G) { _du = _G; }
 function floorZ(x, y) {  
 var f = Math.max(diaZ2(x - P.X0, y - P.YC), liverTopZ(x, y));
-if (_dt) { var d = _dt(x, y); if (d > f) f = d; }
+if (_du) { var d = _du(x, y); if (d > f) f = d; }
 return f;
 }
  
-function classify(_aE, _cd, bz, _hn) {
+function classify(_aE, _cd, bz, _hp) {
 var x = _aE + _ak[0], y = _cd + _ak[1], z = bz;
 if (z < P.zPubis) return 0;  
 var _c = x - P.X0, dy = y - P.YC, depth = depthOf(_c, dy, z);
 if (depth < 0) return 0;  
-if (!_hn) { var _eK = boneAt(x, y, z, _c, depth); if (_eK) return _eK; }
-if (depth <= P.dSkin) return MAT.SOFT * 256 + _h6;
-if (depth <= P.dFat) return MAT.FAT * 256 + _h3;
-if (depth <= P.dMusc) return MAT.MUSCLE * 256 + _h4;
+if (!_hp) { var _eN = boneAt(x, y, z, _c, depth); if (_eN) return _eN; }
+if (depth <= P.dSkin) return MAT.SOFT * 256 + _h8;
+if (depth <= P.dFat) return MAT.FAT * 256 + _h5;
+if (depth <= P.dMusc) return MAT.MUSCLE * 256 + _h6;
 var _aI = floorZ(x, y);  
-if (Math.abs(z - _aI) <= P.diaHalf) return MAT.DIAPH * 256 + _fs;
+if (Math.abs(z - _aI) <= P.diaHalf) return MAT.DIAPH * 256 + _fu;
 if (z > _aI) {  
-var _dT = Math.abs(_c) <= P.medHalf && z >= P.medZmin;
-if (z < diaZ(_c) - P.lungRecess) return MAT.SOFT * 256 + _dG;  
-if (!_dT && z < P.lungTop && !_fz(P.notchPS, x, y, z) && !_fz(P.notchAP, x, y, z))
-return MAT.AIR * 256 + _fw;
-if (nearAorta(x, y, z)) return MAT.RFAT * 256 + _dF;
-return MAT.SOFT * 256 + _dG;
+var _dU = Math.abs(_c) <= P.medHalf && z >= P.medZmin;
+if (z < diaZ(_c) - P.lungRecess) return MAT.SOFT * 256 + _dH;  
+if (!_dU && z < P.lungTop && !_fB(P.notchPS, x, y, z) && !_fB(P.notchAP, x, y, z))
+return MAT.AIR * 256 + _fy;
+if (nearAorta(x, y, z)) return MAT.RFAT * 256 + _dG;
+return MAT.SOFT * 256 + _dH;
 }
-if (_da) { var g = _da(x, y, z); if (g) return g; }  
-if (_ic(_aE, _cd, bz)) return MAT.BLOOD * 256 + _ft;  
-if (nearAorta(x, y, z)) return MAT.RFAT * 256 + _dF;  
-if (insideLiver(x, y, z)) return MAT.LIVER * 256 + (isLiverTip(x, y, z) ? I_LTIP : _fv);
-return MAT.SOFT * 256 + _dG;
+if (_db) { var g = _db(x, y, z); if (g) return g; }  
+if (_ie(_aE, _cd, bz)) return MAT.BLOOD * 256 + _fv;  
+if (nearAorta(x, y, z)) return MAT.RFAT * 256 + _dG;  
+if (insideLiver(x, y, z)) return MAT.LIVER * 256 + (isLiverTip(x, y, z) ? I_LTIP : _fx);
+return MAT.SOFT * 256 + _dH;
 }
 Z$.Body = {
 P: P, classify: classify, foreground: foreground, boneAt: boneAt, surface: surface, surfaceAt: surfaceAt, skinY: skinY, inwardN: inwardN, by: by, phiOf: phiOf,
 costalMargin: costalMargin, diaZ: diaZ, diaZ2: diaZ2, spineFront: spineFront, sacrumFront: sacrumFront, depthOf: depthOf, insideLiver: insideLiver, isLiverTip: isLiverTip, liverTopZ: liverTopZ, inEll: inEll, nearAorta: nearAorta, ribAt: ribAt,
 setPosition: setPosition, position: position, setAbdomen: setAbdomen, setSlab: setSlab, setDomeTop: setDomeTop, floorZ: floorZ,
 offset: function () { return _ak; },
-SID: { RIB: _cy, STERNUM: _fy, LUNG: _fw, DIAPHRAGM: _fs, HEPV: _ft, SHADOW: _h5, LIVER: _fv, SPINE: _dH, RFAT: _dF, LTIP: I_LTIP, PUBIS: _dE, ILIUM: _fu, SACRUM: _fx }
+SID: { RIB: _cy, STERNUM: _fA, LUNG: _fy, DIAPHRAGM: _fu, HEPV: _fv, SHADOW: _h7, LIVER: _fx, SPINE: _dI, RFAT: _dG, LTIP: I_LTIP, PUBIS: _dF, ILIUM: _fw, SACRUM: _fz }
 };
  
 A.NAMES.LUNG = 'Lung'; A.NAMES.RIB = 'Rib'; A.NAMES.STERNUM = 'Sternum';
@@ -672,8 +672,8 @@ var t = { contents: c.contents, age: c.age, weight: c.weight };
 if (c.contents === 'empty' || (c.contents === 'fluid' && !(c.volume > 0))) {
 t.volume = 0; t.csaRLD = K.FLOOR; t.csaSup = K.FLOOR; t.grade = 0; t.floor = true;
 } else if (c.contents === 'solid') {
-var _fX = K.SOLID_ML[c.size] || K.SOLID_ML.moderate;
-t.volume = null; t.size = c.size; t.csaRLD = csaFromVolume(_fX, c.age); t.csaSup = t.csaRLD; t.grade = 2; t.floor = false; t.solidML = _fX;
+var _fZ = K.SOLID_ML[c.size] || K.SOLID_ML.moderate;
+t.volume = null; t.size = c.size; t.csaRLD = csaFromVolume(_fZ, c.age); t.csaSup = t.csaRLD; t.grade = 2; t.floor = false; t.solidML = _fZ;
 } else {
 t.volume = c.volume; t.csaRLD = csaFromVolume(c.volume, c.age);
 t.floor = ((c.volume - K.FORMULA.a + K.FORMULA.c * c.age) / K.FORMULA.b) < K.FLOOR;
@@ -726,7 +726,7 @@ segs.push({ a: a, d: d, L2: L2, n1: n1, n2: n2, m: V.lerp(a, b, 0.5), hl: Math.s
 return { smp: smp, segs: segs, cur: null };
 }
  
-function _iX(T, _G) {
+function _iZ(T, _G) {
 var cur = T.smp.map(function (s, i) { return _G ? _G(s, i) : { rA: s.rA, rC: s.rC, w: s.w }; });
 T.cur = cur;
 T.segs.forEach(function (g) {
@@ -740,11 +740,11 @@ var s = T.segs, cur = T.cur;
 for (var i = 0; i < s.length; i++) {
 var g = s[i], _aj = x - g.m[0], my = y - g.m[1], _aL = z - g.m[2];
 if (_aj * _aj + my * my + _aL * _aL > g.br * g.br) continue;
-var px = x - g.a[0], _h = y - g.a[1], _D = z - g.a[2];
-var t = (px * g.d[0] + _h * g.d[1] + _D * g.d[2]) / g.L2;
+var px = x - g.a[0], _h = y - g.a[1], _u = z - g.a[2];
+var t = (px * g.d[0] + _h * g.d[1] + _u * g.d[2]) / g.L2;
 t = t < 0 ? 0 : t > 1 ? 1 : t;
-var _n = px - g.d[0] * t, _r = _h - g.d[1] * t, _C = _D - g.d[2] * t;
-var e1 = _n * g.n1[0] + _r * g.n1[1] + _C * g.n1[2], e2 = _n * g.n2[0] + _r * g.n2[1] + _C * g.n2[2];
+var _n = px - g.d[0] * t, _r = _h - g.d[1] * t, _D = _u - g.d[2] * t;
+var e1 = _n * g.n1[0] + _r * g.n1[1] + _D * g.n1[2], e2 = _n * g.n2[0] + _r * g.n2[1] + _D * g.n2[2];
 var r0 = cur[g.i], r1 = cur[g.i + 1];
 var rA = r0.rA + (r1.rA - r0.rA) * t, rC = r0.rC + (r1.rC - r0.rC) * t, w = r0.w + (r1.w - r0.w) * t;
 var qo = (e1 / (rA + w)) * (e1 / (rA + w)) + (e2 / (rC + w)) * (e2 / (rC + w));
@@ -756,12 +756,12 @@ return { seg: smp.seg, cap: smp.cap, kA: smp.kA, e1: e1, e2: e2, rA: rA, rC: rC,
 return null;
 }
  
-function _jJ(h) {
+function _jK(h) {
 var sl = 1 / Math.sqrt(h.ql), so = 1 / Math.sqrt(h.qo);
 return Math.max(0, Math.min(1, (1 - sl) / Math.max(1e-6, so - sl)));
 }
-function _im(k, _iA) {  
-if (k < 0.12) return _iA ? MAT.GDARK : MAT.GBRIGHT;  
+function _io(k, _iC) {  
+if (k < 0.12) return _iC ? MAT.GDARK : MAT.GBRIGHT;  
 if (k < 0.36) return MAT.GDARK;  
 if (k < 0.56) return MAT.GBRIGHT;  
 if (k < 0.88) return MAT.GDARK;  
@@ -772,14 +772,14 @@ var _cZ = [
 [76, 12, -58], [70, 26, -84], [58, 40, -110], [40, 50, -130],
 [22, 55, -136], [0, 55, -132], [-24, 51, -126], [-40, 46, -121],
 [-52, 40, -118], [-62, 32, -120], [-68, 18, -140], [-66, 8, -166]];
-var _ju = [
+var _jv = [
 { seg: 'FUNDUS', rA: 24, rC: 26, w: 3, kA: 0 }, { seg: 'FUNDUS', rA: 24, rC: 27, w: 3, kA: 0 },
 { seg: 'GBODY', rA: 15, rC: 22, w: 4, kA: 0, cap: 1 }, { seg: 'GBODY', rA: 10, rC: 16, w: 4, kA: 0, cap: 1 },
 { seg: 'ANTRUM', rA: K.RA0, rC: K.RC0, w: K.WALL_EMPTY, kA: 0.7 }, { seg: 'ANTRUM', rA: K.RA0, rC: K.RC0, w: K.WALL_EMPTY, kA: 1 },
 { seg: 'ANTRUM', rA: K.RA0, rC: K.RC0, w: K.WALL_EMPTY, kA: 1 }, { seg: 'ANTRUM', rA: K.RA0, rC: K.RC0, w: K.WALL_EMPTY, kA: 0.6 },
 { seg: 'PYLORUS', rA: 1.5, rC: 3, w: 6, kA: 0 }, { seg: 'DUOD', rA: 7, rC: 9, w: 2.5, kA: 0 },
 { seg: 'DUOD', rA: 6, rC: 7, w: 2.5, kA: 0 }, { seg: 'DUOD', rA: 6, rC: 7, w: 2.5, kA: 0 }];
-var STOMACH = _bf(_cZ, _ju, 4);
+var STOMACH = _bf(_cZ, _jv, 4);
  
 function fixed(rA, rC, w, seg) { return { seg: seg, rA: rA, rC: rC, w: w, kA: 0 }; }
 var PANC = _bf([[-50, 22, -142], [-26, 26, -132], [-8, 25, -127], [18, 21, -118], [52, 10, -102]],
@@ -793,20 +793,20 @@ var SPLV = _bf([[50, 4, -102], [20, 10, -118], [-4, 12, -127], [-22, 14, -132]],
 var COLON = _bf([[-78, 48, -168], [-40, 56, -176], [0, 58, -178], [40, 55, -174], [72, 42, -160]],
 [fixed(15, 17, 2, 'COLON'), fixed(15, 17, 2, 'COLON'), fixed(15, 17, 2, 'COLON'), fixed(15, 17, 2, 'COLON'), fixed(14, 16, 2, 'COLON')], 4);
 var GB = { c: [-62, 46, -124], r: [12, 10, 28], w: 1.5 };
-[PANC, SMA, CELIAC, SPLV, COLON].forEach(function (T) { _iX(T); });
+[PANC, SMA, CELIAC, SPLV, COLON].forEach(function (T) { _iZ(T); });
  
-var _dr = { supine: 0, rld: 0 }, _aO = { supine: null, rld: null, src: null }, _bx = { supine: 'empty', rld: 'empty' };
+var _ds = { supine: 0, rld: 0 }, _aO = { supine: null, rld: null, src: null }, _bx = { supine: 'empty', rld: 'empty' };
 function _cO() {
 var t = targets();
 _aO.src = Z$.CASES && Z$.CASES.table ? 'table' : 'estimate';
 _cf = '';
 ['supine', 'rld'].forEach(function (pos) {
 var _am = pos === 'rld' ? t.csaRLD : t.csaSup, d = deltaFor(_am, pos);
-_dr[pos] = d;
-var _eL = 1 + 0.5 * Math.max(0, d) / 25, w = wallFor(d);
+_ds[pos] = d;
+var _eO = 1 + 0.5 * Math.max(0, d) / 25, w = wallFor(d);
 _aO[pos] = STOMACH.smp.map(function (s) {
 if (s.seg === 'ANTRUM') return { rA: s.rA + K.FA * d * s.kA, rC: s.rC + d * s.kA, w: s.w + (w - K.WALL_EMPTY) * s.kA };
-if (s.seg === 'GBODY') return { rA: s.rA * _eL, rC: s.rC * _eL, w: s.w };
+if (s.seg === 'GBODY') return { rA: s.rA * _eO, rC: s.rC * _eO, w: s.w };
 return { rA: s.rA, rC: s.rC, w: s.w };
 });
  
@@ -822,7 +822,7 @@ _cO();
 }
 function setDelta(pos, d) {  
 _cO();
-_dr[pos] = d; _cf = '';
+_ds[pos] = d; _cf = '';
 var w = wallFor(d);
 _aO[pos] = STOMACH.smp.map(function (s) {
 if (s.seg === 'ANTRUM') return { rA: s.rA + K.FA * d * s.kA, rC: s.rC + d * s.kA, w: s.w + (w - K.WALL_EMPTY) * s.kA };
@@ -831,7 +831,7 @@ return { rA: s.rA, rC: s.rC, w: s.w };
 }
  
 var _cf = '';
-function _jH(pos) {
+function _jI(pos) {
 if (pos === _cf) return;
 _cf = pos;
 STOMACH.cur = _aO[pos] || _aO.supine;
@@ -840,7 +840,7 @@ var r0 = STOMACH.cur[g.i], r1 = STOMACH.cur[g.i + 1];
 g.br = g.hl + Math.max(r0.rA + r0.w, r0.rC + r0.w, r1.rA + r1.w, r1.rC + r1.w) + 1;
 });
 }
-function _ir(seg, h, pos, content, x, y, z) {
+function _it(seg, h, pos, content, x, y, z) {
 var cap;
 if (seg === 'FUNDUS') return MAT.AIR;
 if (seg === 'PYLORUS') return MAT.GBRIGHT;
@@ -864,20 +864,20 @@ function classify(x, y, z) {
 if (z > -40 || z < -215 || y < -30 || x < -110 || x > 115) return 0;
 var pos = B.position() === 'rld' ? 'rld' : 'supine';
 if (!_aO.supine || (_aO.src === 'estimate' && Z$.CASES && Z$.CASES.table)) _cO();  
-_jH(pos);
+_jI(pos);
 var _F = pos === 'rld' ? K.RLD_SHIFT : null;
 var h = _bg(STOMACH, _F ? x - _F[0] : x, _F ? y - _F[1] : y, _F ? z - _F[2] : z);
 if (h) {
 var seg = h.seg, content = _bx[pos];
-if (h.ql <= 1) return _ir(seg, h, pos, content, x, y, z) * 256 + S[seg];
+if (h.ql <= 1) return _it(seg, h, pos, content, x, y, z) * 256 + S[seg];
 var dark = (seg === 'ANTRUM' || seg === 'GBODY') && content === 'empty';
-return _im(_jJ(h), dark) * 256 + S[seg + '_W'];
+return _io(_jK(h), dark) * 256 + S[seg + '_W'];
 }
  
-var _ap = (x - GB.c[0]) / GB.r[0], _aq = (y - GB.c[1]) / GB.r[1], _cu = (z - GB.c[2]) / GB.r[2], _hU = _ap * _ap + _aq * _aq + _cu * _cu;
-if (_hU <= 1) {
-var gi = (x - GB.c[0]) / (GB.r[0] - GB.w), _ct = (y - GB.c[1]) / (GB.r[1] - GB.w), _fi = (z - GB.c[2]) / (GB.r[2] - GB.w);
-return (gi * gi + _ct * _ct + _fi * _fi <= 1 ? MAT.FLUID * 256 + S.GB : MAT.GBRIGHT * 256 + S.GB_W);
+var _ap = (x - GB.c[0]) / GB.r[0], _aq = (y - GB.c[1]) / GB.r[1], _cu = (z - GB.c[2]) / GB.r[2], _hW = _ap * _ap + _aq * _aq + _cu * _cu;
+if (_hW <= 1) {
+var gi = (x - GB.c[0]) / (GB.r[0] - GB.w), _ct = (y - GB.c[1]) / (GB.r[1] - GB.w), _fk = (z - GB.c[2]) / (GB.r[2] - GB.w);
+return (gi * gi + _ct * _ct + _fk * _fk <= 1 ? MAT.FLUID * 256 + S.GB : MAT.GBRIGHT * 256 + S.GB_W);
 }
 h = _bg(COLON, x, y, z);
 if (h) return h.ql <= 1 ? MAT.AIR * 256 + S.COLON : MAT.GBRIGHT * 256 + S.COLON_W;
@@ -902,7 +902,7 @@ var d = Math.abs(a[0] - x); if (d < _aD) { _aD = d; best = a; }
 }
 return best;
 }
-function _dh(z) {
+function _di(z) {
 var p = A.aorta.pts, best = p[0];
 for (var i = 0; i < p.length; i++) if (Math.abs(p[i][2] - z) < Math.abs(best[2] - z)) best = p[i];
 return best;
@@ -911,14 +911,14 @@ var X0 = B.P.X0;
 var L = {
 ANT_MID: _ca(STOMACH, X0), ANT_L: _ca(STOMACH, X0 + 22), ANT_R: _ca(STOMACH, X0 - 20),
 PANC_MID: _ca(PANC, X0), SMA_MID: [X0, 0, -130], CELIAC_O: [X0, -10, -93],
-AO_MID: _dh(-128), AO_CAUD: _dh(-170), AO_CRAN: _dh(-95),
+AO_MID: _di(-128), AO_CAUD: _di(-170), AO_CRAN: _di(-95),
 LIVER_L: [X0, 66, -96], SPINE_MID: [X0, -46, -128], GB_C: GB.c.slice(), PYL: _cZ[8].slice(),
 BODY_C: _cZ[3].slice(), FUNDUS_C: _cZ[1].slice(), COLON_MID: [X0, 58, -178]
 };
 Z$.Gastric = {
 K: K, S: S, L: L, csaFromVolume: csaFromVolume, volumeFromCSA: volumeFromCSA,
 getCase: getCase, setCase: setCase, targets: targets, csaFor: csaFor, deltaFor: deltaFor, areaEstimate: areaEstimate,
-delta: function (pos) { return _dr[pos === 'rld' ? 'rld' : 'supine']; }, setDelta: setDelta, wallFor: wallFor,
+delta: function (pos) { return _ds[pos === 'rld' ? 'rld' : 'supine']; }, setDelta: setDelta, wallFor: wallFor,
 content: function (pos) { return _bx[pos === 'rld' ? 'rld' : 'supine']; },
 classify: classify, STOMACH: STOMACH, PANC: PANC, SMA: SMA, COLON: COLON, GB: GB, prepared: function (pos) { return _aO[pos]; }
 };
@@ -928,7 +928,7 @@ _cO();
 ;
 (function (_d) {
 'use strict';
-var Z$ = _d.Z$, V = Z$.V, A = Z$.Anatomy, B = Z$.Body, _fk = Z$.Gastric, MAT = A.MAT, SIDS = A.SIDS, SIDX = A.SIDX;
+var Z$ = _d.Z$, V = Z$.V, A = Z$.Anatomy, B = Z$.Body, _fm = Z$.Gastric, MAT = A.MAT, SIDS = A.SIDS, SIDX = A.SIDX;
 function sid(s) { if (!(s in SIDX)) { SIDX[s] = SIDS.length; SIDS.push(s); } return SIDX[s]; }
 var S = {};
 ['RKID', 'RKID_S', 'RKID_C', 'RPFAT', 'LKID', 'LKID_S', 'LKID_C', 'LPFAT', 'SPLEEN', 'SPLEEN_C',
@@ -982,7 +982,7 @@ return Math.sqrt(_9 * _9 + _aa * _aa + _R * _R);
 function near(e, x, y, z, pad) { var _c = x - e.c[0], dy = y - e.c[1], _i = z - e.c[2], b = e.br + (pad || 0); return _c * _c + dy * dy + _i * _i <= b * b; }
  
 function dist(e, x, y, z, q) { var d = Math.hypot(x - e.c[0], y - e.c[1], z - e.c[2]); return q >= 1 ? d * (1 - 1 / q) : -d * (1 / q - 1); }
-function _jC(e, x, y) {  
+function _jD(e, x, y) {  
 var _j = e.c[2] - e.br, hi = e.c[2] + e.br;
 if (_I(e, x, y, e.c[2]) > 1) {  
 var best = -1e9; for (var z = hi; z >= _j; z -= 2) if (_I(e, x, y, z) <= 1) { best = z; break; } return best;
@@ -993,22 +993,22 @@ return _j;
  
 var RKID = E([-98, -58, -175], frame([0.36, -0.15, 0.92], [0.45, 0.89, 0]), [55, 27, 15]);
 var LKID = E([52, -68, -160], frame([-0.36, -0.15, 0.92], [-0.45, 0.89, 0]), [55, 27, 15]);
-var _jb = E(RKID.c, RKID.ax, [36, 13, 7]), _iq = E(LKID.c, LKID.ax, [36, 13, 7]);
-var RFAT = E(RKID.c, RKID.ax, [55 + K.PFAT, 27 + K.PFAT, 15 + K.PFAT]), _dQ = E(LKID.c, LKID.ax, [55 + K.PFAT, 27 + K.PFAT, 15 + K.PFAT]);
+var _jd = E(RKID.c, RKID.ax, [36, 13, 7]), _is = E(LKID.c, LKID.ax, [36, 13, 7]);
+var RFAT = E(RKID.c, RKID.ax, [55 + K.PFAT, 27 + K.PFAT, 15 + K.PFAT]), _dR = E(LKID.c, LKID.ax, [55 + K.PFAT, 27 + K.PFAT, 15 + K.PFAT]);
 var SPL = E([94, -56, -138], frame([-0.2, -0.25, 0.95], [-0.725, 0.689, 0]), [60, 35, 20]);
-var _iZ = { a: [X0 - 40, -58, -130], b: [X0 - 58, -44, -330], r: 20 }, _iY = { a: [X0 + 40, -58, -130], b: [X0 + 58, -44, -330], r: 20 };
+var _i1 = { a: [X0 - 40, -58, -130], b: [X0 - 58, -44, -330], r: 20 }, _i0 = { a: [X0 + 40, -58, -130], b: [X0 + 58, -44, -330], r: 20 };
  
 var ASC = { pts: [[-112, 8, -300], [-110, 12, -240], [-104, 20, -190], [-90, 40, -172]], r: 15 };
 var DESC = { pts: [[104, 18, -175], [108, 8, -220], [106, 2, -270], [98, 0, -305]], r: 14 };
 var SIG = { pts: [[98, 0, -305], [78, -14, -318], [52, -36, -322], [X0 + 8, -50, -318]], r: 13 };
 var RECT = { pts: [[X0, -54, -322], [X0, -58, -372], [X0, -60, -412]], r: 11 };
-function _gP(T, x, y, z) {  
+function _gR(T, x, y, z) {  
 var p = T.pts, best = 1e9;
 for (var i = 0; i < p.length - 1; i++) {
 var a = p[i], b = p[i + 1], _c = b[0] - a[0], dy = b[1] - a[1], _i = b[2] - a[2];
-var px = x - a[0], _h = y - a[1], _D = z - a[2], t = (px * _c + _h * dy + _D * _i) / (_c * _c + dy * dy + _i * _i);
+var px = x - a[0], _h = y - a[1], _u = z - a[2], t = (px * _c + _h * dy + _u * _i) / (_c * _c + dy * dy + _i * _i);
 t = t < 0 ? 0 : t > 1 ? 1 : t;
-var _n = px - _c * t, _r = _h - dy * t, _C = _D - _i * t, d = Math.sqrt(_n * _n + _r * _r + _C * _C);
+var _n = px - _c * t, _r = _h - dy * t, _D = _u - _i * t, d = Math.sqrt(_n * _n + _r * _r + _D * _D);
 if (d < best) best = d;
 }
 return best;
@@ -1020,11 +1020,11 @@ E([X0 + 8, 40, -280], frame([1, 0, 0.2], [0, 1, 0]), [24, 13, 13]), E([X0 + 55, 
 E([X0 - 28, 16, -250], frame([1, 0.3, 0], [0, 1, 0]), [20, 12, 12]), E([X0 + 30, 14, -246], frame([0.8, 0, 0.6], [0, 1, 0]), [19, 12, 12]),
 E([X0 - 40, 46, -300], frame([1, 0, 0.4], [0, 1, 0]), [20, 12, 12]), E([X0 + 26, 48, -304], frame([1, 0, -0.4], [0, 1, 0]), [19, 12, 12])
 ];
-var _iN = [E([X0 - 20, 20, -340], frame([1, 0, 0.3], [0, 1, 0]), [22, 13, 13]), E([X0 + 24, 28, -352], frame([1, 0, -0.3], [0, 1, 0]), [20, 12, 12]), E([X0 + 2, 34, -376], frame([1, 0.2, 0], [0, 1, 0]), [18, 11, 11])];
-var _io = 2.5;
+var _iP = [E([X0 - 20, 20, -340], frame([1, 0, 0.3], [0, 1, 0]), [22, 13, 13]), E([X0 + 24, 28, -352], frame([1, 0, -0.3], [0, 1, 0]), [20, 12, 12]), E([X0 + 2, 34, -376], frame([1, 0.2, 0], [0, 1, 0]), [18, 11, 11])];
+var _iq = 2.5;
  
-var BL = null, UT = null, _ey = null, PR = null, SV = null;
-function _eN(c) {
+var BL = null, UT = null, _eB = null, PR = null, SV = null;
+function _eQ(c) {
 var b = K.BLADDER[c.bladder] || K.BLADDER.full;
 BL = E(b.c.slice(), frame([1, 0, 0], [0, 1, 0]), b.r.slice()); BL.w = b.w; BL.mL = b.mL;
 if (c.sex === 'f') {
@@ -1032,10 +1032,10 @@ var ax = frame([0, 0.45, 0.89], [0, 1, 0]);
  
 var d = [0, -0.99, 0.15], rb = 1 / Math.sqrt((d[1] / BL.r[1]) * (d[1] / BL.r[1]) + (d[2] / BL.r[2]) * (d[2] / BL.r[2]));
 var cy = BL.c[1] + d[1] * (rb + 16), _cg = BL.c[2] + d[2] * (rb + 16);
-UT = E([X0, cy, _cg], ax, [40, 25, 15]); _ey = E([X0, cy, _cg], ax, [26, 7, 2.5]);
+UT = E([X0, cy, _cg], ax, [40, 25, 15]); _eB = E([X0, cy, _cg], ax, [26, 7, 2.5]);
 PR = null; SV = null;
 } else {
-UT = null; _ey = null;
+UT = null; _eB = null;
 PR = E([X0, BL.c[1] - 6, BL.c[2] - BL.r[2] + 4], frame([1, 0, 0], [0, 1, 0]), [20, 14, 11]);  
 SV = [E([X0 - 16, BL.c[1] - BL.r[1] - 4, BL.c[2] - BL.r[2] + 14], frame([0.8, -0.3, 0.5], [0, 1, 0]), [16, 6, 7]),
 E([X0 + 16, BL.c[1] - BL.r[1] - 4, BL.c[2] - BL.r[2] + 14], frame([-0.8, -0.3, 0.5], [0, 1, 0]), [16, 6, 7])];
@@ -1047,34 +1047,34 @@ MOR: { sid: S.FF_MOR, parts: [{ kind: 'cap', e: RFAT, dir: V.norm([-0.3, 0.85, 0
 { kind: 'cap', e: { c: B.P.liverR2.c, ax: frame([1, 0, 0], [0, 1, 0]), r: B.P.liverR2.r, br: 80 }, dir: V.norm([-0.25, 0.15, -0.95]), cosEdge: Math.cos(48 * V.DEG), zMax: -190 }], t: 0 },
 RSUB: { sid: S.FF_RSUB, parts: [{ kind: 'sheet', cx: -110, cy: -8, rho: 72 }], t: 0 },
 LSUB: { sid: S.FF_LSUB, parts: [{ kind: 'cap', e: SPL, dir: V.norm([0.5, -0.4, 0.75]), cosEdge: Math.cos(88 * V.DEG) }], t: 0 },  
-SPR: { sid: S.FF_SPR, parts: [{ kind: 'cap', e: _dQ, dir: V.norm([0.75, 0.45, 0.45]), cosEdge: Math.cos(62 * V.DEG) }], t: 0 },
+SPR: { sid: S.FF_SPR, parts: [{ kind: 'cap', e: _dR, dir: V.norm([0.75, 0.45, 0.45]), cosEdge: Math.cos(62 * V.DEG) }], t: 0 },
 PEL: { sid: S.FF_PEL, parts: [{ kind: 'cap', e: null, which: 'bladder', dir: V.norm([0, -1, 0.35]), cosEdge: Math.cos(88 * V.DEG), tfFemale: 0.3 },
 { kind: 'cap', e: null, which: 'uterus', dir: V.norm([0, -0.9, -0.4]), cosEdge: Math.cos(75 * V.DEG) }], t: 0 },
 LOOP: { sid: S.FF_LOOP, parts: [{ kind: 'blob' }], t: 0 }
 };
 var ORDER = ['PEL', 'MOR', 'RSUB', 'LSUB', 'SPR', 'LOOP'];
-function _dn(part, e, t, x, y, z) {
+function _do(part, e, t, x, y, z) {
 if (!e || t <= 0) return false;
 if (part.tfFemale != null && UT) t *= part.tfFemale;  
 if (part.zMax != null && z > part.zMax) return false;
 if (!near(e, x, y, z, t + 2)) return false;
 var q = _I(e, x, y, z); if (q <= 1) return false;
 var d = dist(e, x, y, z, q); if (d > t) return false;
-var _bL = x - e.c[0], _f8 = y - e.c[1], _bM = z - e.c[2], _iE = Math.hypot(_bL, _f8, _bM) || 1;
-var _hx = (_bL * part.dir[0] + _f8 * part.dir[1] + _bM * part.dir[2]) / _iE;
-var w = smooth((_hx - part.cosEdge) / (1 - part.cosEdge));
+var _bL = x - e.c[0], _ga = y - e.c[1], _bM = z - e.c[2], _iG = Math.hypot(_bL, _ga, _bM) || 1;
+var _hz = (_bL * part.dir[0] + _ga * part.dir[1] + _bM * part.dir[2]) / _iG;
+var w = smooth((_hz - part.cosEdge) / (1 - part.cosEdge));
 return d <= t * Math.sqrt(w);
 }
-function _jl(part, t, x, y, z) {
+function _jm(part, t, x, y, z) {
 if (t <= 0) return false;
-var _u = ((x - part.cx) * (x - part.cx) + (y - part.cy) * (y - part.cy)) / (part.rho * part.rho);
-if (_u >= 1) return false;
+var _v = ((x - part.cx) * (x - part.cx) + (y - part.cy) * (y - part.cy)) / (part.rho * part.rho);
+if (_v >= 1) return false;
 var f = B.floorZ(x, y) - B.P.diaHalf;  
-var tl = t * Math.sqrt(smooth(1 - _u));
+var tl = t * Math.sqrt(smooth(1 - _v));
 return z < f && z >= f - tl;
 }
 var _bc = null;
-function _hl(t, x, y, z) {
+function _hn(t, x, y, z) {
 if (t <= 0) return false;
 if (!_bc || _bc.t !== t) { var s = t / 40, b = K.LOOP_BLOB; _bc = E(b.c, frame([1, 0, 0], [0, 1, 0]), [b.r[0] * s, b.r[1] * s, b.r[2] * s]); _bc.t = t; }
 if (!near(_bc, x, y, z)) return false;
@@ -1085,9 +1085,9 @@ function coatHit(id, x, y, z) {
 var c = COATS[id], t = c.t; if (t <= 0) return false;
 for (var i = 0; i < c.parts.length; i++) {
 var p = c.parts[i];
-if (p.kind === 'cap') { var e = p.e || (p.which === 'bladder' ? BL : UT); if (_dn(p, e, t, x, y, z)) return true; }
-else if (p.kind === 'sheet') { if (_jl(p, t, x, y, z)) return true; }
-else if (_hl(t, x, y, z)) return true;
+if (p.kind === 'cap') { var e = p.e || (p.which === 'bladder' ? BL : UT); if (_do(p, e, t, x, y, z)) return true; }
+else if (p.kind === 'sheet') { if (_jm(p, t, x, y, z)) return true; }
+else if (_hn(t, x, y, z)) return true;
 }
 return false;
 }
@@ -1109,7 +1109,7 @@ var F = Z$.FLUID && Z$.FLUID.tables; if (!F) return null;
 var key = id === 'PEL' ? 'PEL_' + CASE.bladder + '_' + CASE.sex : id === 'LOOP' ? 'LOOP_' + CASE.bladder : id;
 return F[key] || F[id] || null;
 }
-var _hM = { MOR: 90, RSUB: 110, LSUB: 75, SPR: 45, PEL: 120, LOOP: 60 };  
+var _hO = { MOR: 90, RSUB: 110, LSUB: 75, SPR: 45, PEL: 120, LOOP: 60 };  
 function volumeOfT(id, t) {
 var T = tableFor(id);
 if (T && T.length > 1) {
@@ -1117,7 +1117,7 @@ if (t <= T[0][0]) return T[0][1];
 for (var i = 1; i < T.length; i++) if (t <= T[i][0]) { var f = (t - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * f; }
 var a = T[T.length - 2], b = T[T.length - 1]; return b[1] + (t - b[0]) / (b[0] - a[0]) * (b[1] - a[1]);
 }
-return _hM[id] * 0.5 * t / 10;  
+return _hO[id] * 0.5 * t / 10;  
 }
 function tOfVolume(id, mL) {
 var _j = 0, hi = 80;
@@ -1135,17 +1135,17 @@ if (!pos.length || D <= 0) return out;
  
  
  
-var fixed = {}, _hV = 0, left, flexW;
+var fixed = {}, _hX = 0, left, flexW;
 function _cp(id) { return K.WEIGHT[id] * (_bt - T[id]); }
-while (_hV++ < 12) {
+while (_hX++ < 12) {
 var _a0 = false; left = D; flexW = 0;
 pos.forEach(function (id) { if (fixed[id] != null) left -= fixed[id]; else flexW += _cp(id); });
 pos.forEach(function (id) {
 if (fixed[id] != null) return;
 var s = flexW > 0 ? Math.max(0, left) * _cp(id) / flexW : 0;
-var _gV = volumeOfT(id, K.TMIN[id] || K.MIN_STRIPE), _gU = volumeOfT(id, K.TMAX[id]);
-if (s < _gV) { fixed[id] = _gV; _a0 = true; }
-else if (s > _gU) { fixed[id] = _gU; _a0 = true; }
+var _gX = volumeOfT(id, K.TMIN[id] || K.MIN_STRIPE), _gW = volumeOfT(id, K.TMAX[id]);
+if (s < _gX) { fixed[id] = _gX; _a0 = true; }
+else if (s > _gW) { fixed[id] = _gW; _a0 = true; }
 });
 if (!_a0) break;
 }
@@ -1161,8 +1161,8 @@ _bm += r.mL;
 });
  
  
-var _av = D - _bm, _hW = 0;
-while (_av > 0.5 && _hW++ < 4) {
+var _av = D - _bm, _hY = 0;
+while (_av > 0.5 && _hY++ < 4) {
 var _cT = 0; pos.forEach(function (id) { _cT += Math.max(0, volumeOfT(id, K.TMAX[id]) - out.recesses[id].mL); });
 if (_cT <= 0.5) break;
 var take = Math.min(_av, _cT);
@@ -1180,7 +1180,7 @@ return out;
 function apply() {
 var t = targets();
 ORDER.forEach(function (id) { COATS[id].t = t.recesses[id].t; });
-_eN(CASE);
+_eQ(CASE);
 return t;
 }
 function setCase(c) {
@@ -1192,47 +1192,47 @@ return apply();
 function setCoat(id, t) { COATS[id].t = t; }  
 function coatT(id) { return COATS[id].t; }
  
-function _cV(e, x, y, z, wall, inner, outer, _jn, sOuter) {  
+function _cV(e, x, y, z, wall, inner, outer, _jo, sOuter) {  
 var q = _I(e, x, y, z); if (q > 1) return 0;
 var d = -dist(e, x, y, z, q);
-return d <= wall ? outer * 256 + sOuter : inner * 256 + _jn;
+return d <= wall ? outer * 256 + sOuter : inner * 256 + _jo;
 }
-function kidney(e, sin, fat, x, y, z, _jo, _jt, sC, _ji) {
+function kidney(e, sin, fat, x, y, z, _jp, _ju, sC, _jk) {
 if (!near(e, x, y, z, K.PFAT + 1)) return 0;
 var q = _I(e, x, y, z);
 if (q <= 1) {
-if (_I(sin, x, y, z) <= 1) return MAT.KSINUS * 256 + _jt;
-return (-dist(e, x, y, z, q) <= K.CAPSULE ? GBRIGHT * 256 + sC : MAT.KCORTEX * 256 + _jo);
+if (_I(sin, x, y, z) <= 1) return MAT.KSINUS * 256 + _ju;
+return (-dist(e, x, y, z, q) <= K.CAPSULE ? GBRIGHT * 256 + sC : MAT.KCORTEX * 256 + _jp);
 }
-if (_I(fat, x, y, z) <= 1) return MAT.PFAT * 256 + _ji;
+if (_I(fat, x, y, z) <= 1) return MAT.PFAT * 256 + _jk;
 return 0;
 }
-function _fS(e, x, y, z) {
+function _fU(e, x, y, z) {
 if (!near(e, x, y, z)) return 0;
 var q = _I(e, x, y, z); if (q > 1) return 0;
-return -dist(e, x, y, z, q) <= _io ? GBRIGHT * 256 + S.BOWEL_W : MAT.AIR * 256 + S.BOWEL;
+return -dist(e, x, y, z, q) <= _iq ? GBRIGHT * 256 + S.BOWEL_W : MAT.AIR * 256 + S.BOWEL;
 }
-function _c5(T, x, y, z, _jj, sW, wall) {
-var d = _gP(T, x, y, z); if (d > T.r) return 0;
-return d > T.r - (wall || 2.5) ? GBRIGHT * 256 + sW : MAT.AIR * 256 + _jj;
+function _c5(T, x, y, z, _jl, sW, wall) {
+var d = _gR(T, x, y, z); if (d > T.r) return 0;
+return d > T.r - (wall || 2.5) ? GBRIGHT * 256 + sW : MAT.AIR * 256 + _jl;
 }
-function _gQ(T, x, y, z) {
-var d = _gP({ pts: [T.a, T.b] }, x, y, z); return d <= T.r;
+function _gS(T, x, y, z) {
+var d = _gR({ pts: [T.a, T.b] }, x, y, z); return d <= T.r;
 }
-var _iV = 16;
+var _iX = 16;
 function classify(x, y, z) {
 if (z > -20 || y < -135 || x < -175 || x > 150) return 0;
-if (!BL) _eN(CASE);
+if (!BL) _eQ(CASE);
 var g, i;
-g = _fk.classify(x, y, z); if (g) return g;  
+g = _fm.classify(x, y, z); if (g) return g;  
  
 if (z < -150) {
 if (x < -70) { g = _c5(ASC, x, y, z, S.ASCCOL, S.ASCCOL_W); if (g) return g; }
 if (x > 70) { g = _c5(DESC, x, y, z, S.DESCCOL, S.DESCCOL_W); if (g) return g; }
 if (z < -280 && y < 40) { g = _c5(SIG, x, y, z, S.SIGMOID, S.SIGMOID_W); if (g) return g; g = _c5(RECT, x, y, z, S.RECTUM, S.RECTUM_W, 3); if (g) return g; }
 if (y > 0) {
-for (i = 0; i < LOOPS.length; i++) { g = _fS(LOOPS[i], x, y, z); if (g) return g; }
-if (CASE.bladder !== 'full' && z < -320) { var n = CASE.bladder === 'empty' ? 3 : 1; for (i = 0; i < n; i++) { g = _fS(_iN[i], x, y, z); if (g) return g; } }
+for (i = 0; i < LOOPS.length; i++) { g = _fU(LOOPS[i], x, y, z); if (g) return g; }
+if (CASE.bladder !== 'full' && z < -320) { var n = CASE.bladder === 'empty' ? 3 : 1; for (i = 0; i < n; i++) { g = _fU(_iP[i], x, y, z); if (g) return g; } }
 }
 }
  
@@ -1240,16 +1240,16 @@ if (coatHit('RSUB', x, y, z)) return MAT.FLUID * 256 + S.FF_RSUB;
 if (coatHit('LSUB', x, y, z)) return MAT.FLUID * 256 + S.FF_LSUB;
 if (coatHit('SPR', x, y, z)) return MAT.FLUID * 256 + S.FF_SPR;
  
-g = kidney(RKID, _jb, RFAT, x, y, z, S.RKID, S.RKID_S, S.RKID_C, S.RPFAT); if (g) return g;
-g = kidney(LKID, _iq, _dQ, x, y, z, S.LKID, S.LKID_S, S.LKID_C, S.LPFAT); if (g) return g;
-if (near(SPL, x, y, z)) { var _gn = _I(SPL, x, y, z); if (_gn <= 1) return (-dist(SPL, x, y, z, _gn) <= 1 ? GBRIGHT * 256 + S.SPLEEN_C : MAT.SPLEEN * 256 + S.SPLEEN); }
+g = kidney(RKID, _jd, RFAT, x, y, z, S.RKID, S.RKID_S, S.RKID_C, S.RPFAT); if (g) return g;
+g = kidney(LKID, _is, _dR, x, y, z, S.LKID, S.LKID_S, S.LKID_C, S.LPFAT); if (g) return g;
+if (near(SPL, x, y, z)) { var _gp = _I(SPL, x, y, z); if (_gp <= 1) return (-dist(SPL, x, y, z, _gp) <= 1 ? GBRIGHT * 256 + S.SPLEEN_C : MAT.SPLEEN * 256 + S.SPLEEN); }
  
 if (z < -280) {
 g = _cV(BL, x, y, z, BL.w, MAT.FLUID, GBRIGHT, S.BLADDER, S.BLADDER_W); if (g) return g;
-if (COATS.PEL.t > 0 && _dn(COATS.PEL.parts[0], BL, COATS.PEL.t, x, y, z)) return MAT.FLUID * 256 + S.FF_PEL;
+if (COATS.PEL.t > 0 && _do(COATS.PEL.parts[0], BL, COATS.PEL.t, x, y, z)) return MAT.FLUID * 256 + S.FF_PEL;
 if (UT) {
-if (near(UT, x, y, z)) { if (_I(_ey, x, y, z) <= 1) return GBRIGHT * 256 + S.UTERUS_S; if (_I(UT, x, y, z) <= 1) return MAT.UTERUS * 256 + S.UTERUS; }
-if (COATS.PEL.t > 0 && _dn(COATS.PEL.parts[1], UT, COATS.PEL.t, x, y, z)) return MAT.FLUID * 256 + S.FF_PEL;
+if (near(UT, x, y, z)) { if (_I(_eB, x, y, z) <= 1) return GBRIGHT * 256 + S.UTERUS_S; if (_I(UT, x, y, z) <= 1) return MAT.UTERUS * 256 + S.UTERUS; }
+if (COATS.PEL.t > 0 && _do(COATS.PEL.parts[1], UT, COATS.PEL.t, x, y, z)) return MAT.FLUID * 256 + S.FF_PEL;
 } else {
 if (PR && near(PR, x, y, z) && _I(PR, x, y, z) <= 1) return MAT.PROST * 256 + S.PROST;
 if (SV) for (i = 0; i < 2; i++) if (near(SV[i], x, y, z) && _I(SV[i], x, y, z) <= 1) return GDARK * 256 + S.SEMV;
@@ -1258,17 +1258,17 @@ if (SV) for (i = 0; i < 2; i++) if (near(SV[i], x, y, z) && _I(SV[i], x, y, z) <
  
 if (coatHit('MOR', x, y, z)) return MAT.FLUID * 256 + S.FF_MOR;
 if (coatHit('LOOP', x, y, z)) return MAT.FLUID * 256 + S.FF_LOOP;
-if (z < -120 && y < -20) { if (_gQ(_iZ, x, y, z) || _gQ(_iY, x, y, z)) return MAT.MUSCLE * 256 + S.PSOAS; }
+if (z < -120 && y < -20) { if (_gS(_i1, x, y, z) || _gS(_i0, x, y, z)) return MAT.MUSCLE * 256 + S.PSOAS; }
  
 if (z < -280 && BL && _I(BL, x, y, z) > 1) {
-var _i2 = _I(BL, x, y, z), _cj = dist(BL, x, y, z, _i2);
-if (_cj <= _iV && (y - BL.c[1]) < 0) return MAT.SOFT * 256 + S.POUCH;
+var _i4 = _I(BL, x, y, z), _cj = dist(BL, x, y, z, _i4);
+if (_cj <= _iX && (y - BL.c[1]) < 0) return MAT.SOFT * 256 + S.POUCH;
 }
 return 0;
 }
 B.setAbdomen(classify);
-B.setDomeTop(function (x, y) { if (Math.abs(x - SPL.c[0]) > SPL.br || Math.abs(y - SPL.c[1]) > SPL.br) return -1e9; var _ex = _jC(SPL, x, y); return _ex > -1e8 ? _ex + COATS.LSUB.t : _ex; });  
-_fk.setCase({ contents: 'empty', volume: 0, age: 40, weight: 70 });  
+B.setDomeTop(function (x, y) { if (Math.abs(x - SPL.c[0]) > SPL.br || Math.abs(y - SPL.c[1]) > SPL.br) return -1e9; var _ez = _jD(SPL, x, y); return _ez > -1e8 ? _ez + COATS.LSUB.t : _ez; });  
+_fm.setCase({ contents: 'empty', volume: 0, age: 40, weight: 70 });  
  
 function along(e, dir, k) { return V.add(e.c, V.mul(V.norm(dir), k)); }
 var L = {
@@ -1278,7 +1278,7 @@ LTIP: [B.P.liverR2.c[0] - 10, B.P.liverR2.c[1] + 5, B.P.liverR2.c[2] - B.P.liver
 RDOME: [-118, -6, 0], RDIA_LAT: [-150, -10, 0],  
 LKID_C: LKID.c.slice(), LKID_UP: along(LKID, LKID.ax[0], 40), LKID_LO: along(LKID, LKID.ax[0], -40),
 SPL_C: SPL.c.slice(), SPL_UP: along(SPL, SPL.ax[0], 45), SPL_LO: along(SPL, SPL.ax[0], -45),
-SPR: along(_dQ, [0.6, 0.5, 0.6], 22 + 8), LDIA: [98, -50, 0],
+SPR: along(_dR, [0.6, 0.5, 0.6], 22 + 8), LDIA: [98, -50, 0],
 BL_C: function () { return BL.c.slice(); }, BL_DOME: function () { return [BL.c[0], BL.c[1], BL.c[2] + BL.r[2]]; }, BL_BASE: function () { return [BL.c[0], BL.c[1], BL.c[2] - BL.r[2]]; },
 BL_R: function () { return [BL.c[0] - BL.r[0], BL.c[1], BL.c[2]]; }, BL_L: function () { return [BL.c[0] + BL.r[0], BL.c[1], BL.c[2]]; },
 POUCH: function () { return [BL.c[0], BL.c[1] - BL.r[1] - 8, BL.c[2]]; },
@@ -1289,7 +1289,7 @@ L.RDOME[2] = B.floorZ(L.RDOME[0], L.RDOME[1]); L.RDIA_LAT[2] = B.floorZ(L.RDIA_L
  
 function traceRecesses(log) {
 var name = function (c) { return SIDS[c & 255] || '?'; };
-function _v(title, _H, dir, len) {
+function _w(title, _H, dir, len) {
 var d = V.norm(dir), out = [], last = null, start = 0;
 for (var s = 0; s <= len; s += 1) { var m = name(A.classify(_H[0] + d[0] * s, _H[1] + d[1] * s, _H[2] + d[2] * s)); if (m !== last) { if (last) out.push(last + ':' + start); last = m; start = s; } }
 out.push(last + ':' + start + '-'); log('  ' + title.padEnd(34) + out.join(' '));
@@ -1298,15 +1298,15 @@ var t = targets();
 log('\nRECESSES  case ' + JSON.stringify(CASE) + '  hidden ' + t.hidden + ' mL, drawn ' + t.drawn.toFixed(0) + ' mL');
 ORDER.forEach(function (id) { var r = t.recesses[id]; log('  ' + id.padEnd(5) + (r.positive ? 'positive' : 'negative').padEnd(9) + 'threshold ' + String(r.threshold).padStart(5) + '  share ' + r.share.toFixed(0).padStart(5) + ' mL  coat t ' + r.t.toFixed(1) + ' mm  (table: ' + (tableFor(id) ? 'yes' : 'estimate') + ')'); });
 log('  material sequences (mm from the start point):');
-_v("Morison's: R kidney centre → liver", RKID.c, [-0.3, 0.85, 0.4], 90);
-_v('liver tip: liver tip landmark → down', L.LTIP, [-0.2, 0.15, -0.97], 60);
-_v('R subphrenic: lateral liver → up', [-110, -8, -120], [0, 0, 1], 120);
-_v('L subphrenic: spleen centre → up-lat', SPL.c, [0.35, -0.2, 0.9], 90);
-_v('splenorenal: L kidney centre → spleen', LKID.c, [0.6, 0.5, 0.6], 90);
-_v('pelvis: bladder centre → back', BL.c, [0, -1, 0.35], 90);
-_v('pelvis: bladder centre → down/back', BL.c, [0, -0.6, -0.8], 90);
-_v('loops: blob centre → up', K.LOOP_BLOB.c, [0, 0, 1], 80);
-_v('suprapubic: skin → bladder', [X0, B.skinY(X0, -350), -350], [0, -1, 0], 160);
+_w("Morison's: R kidney centre → liver", RKID.c, [-0.3, 0.85, 0.4], 90);
+_w('liver tip: liver tip landmark → down', L.LTIP, [-0.2, 0.15, -0.97], 60);
+_w('R subphrenic: lateral liver → up', [-110, -8, -120], [0, 0, 1], 120);
+_w('L subphrenic: spleen centre → up-lat', SPL.c, [0.35, -0.2, 0.9], 90);
+_w('splenorenal: L kidney centre → spleen', LKID.c, [0.6, 0.5, 0.6], 90);
+_w('pelvis: bladder centre → back', BL.c, [0, -1, 0.35], 90);
+_w('pelvis: bladder centre → down/back', BL.c, [0, -0.6, -0.8], 90);
+_w('loops: blob centre → up', K.LOOP_BLOB.c, [0, 0, 1], 80);
+_w('suprapubic: skin → bladder', [X0, B.skinY(X0, -350), -350], [0, -1, 0], 160);
 }
 Z$.Abdomen = {
 K: K, S: S, L: L, FF: FF, ORDER: ORDER, RECESS_NAMES: RECESS_NAMES, COATS: COATS,
@@ -1327,57 +1327,57 @@ function geom(pose, D) {
 var R = pose.R || 0, half = ((pose.fov || 90) / 2) * Math.PI / 180;
 return { R: R, half: half, yTop: R * Math.cos(half), yBot: R + D, xMax: (R + D) * Math.sin(half), apex: pose.apex || pose.tip };
 }
-function _hm(pose, D, nb, step, g) {
+function _ho(pose, D, nb, step, g) {
 var _b = g.apex, n = pose.n, L = pose.L, R = g.R, half = g.half;
 var d = new Float64Array(nb), k = new Uint8Array(nb), b, t;
 for (b = 0; b < nb; b++) {
 var ang = -half + (b / (nb - 1)) * 2 * half, _aS = Math.sin(ang), _aF = Math.cos(ang);
 d[b] = D + 1;
 for (t = 1.5; t < D; t += step) {
-var _z = R + t, _ez = _aS * _z, _bu = _aF * _z;
-var m = A.blocking(_b[0] + n[0] * _bu + L[0] * _ez, _b[1] + n[1] * _bu + L[1] * _ez, _b[2] + n[2] * _bu + L[2] * _ez);
+var _A = R + t, _eC = _aS * _A, _bu = _aF * _A;
+var m = A.blocking(_b[0] + n[0] * _bu + L[0] * _eC, _b[1] + n[1] * _bu + L[1] * _eC, _b[2] + n[2] * _bu + L[2] * _eC);
 if (m) { d[b] = t; k[b] = m === MAT.AIR ? 1 : 2; break; }
 }
 }
 return { d: d, k: k, nb: nb };
 }
 var _cY = null;  
-function rasterBegin(pose, _ds, px, _0) {
+function rasterBegin(pose, _dt, px, _0) {
 _0 = _0 || {};
-var D = _ds, g = geom(pose, D), R = g.R, half = g.half;
+var D = _dt, g = geom(pose, D), R = g.R, half = g.half;
 var W = Math.ceil(2 * g.xMax / px) + 1, _P = Math.ceil((g.yBot - g.yTop) / px) + 1;
 if (Z$.Body && Z$.Body.setSlab) Z$.Body.setSlab(pose.N, OPT.spineSlab);
-var blk = _0.noBlock ? null : _hm(pose, D, _0.bins || 161, _0.step || 1, g);
+var blk = _0.noBlock ? null : _ho(pose, D, _0.bins || 161, _0.step || 1, g);
 if (_cY == null) _cY = MAT.SOFT * 256 + (A.SIDX.SKIN || 0);
 var codes = new Uint16Array(W * _P), inS = new Uint8Array(W * _P);
-var _dX = A.SIDS.length, cnt = new Float64Array(_dX), sx = new Float64Array(_dX), sy = new Float64Array(_dX);
+var _dY = A.SIDS.length, cnt = new Float64Array(_dY), sx = new Float64Array(_dY), sy = new Float64Array(_dY);
 var act = A.cull(g.apex, pose.N, px);
 return { W: W, H: _P, px: px, D: D, R: R, half: half, yTop: g.yTop, codes: codes, inS: inS, cnt: cnt, sx: sx, sy: sy, pose: pose, blk: blk,
 act: act, apex: g.apex, yBot: g.yBot, binIdx: _0.keepBins && blk ? new Uint16Array(W * _P) : null };
 }
 function rasterRows(r, _bJ, _K) {
 if (Z$.Body && Z$.Body.setSlab) Z$.Body.setSlab(r.pose.N, OPT.spineSlab);
-var _bo = MAT.SHADOW * 256 + A.SIDX.SHADOW, _er = 2.5;
+var _bo = MAT.SHADOW * 256 + A.SIDX.SHADOW, _et = 2.5;
 var W = r.W, px = r.px, R = r.R, half = r.half, blk = r.blk, codes = r.codes, inS = r.inS, cnt = r.cnt, sx = r.sx, sy = r.sy;
 var pose = r.pose, _b = r.apex, n = pose.n, L = pose.L, act = r.act;
-var halfW = W * px / 2, _ei = r.yBot * r.yBot, _ee = R * R, _et = Math.tan(half), i, j;
+var halfW = W * px / 2, _ej = r.yBot * r.yBot, _ef = R * R, _ev = Math.tan(half), i, j;
 if (_K > r.H) _K = r.H;
 for (j = _bJ; j < _K; j++) {
 var y = r.yTop + (j + 0.5) * px;
 var _aE = _b[0] + n[0] * y, by = _b[1] + n[1] * y, bz = _b[2] + n[2] * y;
 for (i = 0; i < W; i++) {
 var x = (i + 0.5) * px - halfW;
-if (Math.abs(x) > y * _et) continue;
-var _u = x * x + y * y;
-if (_u > _ei || _u < _ee) continue;
+if (Math.abs(x) > y * _ev) continue;
+var _v = x * x + y * y;
+if (_v > _ej || _v < _ef) continue;
 var k = j * W + i;
 inS[k] = 1;
-var rho = Math.sqrt(_u), c;
+var rho = Math.sqrt(_v), c;
 if (blk) {
 var _s = Math.round((Math.atan2(x, y) + half) / (2 * half) * (blk.nb - 1));
 if (_s < 0) _s = 0; else if (_s >= blk.nb) _s = blk.nb - 1;
 if (r.binIdx) r.binIdx[k] = _s;
-if (rho - R > blk.d[_s] + _er) { codes[k] = _bo; cnt[_bo & 255]++; continue; }  
+if (rho - R > blk.d[_s] + _et) { codes[k] = _bo; cnt[_bo & 255]++; continue; }  
 }
 c = A.classify(_aE + L[0] * x, by + L[1] * x, bz + L[2] * x, act);
  
@@ -1388,53 +1388,53 @@ if (c) { var s = c & 255; cnt[s]++; sx[s] += x; sy[s] += y; }
 }
 }
 }
-function raster(pose, _ds, px, _0) {
-var r = rasterBegin(pose, _ds, px, _0);
+function raster(pose, _dt, px, _0) {
+var r = rasterBegin(pose, _dt, px, _0);
 rasterRows(r, 0, r.H);
 return r;
 }
 var _b9 = null;
-function _he() {
+function _hg() {
 _b9 = new Float64Array(4098);
 for (var i = 0; i <= 4097; i++) _b9[i] = Math.atan((i / 2048) - 1);
 return _b9;
 }
-function rasterRefineRows(r, _u, _bJ, _K) {
+function rasterRefineRows(r, _v, _bJ, _K) {
 if (Z$.Body && Z$.Body.setSlab) Z$.Body.setSlab(r.pose.N, OPT.spineSlab);
-var _bo = MAT.SHADOW * 256 + A.SIDX.SHADOW, _er = 2.5;
-var W = r.W, px = r.px, R = r.R, half = r.half, blk = r.blk, codes = r.codes, inS = r.inS, cnt = r.cnt, _jy = r.sx, _jz = r.sy;
+var _bo = MAT.SHADOW * 256 + A.SIDX.SHADOW, _et = 2.5;
+var W = r.W, px = r.px, R = r.R, half = r.half, blk = r.blk, codes = r.codes, inS = r.inS, cnt = r.cnt, _jz = r.sx, _jA = r.sy;
 var pose = r.pose, _b = r.apex, n = pose.n, L = pose.L, act = r.act;
-var halfW = W * px / 2, _ei = r.yBot * r.yBot, _ee = R * R, _et = Math.tan(half);
-var _c7 = _u.W, _hX = _u.H, _eV = _u.codes, _ib = _u.inS, _eb = _u.px, _hY = _c7 * _eb / 2, _jP = _u.yTop;
-var at = _b9 || _he(), _dV = blk ? blk.nb - 1 : 0, _hd = _dV / (2 * half);
+var halfW = W * px / 2, _ej = r.yBot * r.yBot, _ef = R * R, _ev = Math.tan(half);
+var _c7 = _v.W, _hZ = _v.H, _eY = _v.codes, _id = _v.inS, _ec = _v.px, _h0 = _c7 * _ec / 2, _jQ = _v.yTop;
+var at = _b9 || _hg(), _dW = blk ? blk.nb - 1 : 0, _hf = _dW / (2 * half);
 if (_K > r.H) _K = r.H;
 for (var j = _bJ; j < _K; j++) {
 var y = r.yTop + (j + 0.5) * px;
 var _aE = _b[0] + n[0] * y, by = _b[1] + n[1] * y, bz = _b[2] + n[2] * y;
-var _cC = Math.floor((y - _jP) / _eb);
+var _cC = Math.floor((y - _jQ) / _ec);
 for (var i = 0; i < W; i++) {
 var x = (i + 0.5) * px - halfW;
-if (Math.abs(x) > y * _et) continue;
+if (Math.abs(x) > y * _ev) continue;
 var _cQ = x * x + y * y;
-if (_cQ > _ei || _cQ < _ee) continue;
+if (_cQ > _ej || _cQ < _ef) continue;
 var k = j * W + i;
 inS[k] = 1;
 var c;
 if (blk) {
-var _ew = ((x / y) + 1) * 2048;  
-var _s = Math.round((at[_ew < 0 ? 0 : _ew > 4096 ? 4096 : Math.round(_ew)] + half) * _hd);
-if (_s < 0) _s = 0; else if (_s > _dV) _s = _dV;
+var _ey = ((x / y) + 1) * 2048;  
+var _s = Math.round((at[_ey < 0 ? 0 : _ey > 4096 ? 4096 : Math.round(_ey)] + half) * _hf);
+if (_s < 0) _s = 0; else if (_s > _dW) _s = _dW;
 if (r.binIdx) r.binIdx[k] = _s;
-var _aD = R + blk.d[_s] + _er;
+var _aD = R + blk.d[_s] + _et;
 if (_cQ > _aD * _aD) { codes[k] = _bo; cnt[_bo & 255]++; continue; }
 }
  
-var _bi = Math.floor((x + _hY) / _eb), _aZ = -1;
-if (_bi > 0 && _bi < _c7 - 1 && _cC > 0 && _cC < _hX - 1) {
-_aZ = _eV[_cC * _c7 + _bi];
+var _bi = Math.floor((x + _h0) / _ec), _aZ = -1;
+if (_bi > 0 && _bi < _c7 - 1 && _cC > 0 && _cC < _hZ - 1) {
+_aZ = _eY[_cC * _c7 + _bi];
 for (var _ag = -1; _ag <= 1 && _aZ >= 0; _ag++) for (var _af = -1; _af <= 1; _af++) {
 var _S = (_cC + _ag) * _c7 + (_bi + _af);
-if (!_ib[_S] || _eV[_S] !== _aZ) { _aZ = -1; break; }
+if (!_id[_S] || _eY[_S] !== _aZ) { _aZ = -1; break; }
 }
 }
 if (_aZ >= 0 && _aZ !== _bo) c = _aZ;
@@ -1443,14 +1443,14 @@ c = A.classify(_aE + L[0] * x, by + L[1] * x, bz + L[2] * x, act);
 if (!c && R > 0 && Math.sqrt(_cQ) - R < 14) c = _cY;
 }
 codes[k] = c;
-if (c) { var s = c & 255; cnt[s]++; _jy[s] += x; _jz[s] += y; }
+if (c) { var s = c & 255; cnt[s]++; _jz[s] += x; _jA[s] += y; }
 }
 }
 }
-var _fe = { LAFUN: 'LA', RAFUN: 'RA' };
+var _fg = { LAFUN: 'LA', RAFUN: 'RA' };
 var _b7 = { LTIP: 'LIVER', SDIA: 'DIAPHRAGM' };  
 function foldName(sid) {
-if (_fe[sid]) return _fe[sid];
+if (_fg[sid]) return _fg[sid];
 if (sid.length > 2 && sid.charAt(sid.length - 2) === '_') { var t = sid.slice(-1); if (t === 'W' || t === 'S' || t === 'C') return sid.slice(0, -2); }
 return sid;
 }
@@ -1471,21 +1471,21 @@ var LABELLED = ['LV', 'RV', 'LA', 'RA', 'AOROOT', 'AOASC', 'ARCH', 'DAO', 'MPA',
 'LTIP', 'DIAPHRAGM', 'RKID', 'LKID', 'SPLEEN', 'BLADDER', 'UTERUS', 'PROST', 'SEMV', 'RECTUM', 'BOWEL', 'SIGMOID', 'ASCCOL', 'DESCCOL', 'PSOAS',
 'FF_TIP', 'FF_MOR', 'FF_RSUB', 'FF_LSUB', 'FF_SPR', 'FF_PEL', 'FF_LOOP', 'PUBIS', 'ILIUM', 'SACRUM', 'LUNG'];
  
-var _fN = { DIAPHRAGM: 0.6, SDIA: 0.3, LUNG: 3, RIB: 1, PSOAS: 1.5, FF_TIP: 0.15, FF_MOR: 0.15, FF_RSUB: 0.15, FF_LSUB: 0.15, FF_SPR: 0.15, FF_PEL: 0.15, FF_LOOP: 0.3 };
-function _iy(sid) {  
+var _fP = { DIAPHRAGM: 0.6, SDIA: 0.3, LUNG: 3, RIB: 1, PSOAS: 1.5, FF_TIP: 0.15, FF_MOR: 0.15, FF_RSUB: 0.15, FF_LSUB: 0.15, FF_SPR: 0.15, FF_PEL: 0.15, FF_LOOP: 0.3 };
+function _iA(sid) {  
 var out = [];
 for (var s = 1; s < A.SIDS.length; s++) { var _T = A.SIDS[s]; if (foldName(_T) === sid || (_b7[_T] === sid && LABELLED.indexOf(_T) < 0)) out.push(s); }
 return out;
 }
-function labels(r, _fW) {
+function labels(r, _fY) {
 var _g = [], a = r.px * r.px / 100, halfW = r.W * r.px / 2;
 LABELLED.forEach(function (sid) {
-var _ar = _iy(sid); if (!_ar.length) return;
-var c = 0, _gJ = 0, _gK = 0, _fD = {};
-_ar.forEach(function (s) { c += r.cnt[s]; _gJ += r.sx[s]; _gK += r.sy[s]; _fD[s] = 1; });
-var min = (sid === 'MV' || sid === 'TV' || sid === 'AV' || sid === 'PV') ? 0.08 : (_fN[sid] != null ? Math.max(_fN[sid], _fW || 0) : (_fW || 0.5));
+var _ar = _iA(sid); if (!_ar.length) return;
+var c = 0, _gL = 0, _gM = 0, _fF = {};
+_ar.forEach(function (s) { c += r.cnt[s]; _gL += r.sx[s]; _gM += r.sy[s]; _fF[s] = 1; });
+var min = (sid === 'MV' || sid === 'TV' || sid === 'AV' || sid === 'PV') ? 0.08 : (_fP[sid] != null ? Math.max(_fP[sid], _fY || 0) : (_fY || 0.5));
 if (c * a < min) return;
-var cx = _gJ / c, cy = _gK / c;
+var cx = _gL / c, cy = _gM / c;
  
 var gi = Math.round((cx + halfW) / r.px - 0.5), _ct = Math.round((cy - r.yTop) / r.px - 0.5), best = null, _aD = 1e9;
 for (var _aQ = 0; _aQ < 60 && !best; _aQ += 2) {
@@ -1493,7 +1493,7 @@ for (var _ag = -_aQ; _ag <= _aQ; _ag += 1) for (var _af = -_aQ; _af <= _aQ; _af 
 if (Math.max(Math.abs(_af), Math.abs(_ag)) !== _aQ && _aQ) continue;
 var _cz = gi + _af, _cD = _ct + _ag; if (_cz < 0 || _cD < 0 || _cz >= r.W || _cD >= r.H) continue;
 var code = r.codes[_cD * r.W + _cz] & 255;
-if (_fD[code]) { var d = _af * _af + _ag * _ag; if (d < _aD) { _aD = d; best = [_cz, _cD]; } }
+if (_fF[code]) { var d = _af * _af + _ag * _ag; if (d < _aD) { _aD = d; best = [_cz, _cD]; } }
 }
 }
 if (!best) return;
@@ -1503,7 +1503,7 @@ return _g;
 }
  
 var BASE = [], TEX = [];
-function _o(m, base, _ev) { if (m == null) return; BASE[m] = base; TEX[m] = _ev; }
+function _o(m, base, _ex) { if (m == null) return; BASE[m] = base; TEX[m] = _ex; }
 _o(MAT.BG, 0.075, 0.5); _o(MAT.BLOOD, 0.012, 0.6); _o(MAT.MYO, 0.47, 0.28); _o(MAT.WALL, 0.58, 0.2);
 _o(MAT.VALVE, 0.97, 0.05); _o(MAT.PERI, 0.85, 0.15); _o(MAT.PAP, 0.52, 0.25); _o(MAT.LIVER, 0.28, 0.3);
 _o(MAT.AIR, 0.98, 0.08); _o(MAT.BONE, 0.95, 0.1); _o(MAT.SOFT, 0.42, 0.4); _o(MAT.DIAPH, 0.82, 0.18); _o(MAT.SHADOW, 0.02, 0.5);  
@@ -1538,26 +1538,26 @@ var _az = Math.floor(x), _aA = Math.floor(y), _aB = Math.floor(z), _7 = x - _az,
 _7 = _7 * _7 * (3 - 2 * _7); _ao = _ao * _ao * (3 - 2 * _ao); _aI = _aI * _aI * (3 - 2 * _aI);
 var a = _aJ(_az, _aA, _aB), b = _aJ(_az + 1, _aA, _aB), c = _aJ(_az, _aA + 1, _aB), d = _aJ(_az + 1, _aA + 1, _aB);
 var e = _aJ(_az, _aA, _aB + 1), f = _aJ(_az + 1, _aA, _aB + 1), g = _aJ(_az, _aA + 1, _aB + 1), h = _aJ(_az + 1, _aA + 1, _aB + 1);
-var x1 = a + (b - a) * _7, x2 = c + (d - c) * _7, _gY = e + (f - e) * _7, _jO = g + (h - g) * _7;
-var y1 = x1 + (x2 - x1) * _ao, y2 = _gY + (_jO - _gY) * _ao;
+var x1 = a + (b - a) * _7, x2 = c + (d - c) * _7, _g0 = e + (f - e) * _7, _jP = g + (h - g) * _7;
+var y1 = x1 + (x2 - x1) * _ao, y2 = _g0 + (_jP - _g0) * _ao;
 return y1 + (y2 - y1) * _aI;
 }
  
-function _hO(r) {
+function _hQ(r) {
 var W = r.W, _P = r.H, px = r.px, R = r.R || 0, half = r.half || Math.PI / 4, yTop = r.yTop || 0, halfW = W * px / 2;
 var nb = Math.max(64, Math.round(W * 1.2)), nd = Math.ceil(r.D / px) + 1, f = new Float32Array(nb * nd);
 for (var b = 0; b < nb; b++) {
-var ang = -half + (b / (nb - 1)) * 2 * half, _aS = Math.sin(ang), _aF = Math.cos(ang), _eA = 0;
+var ang = -half + (b / (nb - 1)) * 2 * half, _aS = Math.sin(ang), _aF = Math.cos(ang), _eD = 0;
 for (var d = 0; d < nd; d++) {
-var _z = R + d * px, i = Math.floor((_aS * _z + halfW) / px), j = Math.floor((_aF * _z - yTop) / px);
-if (i >= 0 && j >= 0 && i < W && j < _P) { var m = r.codes[j * W + i] >> 8; if (m === MAT.FLUID || m === MAT.FLUIDB) _eA += px; }
-f[b * nd + d] = _eA;
+var _A = R + d * px, i = Math.floor((_aS * _A + halfW) / px), j = Math.floor((_aF * _A - yTop) / px);
+if (i >= 0 && j >= 0 && i < W && j < _P) { var m = r.codes[j * W + i] >> 8; if (m === MAT.FLUID || m === MAT.FLUIDB) _eD += px; }
+f[b * nd + d] = _eD;
 }
 }
 return { f: f, nb: nb, nd: nd };
 }
 var _cN = null;
-function _iW() {  
+function _iY() {  
 _cN = new Float64Array(4098);
 for (var i = 0; i <= 4097; i++) _cN[i] = Math.pow(i / 2730.6667, 0.85) * 255;
 return _cN;
@@ -1566,14 +1566,14 @@ function shadeRows(r, img, _bJ, _K, _cr, _0) {
 var W = r.W, p = r.pose, _b = p.apex || p.tip, n = p.n, L = p.L;
 var R = r.R || 0, half = r.half || Math.PI / 4, yTop = r.yTop || 0;
 var halfW = W * r.px / 2, g = _cr == null ? 1 : _cr;
-var _aH = OPT.enhance ? (r._fp || (r._fp = _hO(r))) : null;
+var _aH = OPT.enhance ? (r._fp || (r._fp = _hQ(r))) : null;
 var grid = _0 && _0.noiseGrid >= 2 ? Math.round(_0.noiseGrid) : 0;
-var _cP = grid ? (_cN || _iW()) : null, binIdx = grid ? r.binIdx : null;
-var _dA = 0, _a5 = null, _a6 = null;
-if (grid) _dA = Math.floor(W / grid) + 2;
-function _f7(j) {  
-var out = new Float64Array(_dA), y = yTop + (j + 0.5) * r.px;
-for (var gi = 0; gi < _dA; gi++) {
+var _cP = grid ? (_cN || _iY()) : null, binIdx = grid ? r.binIdx : null;
+var _dB = 0, _a5 = null, _a6 = null;
+if (grid) _dB = Math.floor(W / grid) + 2;
+function _f9(j) {  
+var out = new Float64Array(_dB), y = yTop + (j + 0.5) * r.px;
+for (var gi = 0; gi < _dB; gi++) {
 var x = (gi * grid + 0.5) * r.px - halfW;
 var _a9 = _b[0] + n[0] * y + L[0] * x, _aV = _b[1] + n[1] * y + L[1] * x, _ba = _b[2] + n[2] * y + L[2] * x;
 out[gi] = _bs(_a9 / 1.4, _aV / 1.4, _ba / 1.4) * 0.7 + _bs(_a9 / 3.7 + 17, _aV / 3.7, _ba / 3.7) * 0.5;
@@ -1586,34 +1586,34 @@ var y = yTop + (j + 0.5) * r.px;
 var _ao = 0;
 if (grid) {  
 var _bk = Math.floor(j / grid) * grid;
-if (!_a5 || _a5.j !== _bk) { _a5 = _f7(_bk); _a5.j = _bk; _a6 = null; }
-if (!_a6) { _a6 = _f7(_bk + grid); _a6.j = _bk + grid; }
+if (!_a5 || _a5.j !== _bk) { _a5 = _f9(_bk); _a5.j = _bk; _a6 = null; }
+if (!_a6) { _a6 = _f9(_bk + grid); _a6.j = _bk + grid; }
 _ao = (j - _bk) / grid;
 }
 for (var i = 0; i < W; i++) {
 var k = j * W + i, q = k * 4;
 if (!r.inS[k]) { img[q + 3] = 0; continue; }
 var x = (i + 0.5) * r.px - halfW, c = r.codes[k], m = c >> 8;
-var rho = Math.sqrt(x * x + y * y), depth = rho - R, _eE = 1.05 - 0.4 * (depth / r.D);
+var rho = Math.sqrt(x * x + y * y), depth = rho - R, _eH = 1.05 - 0.4 * (depth / r.D);
 if (_aH) {
 var fb = Math.round((Math.atan2(x, y) + half) / (2 * half) * (_aH.nb - 1)), _bD = Math.floor(depth / r.px);
 if (fb < 0) fb = 0; else if (fb >= _aH.nb) fb = _aH.nb - 1;
 if (_bD < 0) _bD = 0; else if (_bD >= _aH.nd) _bD = _aH.nd - 1;
-var _fc = _aH.f[fb * _aH.nd + _bD];
-if (_fc > 0 && m !== MAT.FLUID && m !== MAT.FLUIDB && m !== MAT.SHADOW) _eE *= 1 + OPT.enhanceGain * Math.min(1, _fc / OPT.enhanceLen);
+var _fe = _aH.f[fb * _aH.nd + _bD];
+if (_fe > 0 && m !== MAT.FLUID && m !== MAT.FLUIDB && m !== MAT.SHADOW) _eH *= 1 + OPT.enhanceGain * Math.min(1, _fe / OPT.enhanceLen);
 }
 var _a9 = _b[0] + n[0] * y + L[0] * x, _aV = _b[1] + n[1] * y + L[1] * x, _ba = _b[2] + n[2] * y + L[2] * x;
 var _4;
 if (grid) {
-var _fh = i / grid, _a2 = Math.floor(_fh), _7 = _fh - _a2;
-var _f4 = _a5[_a2] + (_a5[_a2 + 1] - _a5[_a2]) * _7;
-var _iC = _a6[_a2] + (_a6[_a2 + 1] - _a6[_a2]) * _7;
-_4 = _f4 + (_iC - _f4) * _ao;
+var _fj = i / grid, _a2 = Math.floor(_fj), _7 = _fj - _a2;
+var _f6 = _a5[_a2] + (_a5[_a2 + 1] - _a5[_a2]) * _7;
+var _iE = _a6[_a2] + (_a6[_a2 + 1] - _a6[_a2]) * _7;
+_4 = _f6 + (_iE - _f6) * _ao;
 } else _4 = _bs(_a9 / 1.4, _aV / 1.4, _ba / 1.4) * 0.7 + _bs(_a9 / 3.7 + 17, _aV / 3.7, _ba / 3.7) * 0.5;
 var v = (BASE[m] || 0) * (1 + (TEX[m] || 0) * _4);
 if (m === MAT.BLOOD || m === MAT.FLUID) v = 0.012 + 0.012 * _4;
 else if (m === MAT.FLUIDB) { v = 0.012 + 0.012 * _4; var _ac = _bs(_a9 / 1.1 + 31, _aV / 1.1, _ba / 1.1); if (_ac > 0.62) v = 0.55 + (_ac - 0.62) * 2; }
-else if (m === MAT.SOLID) { var _B = _bs(_a9 / 2.6 + 7, _aV / 2.6, _ba / 2.6); v = 0.5 + 0.28 * _B + 0.12 * _4; }
+else if (m === MAT.SOLID) { var _C = _bs(_a9 / 2.6 + 7, _aV / 2.6, _ba / 2.6); v = 0.5 + 0.28 * _C + 0.12 * _4; }
 else if (m === MAT.MUSCLE) { v = 0.28 + 0.1 * _4 + 0.08 * Math.sin((_aV) * 1.3 + _4 * 2); }
 if (m === MAT.SHADOW && r.blk) {  
 var _al;
@@ -1623,14 +1623,14 @@ _al = Math.round((Math.atan2(x, y) + half) / (2 * half) * (r.blk.nb - 1));
 if (_al < 0) _al = 0; else if (_al >= r.blk.nb) _al = r.blk.nb - 1;
 }
 if (r.blk.k[_al] === 1) {  
-var _z = depth / r.blk.d[_al], _aN = Math.round(_z);
-if (_aN >= 2 && Math.abs(_z - _aN) * r.blk.d[_al] < 1.3) v = 0.34 / _aN;
+var _A = depth / r.blk.d[_al], _aN = Math.round(_A);
+if (_aN >= 2 && Math.abs(_A - _aN) * r.blk.d[_al] < 1.3) v = 0.34 / _aN;
 else v += 0.05 * Math.max(0, _4);  
 }
 }
 if (depth < 2.5) v = Math.max(v, 0.5 - depth * 0.1);  
 var edge = Math.abs(Math.atan2(x, y)) / half; if (edge > 0.92) v *= 1 - (edge - 0.92) * 5;
-v = Math.max(0, v * _eE * g);
+v = Math.max(0, v * _eH * g);
 var _bG;
 if (_cP) { var _aU = v * 2730.6667; if (_aU > 4096) _aU = 4096; var v0 = _aU | 0; _bG = _cP[v0] + (_cP[v0 + 1] - _cP[v0]) * (_aU - v0); }
 else _bG = Math.pow(v, 0.85) * 255;
@@ -1640,8 +1640,8 @@ img[q] = _bG; img[q + 1] = _bG * 0.985; img[q + 2] = _bG * 0.95; img[q + 3] = 25
 return img;
 }
 function shade(r, _cr) { return shadeRows(r, new Uint8ClampedArray(r.W * r.H * 4), 0, r.H, _cr); }
-function outline(r, _iB) {
-var pts = [], R = r.R || 0, half = r.half || Math.PI / 4, D = r.D, k, ang, n = _iB || 24;
+function outline(r, _iD) {
+var pts = [], R = r.R || 0, half = r.half || Math.PI / 4, D = r.D, k, ang, n = _iD || 24;
 for (k = 0; k <= n; k++) { ang = -half + (2 * half) * k / n; pts.push([Math.sin(ang) * (R + D), Math.cos(ang) * (R + D)]); }
 if (R > 0) for (k = n; k >= 0; k--) { ang = -half + (2 * half) * k / n; pts.push([Math.sin(ang) * R, Math.cos(ang) * R]); }
 else pts.push([0, 0]);
@@ -1656,9 +1656,9 @@ BASE: BASE, TEX: TEX, HALF: Math.PI / 4, setOptions: setOptions, OPT: OPT, LABEL
 (function (_d) {
 'use strict';
 var Z$ = _d.Z$, V = Z$.V, B = Z$.Body, DEG = V.DEG;
-var _dq = 'abdominal';
-function setConvention(c) { _dq = c === 'cardiac' ? 'cardiac' : 'abdominal'; }
-function convention() { return _dq; }
+var _dr = 'abdominal';
+function setConvention(c) { _dr = c === 'cardiac' ? 'cardiac' : 'abdominal'; }
+function convention() { return _dr; }
 var _a4 = 'supine';
 function setPosition(p) { _a4 = p || 'supine'; B.setPosition(_a4); }
 function positionFor() { return _a4; }
@@ -1700,11 +1700,11 @@ var n = V.rot(_aM, i, st.fan * DEG);
 e = V.rot(e, i, st.fan * DEG);
 n = V.rot(n, e, st.rock * DEG);  
 i = V.rot(i, e, st.rock * DEG);
-var L = _dq === 'cardiac' ? i : V.mul(i, -1);
+var L = _dr === 'cardiac' ? i : V.mul(i, -1);
 var N = V.norm(V.cross(L, n)), Nc = V.norm(V.cross(i, n));
 n = V.norm(n);
-var tip = V.add(base, V.mul(n, 2)), _ea = W.probe || PROBE;
-return { tip: tip, apex: V.sub(tip, V.mul(n, _ea.R)), R: _ea.R, fov: _ea.fov, n: n, L: V.norm(L), N: N, Nc: Nc, i: V.norm(i), t: V.norm(e),
+var tip = V.add(base, V.mul(n, 2)), _eb = W.probe || PROBE;
+return { tip: tip, apex: V.sub(tip, V.mul(n, _eb.R)), R: _eb.R, fov: _eb.fov, n: n, L: V.norm(L), N: N, Nc: Nc, i: V.norm(i), t: V.norm(e),
 state: st, win: w, surf: S.p, pos: _a4 };
 }
  
@@ -1765,7 +1765,7 @@ function sid(s) { if (!(s in SIDX)) { SIDX[s] = SIDS.length; SIDS.push(s); } ret
 var DEG = V.DEG, X0 = B.P.X0, _5 = _J.S, GBRIGHT = MAT.GBRIGHT;
  
 MAT.KPYR = 40; MAT.KCORTB = 41; MAT.CLOT = 42; MAT.MASS = 43;
-function _o(m, base, _ev) { Echo.BASE[m] = base; Echo.TEX[m] = _ev; }
+function _o(m, base, _ex) { Echo.BASE[m] = base; Echo.TEX[m] = _ex; }
 _o(MAT.KPYR, 0.10, 0.35);  
 _o(MAT.KCORTB, 0.40, 0.35);  
 _o(MAT.CLOT, 0.36, 0.55);  
@@ -1833,34 +1833,34 @@ var t = ((l[0] - a[0]) * _c + (l[1] - a[1]) * dy + (l[2] - a[2]) * _i) / L2; t =
 return Math.hypot(l[0] - a[0] - _c * t, l[1] - a[1] - dy * t, l[2] - a[2] - _i * t);
 }
  
-function _gq(l, d, c, r) {
+function _gs(l, d, c, r) {
 var _j = 0, hi = 200;
 for (var k = 0; k < 30; k++) { var m = (_j + hi) / 2; if (_aP([l[0] + d[0] * m, l[1] + d[1] * m, l[2] + d[2] * m], c, r) <= 1) _j = m; else hi = m; }
 return (_j + hi) / 2;
 }
  
 var _cK = _J.organs();
-function _eM(side, _8) {
+function _eP(side, _8) {
 var base = side === 'right' ? _cK.RKID : _cK.LKID;
-var eL = base.ax[0], _dT = side === 'right' ? K.FRAME.medial : [-K.FRAME.medial[0], K.FRAME.medial[1], K.FRAME.medial[2]];
-var eM = V.perp(_dT, eL), eA = side === 'right' ? V.norm(V.cross(eL, eM)) : V.norm(V.cross(eM, eL));  
+var eL = base.ax[0], _dU = side === 'right' ? K.FRAME.medial : [-K.FRAME.medial[0], K.FRAME.medial[1], K.FRAME.medial[2]];
+var eM = V.perp(_dU, eL), eA = side === 'right' ? V.norm(V.cross(eL, eM)) : V.norm(V.cross(eM, eL));  
 var s = _8.length / K.LENGTH.normal, r = [K.OUTER[0] * s, K.OUTER[1] * s, K.OUTER[2] * s];
 var _a = { side: side, c: base.c.slice(), eL: eL, eM: eM, eA: eA, r: r, rFat: [r[0] + K.PFAT, r[1] + K.PFAT, r[2] + K.PFAT],
 pad: Math.max(r[0], r[1], r[2]) + K.PFAT + 16, cortex: _8.cortex, cortexMat: _8.echo === 'increased' ? MAT.KCORTB : MAT.KCORTEX,
 grade: _8.hydro, extra: _8.extra, pre: side === 'right' ? 'RK_' : 'LK_' };
 _a.sinus = { c: [0, K.SINUS.shift * s, 0], r: [r[0] * K.SINUS.f[0], r[1] * K.SINUS.f[1], r[2] * K.SINUS.f[2]] };
 _a.hil = { dir: [0, Math.cos(K.HILUM.ang * DEG), Math.sin(K.HILUM.ang * DEG)], r: K.HILUM.r * s };
-_a.hil.exit = _gq(_a.sinus.c, _a.hil.dir, [0, 0, 0], r);  
+_a.hil.exit = _gs(_a.sinus.c, _a.hil.dir, [0, 0, 0], r);  
 _a.hil.reach = _a.hil.exit + K.HILUM.reach;
  
 var keep = K.CAPSULE + _8.cortex, inner = [r[0] - keep, r[1] - keep, r[2] - keep];
 var prominent = _8.extra === 'prominent';
 _a.pyr = [];
 K.PYR.at.forEach(function (pa) {
-var p = pa[0], _gl = pa[1] * DEG, w = Math.sqrt(Math.max(0, 1 - p * p));
-var _cc = [inner[0] * p, -inner[1] * w * Math.cos(_gl), inner[2] * w * Math.sin(_gl)];  
-var dir = V.norm(V.sub(_a.sinus.c, _cc)), _jB = _gq(_a.sinus.c, V.mul(dir, -1), _a.sinus.c, _a.sinus.r);
-var apex = V.sub(_a.sinus.c, V.mul(dir, _jB)), h = _an(_cc, apex) * (prominent ? K.PYR.prominentGrow : 1);
+var p = pa[0], _gn = pa[1] * DEG, w = Math.sqrt(Math.max(0, 1 - p * p));
+var _cc = [inner[0] * p, -inner[1] * w * Math.cos(_gn), inner[2] * w * Math.sin(_gn)];  
+var dir = V.norm(V.sub(_a.sinus.c, _cc)), _jC = _gs(_a.sinus.c, V.mul(dir, -1), _a.sinus.c, _a.sinus.r);
+var apex = V.sub(_a.sinus.c, V.mul(dir, _jC)), h = _an(_cc, apex) * (prominent ? K.PYR.prominentGrow : 1);
 if (h < K.PYR.minH) return;
 var rb = _ae(K.PYR.rbFrac * h, K.PYR.rbMin, K.PYR.rbMax);
 if (prominent) _cc = V.sub(apex, V.mul(dir, h));
@@ -1869,43 +1869,43 @@ _a.pyr.push({ p: p, ang: pa[1], base: _cc, apex: apex, dir: dir, out: V.mul(dir,
  
 var g = K.GRADE[_8.hydro] || K.GRADE.none, tree = [], ap = g.ap;
 _a.g = g; _a.tree = tree;
-var hubU = [_a.sinus.r[0] * K.PELVIS.hub, _a.sinus.c[1], 0], hubL = [-_a.sinus.r[0] * K.PELVIS.hub, _a.sinus.c[1], 0], _dB = [0, _a.sinus.c[1] - 0.55 * _a.sinus.r[1], 0];
-var _d3 = [0, _a.sinus.c[1] + K.PELVIS.shift, 0];
-_a.hubs = { U: hubU, L: hubL, M: _dB }; _a.pelvisC = _d3;
+var hubU = [_a.sinus.r[0] * K.PELVIS.hub, _a.sinus.c[1], 0], hubL = [-_a.sinus.r[0] * K.PELVIS.hub, _a.sinus.c[1], 0], _dC = [0, _a.sinus.c[1] - 0.55 * _a.sinus.r[1], 0];
+var _d4 = [0, _a.sinus.c[1] + K.PELVIS.shift, 0];
+_a.hubs = { U: hubU, L: hubL, M: _dC }; _a.pelvisC = _d4;
 if (ap > 0) {
-tree.push({ t: 'E', c: _d3, r: [K.PELVIS.f[0] * ap / 2, K.PELVIS.f[1] * ap / 2, K.PELVIS.f[2] * ap / 2] });
-[hubU, hubL, _dB].forEach(function (hb) { tree.push({ t: 'T', a: _d3, b: hb, r: g.major }); tree.push({ t: 'S', c: hb, r: g.major * 1.2 }); });
+tree.push({ t: 'E', c: _d4, r: [K.PELVIS.f[0] * ap / 2, K.PELVIS.f[1] * ap / 2, K.PELVIS.f[2] * ap / 2] });
+[hubU, hubL, _dC].forEach(function (hb) { tree.push({ t: 'T', a: _d4, b: hb, r: g.major }); tree.push({ t: 'S', c: hb, r: g.major * 1.2 }); });
 if (g.minor > 0) _a.pyr.forEach(function (_h) {
-var hb = _h.p > 0.15 ? hubU : _h.p < -0.15 ? hubL : _dB;
+var hb = _h.p > 0.15 ? hubU : _h.p < -0.15 ? hubL : _dC;
 var off = g.cupFrac ? Math.max(g.cupOff, g.cupFrac * _h.h) : g.cupOff, _cR = g.cupFrac ? Math.max(g.minor, g.cupFrac * _h.h) : g.minor;
-var _eY = V.add(_h.apex, V.mul(_h.out, off));
-tree.push({ t: 'T', a: hb, b: _eY, r: g.minor * 0.75 }); tree.push({ t: 'S', c: _eY, r: _cR });
+var _e1 = V.add(_h.apex, V.mul(_h.out, off));
+tree.push({ t: 'T', a: hb, b: _e1, r: g.minor * 0.75 }); tree.push({ t: 'S', c: _e1, r: _cR });
 });
 }
-var _dO = K.CAPSULE + (g.cortexMin != null ? Math.min(g.cortexMin, _8.cortex) : _8.cortex);
-_a.cap = [r[0] - _dO, r[1] - _dO, r[2] - _dO];
+var _dP = K.CAPSULE + (g.cortexMin != null ? Math.min(g.cortexMin, _8.cortex) : _8.cortex);
+_a.cap = [r[0] - _dP, r[1] - _dP, r[2] - _dP];
  
 var X = K.EXTRA, _n = _8.extra;
-function _gI(p, _de, _z) { var w = Math.sqrt(Math.max(0, 1 - p * p)), a = _de * DEG; return [_z[0] * p, -_z[1] * w * Math.cos(a), _z[2] * w * Math.sin(a)]; }
-function _gd(pt) { return V.norm([pt[0] / (r[0] * r[0]), pt[1] / (r[1] * r[1]), pt[2] / (r[2] * r[2])]); }
+function _gK(p, _df, _A) { var w = Math.sqrt(Math.max(0, 1 - p * p)), a = _df * DEG; return [_A[0] * p, -_A[1] * w * Math.cos(a), _A[2] * w * Math.sin(a)]; }
+function _gf(pt) { return V.norm([pt[0] / (r[0] * r[0]), pt[1] / (r[1] * r[1]), pt[2] / (r[2] * r[2])]); }
 if (_n === 'cyst' || _n === 'complex') {
-var _B = X[_n], at = _B.at[side], _b2 = _gI(at[0], at[1], r), n = _gd(_b2);
-_a.cyst = { c: V.add(_b2, V.mul(n, _B.out - _B.r)), r: _B.r, wall: _B.wall, septum: _n === 'complex' ? V.norm([0.4, 0.8, 0.45]) : null };
+var _C = X[_n], at = _C.at[side], _b2 = _gK(at[0], at[1], r), n = _gf(_b2);
+_a.cyst = { c: V.add(_b2, V.mul(n, _C.out - _C.r)), r: _C.r, wall: _C.wall, septum: _n === 'complex' ? V.norm([0.4, 0.8, 0.45]) : null };
 } else if (_n === 'parapelvic') {
-var _d9 = X.parapelvic; _a.cyst = { c: V.add(_a.sinus.c, _d9.c), r: _d9.r, wall: _d9.wall, septum: null };
+var _ea = X.parapelvic; _a.cyst = { c: V.add(_a.sinus.c, _ea.c), r: _ea.r, wall: _ea.wall, septum: null };
 } else if (_n === 'mass') {
-var ms = X.mass, _fU = ms.at[side], _f1 = _gI(_fU[0], _fU[1], r), _iz = _gd(_f1), _M = V.add(_f1, V.mul(_iz, ms.out - ms.r[0]));
+var ms = X.mass, _fW = ms.at[side], _f3 = _gK(_fW[0], _fW[1], r), _iB = _gf(_f3), _M = V.add(_f3, V.mul(_iB, ms.out - ms.r[0]));
 _a.mass = [{ c: _M, r: ms.r[0] }, { c: V.add(_M, [7, -4, 3]), r: ms.r[1] }, { c: V.add(_M, [-6, -2, -5]), r: ms.r[2] }];
 } else if (_n === 'erp') {
-var _bA = X.erp, _dx = V.add(V.add(_a.sinus.c, V.mul(_a.hil.dir, _a.hil.exit + _bA.out)), [0, 0, _bA.ant[side] * s]);
-_a.erp = { c: _dx, r: [_bA.ap / 2 * 1.3, _bA.ap / 2 * 1.15, _bA.ap / 2 * 1.1] };
+var _bA = X.erp, _dy = V.add(V.add(_a.sinus.c, V.mul(_a.hil.dir, _a.hil.exit + _bA.out)), [0, 0, _bA.ant[side] * s]);
+_a.erp = { c: _dy, r: [_bA.ap / 2 * 1.3, _bA.ap / 2 * 1.15, _bA.ap / 2 * 1.1] };
 } else if (_n === 'stone') {
 var _j = null; _a.pyr.forEach(function (_h) { if (!_j || _h.p < _j.p) _j = _h; });
 _a.stone = { c: V.add(_j.apex, V.mul(_j.dir, 2.5)), r: X.stone.r };
 }
  
-var _c6 = _n === 'vessels' ? K.VEIN.dilated : K.VEIN.r, _O = _a.hil.dir, _gW = [0, -_O[2] * K.VEIN.ant, _O[1] * K.VEIN.ant];  
-_a.vein = [{ a: V.add(V.add(_a.sinus.c, V.mul(_O, K.VEIN.in)), _gW), b: V.add(V.add(_a.sinus.c, V.mul(_O, _a.hil.exit + K.VEIN.len)), _gW), r: _c6 }];
+var _c6 = _n === 'vessels' ? K.VEIN.dilated : K.VEIN.r, _O = _a.hil.dir, _gY = [0, -_O[2] * K.VEIN.ant, _O[1] * K.VEIN.ant];  
+_a.vein = [{ a: V.add(V.add(_a.sinus.c, V.mul(_O, K.VEIN.in)), _gY), b: V.add(V.add(_a.sinus.c, V.mul(_O, _a.hil.exit + K.VEIN.len)), _gY), r: _c6 }];
 if (_n === 'vessels') _a.vein.push({ a: V.add(V.add(_a.sinus.c, V.mul(_O, K.VEIN.in + 4)), [0, 0, -2.2 * _c6]), b: V.add(V.add(_a.sinus.c, V.mul(_O, _a.hil.exit + K.VEIN.len)), [0, 0, -2.2 * _c6]), r: _c6 * 0.7 });  
 _a.pyrDark = prominent ? K.PYR.prominentDark : null;
 _a.sids = { K: side === 'right' ? _5.RKID : _5.LKID, C: side === 'right' ? _5.RKID_C : _5.LKID_C, SN: side === 'right' ? _5.RKID_S : _5.LKID_S, F: side === 'right' ? _5.RPFAT : _5.LPFAT,
@@ -1915,7 +1915,7 @@ return _a;
 }
 function local(_a, x, y, z) { var _c = x - _a.c[0], dy = y - _a.c[1], _i = z - _a.c[2]; return [_c * _a.eL[0] + dy * _a.eL[1] + _i * _a.eL[2], _c * _a.eM[0] + dy * _a.eM[1] + _i * _a.eM[2], _c * _a.eA[0] + dy * _a.eA[1] + _i * _a.eA[2]]; }
 function world(_a, l) { return [_a.c[0] + l[0] * _a.eL[0] + l[1] * _a.eM[0] + l[2] * _a.eA[0], _a.c[1] + l[0] * _a.eL[1] + l[1] * _a.eM[1] + l[2] * _a.eA[1], _a.c[2] + l[0] * _a.eL[2] + l[1] * _a.eM[2] + l[2] * _a.eA[2]]; }
-function _gN(tree, l) {
+function _gP(tree, l) {
 for (var i = 0; i < tree.length; i++) {
 var e = tree[i];
 if (e.t === 'S') { if (_an(l, e.c) <= e.r) return true; }
@@ -1924,52 +1924,52 @@ else if (_aP(l, e.c, e.r) <= 1) return true;
 }
 return false;
 }
-function _h8(_a, l) {  
+function _ia(_a, l) {  
 var d = V.sub(l, _a.sinus.c), t = V.dot(d, _a.hil.dir);
 if (t < 0 || t > _a.hil.reach) return false;
 return Math.hypot(d[0] - _a.hil.dir[0] * t, d[1] - _a.hil.dir[1] * t, d[2] - _a.hil.dir[2] * t) <= _a.hil.r;
 }
-function _i1(_a, l) {
+function _i3(_a, l) {
 for (var i = 0; i < _a.pyr.length; i++) {
 var _h = _a.pyr[i], t = (l[0] - _h.apex[0]) * _h.out[0] + (l[1] - _h.apex[1]) * _h.out[1] + (l[2] - _h.apex[2]) * _h.out[2];
 if (t < 0 || t > _h.h) continue;
-var _n = l[0] - _h.apex[0] - _h.out[0] * t, _r = l[1] - _h.apex[1] - _h.out[1] * t, _C = l[2] - _h.apex[2] - _h.out[2] * t;
-if (_n * _n + _r * _r + _C * _C <= (_h.rb * t / _h.h) * (_h.rb * t / _h.h)) return true;
+var _n = l[0] - _h.apex[0] - _h.out[0] * t, _r = l[1] - _h.apex[1] - _h.out[1] * t, _D = l[2] - _h.apex[2] - _h.out[2] * t;
+if (_n * _n + _r * _r + _D * _D <= (_h.rb * t / _h.h) * (_h.rb * t / _h.h)) return true;
 }
 return false;
 }
  
-function _fI(_a, x, y, z) {
+function _fK(_a, x, y, z) {
 var _c = x - _a.c[0], dy = y - _a.c[1], _i = z - _a.c[2];
 if (_c * _c + dy * dy + _i * _i > _a.pad * _a.pad) return 0;
-var l = local(_a, x, y, z), _A = _a.sids, d, q;
+var l = local(_a, x, y, z), _B = _a.sids, d, q;
  
-if (_a.cyst) { d = _an(l, _a.cyst.c); if (d <= _a.cyst.r) { if (d > _a.cyst.r - _a.cyst.wall) return GBRIGHT * 256 + _A.CYSTW; if (_a.cyst.septum && Math.abs(V.dot(V.sub(l, _a.cyst.c), _a.cyst.septum)) <= 0.6) return GBRIGHT * 256 + _A.CYSTW; return MAT.FLUID * 256 + _A.CYST; } }
-if (_a.mass) for (var i = 0; i < _a.mass.length; i++) if (_an(l, _a.mass[i].c) <= _a.mass[i].r) return MAT.MASS * 256 + _A.MASS;
-if (_a.erp && _aP(l, _a.erp.c, _a.erp.r) <= 1) return MAT.FLUID * 256 + _A.ERP;
+if (_a.cyst) { d = _an(l, _a.cyst.c); if (d <= _a.cyst.r) { if (d > _a.cyst.r - _a.cyst.wall) return GBRIGHT * 256 + _B.CYSTW; if (_a.cyst.septum && Math.abs(V.dot(V.sub(l, _a.cyst.c), _a.cyst.septum)) <= 0.6) return GBRIGHT * 256 + _B.CYSTW; return MAT.FLUID * 256 + _B.CYST; } }
+if (_a.mass) for (var i = 0; i < _a.mass.length; i++) if (_an(l, _a.mass[i].c) <= _a.mass[i].r) return MAT.MASS * 256 + _B.MASS;
+if (_a.erp && _aP(l, _a.erp.c, _a.erp.r) <= 1) return MAT.FLUID * 256 + _B.ERP;
 q = _aP(l, [0, 0, 0], _a.r);
-var _cB = _h8(_a, l), v;
+var _cB = _ia(_a, l), v;
 if (q > 1) {
-if (_a.tree.length && _cB && _gN(_a.tree, l)) return MAT.FLUID * 256 + _A.CAV;  
-for (v = 0; v < _a.vein.length; v++) if (_bY(l, _a.vein[v].a, _a.vein[v].b) <= _a.vein[v].r) return MAT.BLOOD * 256 + _A.VEIN;
-if (_aP(l, [0, 0, 0], _a.rFat) <= 1) return MAT.PFAT * 256 + _A.F;
+if (_a.tree.length && _cB && _gP(_a.tree, l)) return MAT.FLUID * 256 + _B.CAV;  
+for (v = 0; v < _a.vein.length; v++) if (_bY(l, _a.vein[v].a, _a.vein[v].b) <= _a.vein[v].r) return MAT.BLOOD * 256 + _B.VEIN;
+if (_aP(l, [0, 0, 0], _a.rFat) <= 1) return MAT.PFAT * 256 + _B.F;
 return 0;
 }
 var rho = Math.hypot(l[0], l[1], l[2]), depth = rho * (1 / q - 1);  
-if (depth <= K.CAPSULE && !_cB) return GBRIGHT * 256 + _A.C;  
-if (_a.stone && _an(l, _a.stone.c) <= _a.stone.r) return MAT.BONE * 256 + _A.STONE;
-if (_a.tree.length && (_cB || _aP(l, [0, 0, 0], _a.cap) <= 1) && _gN(_a.tree, l)) return MAT.FLUID * 256 + _A.CAV;  
-for (v = 0; v < _a.vein.length; v++) if (_bY(l, _a.vein[v].a, _a.vein[v].b) <= _a.vein[v].r) return MAT.BLOOD * 256 + _A.VEIN;
-if (_aP(l, _a.sinus.c, _a.sinus.r) <= 1) return MAT.KSINUS * 256 + _A.SN;
-if (_cB) return MAT.KSINUS * 256 + _A.HIL;
-if (_i1(_a, l)) return MAT.KPYR * 256 + _A.PYR;
-var pole = l[0] > _a.r[0] - 15 ? _A.UP : l[0] < 15 - _a.r[0] ? _A.LO : _A.K;
+if (depth <= K.CAPSULE && !_cB) return GBRIGHT * 256 + _B.C;  
+if (_a.stone && _an(l, _a.stone.c) <= _a.stone.r) return MAT.BONE * 256 + _B.STONE;
+if (_a.tree.length && (_cB || _aP(l, [0, 0, 0], _a.cap) <= 1) && _gP(_a.tree, l)) return MAT.FLUID * 256 + _B.CAV;  
+for (v = 0; v < _a.vein.length; v++) if (_bY(l, _a.vein[v].a, _a.vein[v].b) <= _a.vein[v].r) return MAT.BLOOD * 256 + _B.VEIN;
+if (_aP(l, _a.sinus.c, _a.sinus.r) <= 1) return MAT.KSINUS * 256 + _B.SN;
+if (_cB) return MAT.KSINUS * 256 + _B.HIL;
+if (_i3(_a, l)) return MAT.KPYR * 256 + _B.PYR;
+var pole = l[0] > _a.r[0] - 15 ? _B.UP : l[0] < 15 - _a.r[0] ? _B.LO : _B.K;
 return _a.cortexMat * 256 + pole;
 }
  
-function _fB(e, x, y, z) {
-var _c = x - e.c[0], dy = y - e.c[1], _i = z - e.c[2], a = e.ax, _d4 = K.PFAT + 0.5;
-var _9 = (_c * a[0][0] + dy * a[0][1] + _i * a[0][2]) / (e.r[0] + _d4), _aa = (_c * a[1][0] + dy * a[1][1] + _i * a[1][2]) / (e.r[1] + _d4), _R = (_c * a[2][0] + dy * a[2][1] + _i * a[2][2]) / (e.r[2] + _d4);
+function _fD(e, x, y, z) {
+var _c = x - e.c[0], dy = y - e.c[1], _i = z - e.c[2], a = e.ax, _d5 = K.PFAT + 0.5;
+var _9 = (_c * a[0][0] + dy * a[0][1] + _i * a[0][2]) / (e.r[0] + _d5), _aa = (_c * a[1][0] + dy * a[1][1] + _i * a[1][2]) / (e.r[1] + _d5), _R = (_c * a[2][0] + dy * a[2][1] + _i * a[2][2]) / (e.r[2] + _d5);
 return _9 * _9 + _aa * _aa + _R * _R <= 1;
 }
  
@@ -1977,12 +1977,12 @@ var _l = null;
 function shapeQ(b, x, y, z) {  
 var u = Math.abs(x - b.c[0]) / b.ax[0], w = (z - b.c[2]) / b.ax[2], by = b.ax[1];
 if (b.taper && w > 0) by *= 1 - b.taper * w;  
-var v = Math.abs(y - b.c[1]) / by, _hf = Math.abs(w), n = b.n;
-return Math.pow(Math.pow(u, n) + Math.pow(v, n) + Math.pow(_hf, n), 1 / n);
+var v = Math.abs(y - b.c[1]) / by, _hh = Math.abs(w), n = b.n;
+return Math.pow(Math.pow(u, n) + Math.pow(v, n) + Math.pow(_hh, n), 1 / n);
 }
 function shapeVolumeFactor(n) {  
-function _fQ(x) { var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5], y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015; for (var j = 0; j < 6; j++) s += c[j] / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
-return Math.exp(3 * _fQ(1 + 1 / n) - _fQ(1 + 3 / n));
+function _fS(x) { var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5], y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); var s = 1.000000000190015; for (var j = 0; j < 6; j++) s += c[j] / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
+return Math.exp(3 * _fS(1 + 1 / n) - _fS(1 + 3 / n));
 }
 function bladderScale(shape, mL) {  
 var T = Z$.BLADDER && Z$.BLADDER.tables && Z$.BLADDER.tables[shape];
@@ -2015,20 +2015,20 @@ b.clot = [{ c: _M, r: _bd[0] }, { c: V.add(_M, [8, 2, 5]), r: _bd[1] }, { c: V.a
 b.neckZ = b.c[2] - ax[2] + 10;
 return b;
 }
-function _hj(b, x, y, z) {
+function _hl(b, x, y, z) {
 var _c = x - b.c[0], dy = y - b.c[1], _i = z - b.c[2];
 if (_c * _c + dy * dy + _i * _i > b.br * b.br) return 0;
-var q = shapeQ(b, x, y, z), rho = Math.hypot(_c, dy, _i) || 1e-6, _hD = rho * (1 - 1 / q);  
-var _ia = q <= 1, _ck = b.balloon ? _an([x, y, z], b.balloon.c) - b.balloon.r : 1e9;
+var q = shapeQ(b, x, y, z), rho = Math.hypot(_c, dy, _i) || 1e-6, _hF = rho * (1 - 1 / q);  
+var _ic = q <= 1, _ck = b.balloon ? _an([x, y, z], b.balloon.c) - b.balloon.r : 1e9;
 if (b.shaft && _bY([x, y, z], b.shaft.a, b.shaft.b) <= b.shaft.r && _ck > 0) {
 return (_bY([x, y, z], b.shaft.a, b.shaft.b) <= K.FOLEY.lumen ? MAT.FLUID : GBRIGHT) * 256 + S.CATH;
 }
 if (_ck <= 0) return (_ck > -K.FOLEY.wall ? GBRIGHT * 256 + S.FOLEY_W : MAT.FLUID * 256 + S.FOLEY);
-if (_ia) {
+if (_ic) {
 if (b.clot) for (var i = 0; i < b.clot.length; i++) if (_an([x, y, z], b.clot[i].c) <= b.clot[i].r) return MAT.CLOT * 256 + S.CLOT;
 return MAT.FLUID * 256 + (z < b.neckZ && Math.abs(_c) < 14 ? S.BL_NECK : _5.BLADDER);
 }
-if (_hD <= b.wall || _ck <= b.wall) return GBRIGHT * 256 + _5.BLADDER_W;
+if (_hF <= b.wall || _ck <= b.wall) return GBRIGHT * 256 + _5.BLADDER_W;
 return 0;
 }
  
@@ -2040,14 +2040,14 @@ sex: 'f', fluid: 0
 };
 var _aK = { right: null, left: null };
 function getCase() { return JSON.parse(JSON.stringify(CASE)); }
-function _fV(_cn, src) { for (var k in src) if (src[k] !== undefined) { if (src[k] && typeof src[k] === 'object' && _cn[k] && typeof _cn[k] === 'object') _fV(_cn[k], src[k]); else _cn[k] = src[k]; } }
+function _fX(_cn, src) { for (var k in src) if (src[k] !== undefined) { if (src[k] && typeof src[k] === 'object' && _cn[k] && typeof _cn[k] === 'object') _fX(_cn[k], src[k]); else _cn[k] = src[k]; } }
 function apply() {
-_aK.right = _eM('right', CASE.right); _aK.left = _eM('left', CASE.left);
+_aK.right = _eP('right', CASE.right); _aK.left = _eP('left', CASE.left);
 _l = buildBladder(CASE.bladder, CASE.sex);
 _J.K.BLADDER.renal = { c: _l.c.slice(), r: [_l.ax[0], _l.ax[2], _l.ax[1]], w: _l.wall, mL: _l.mL };
 _J.setCase({ volume: CASE.fluid || 0, source: 'pelvis', sex: CASE.sex, bladder: 'renal', position: 'supine' });
 }
-function setCase(c) { if (c) _fV(CASE, c); apply(); return getCase(); }
+function setCase(c) { if (c) _fX(CASE, c); apply(); return getCase(); }
  
 function kidneyPreset(side, _b) {
 var k = {};
@@ -2057,27 +2057,27 @@ if (_b.hydro != null) k.hydro = _b.hydro; if (_b.echo != null) k.echo = _b.echo;
 var c = {}; c[side] = k; return setCase(c);
 }
  
-var _g4 = _J.classify;
+var _g6 = _J.classify;
 function classify(x, y, z) {
 var g;
 if (z > -275 && z < -90) {
-g = _fI(_aK.right, x, y, z); if (g) return g;
-g = _fI(_aK.left, x, y, z); if (g) return g;
-if (_fB(_cK.RKID, x, y, z) || _fB(_cK.LKID, x, y, z)) return 0;  
+g = _fK(_aK.right, x, y, z); if (g) return g;
+g = _fK(_aK.left, x, y, z); if (g) return g;
+if (_fD(_cK.RKID, x, y, z) || _fD(_cK.LKID, x, y, z)) return 0;  
 }
 if (z < -290) {
-g = _hj(_l, x, y, z); if (g) return g;
+g = _hl(_l, x, y, z); if (g) return g;
 var _E = _J.organs().BL;  
 if (_E) { var _c = x - _E.c[0], dy = y - _E.c[1], _i = z - _E.c[2]; if (_c * _c + dy * dy + _i * _i <= (_E.br + _E.w + 1) * (_E.br + _E.w + 1)) {
 var a = _E.ax, _9 = (_c * a[0][0] + dy * a[0][1] + _i * a[0][2]) / (_E.r[0] + _E.w), _aa = (_c * a[1][0] + dy * a[1][1] + _i * a[1][2]) / (_E.r[1] + _E.w), _R = (_c * a[2][0] + dy * a[2][1] + _i * a[2][2]) / (_E.r[2] + _E.w);
 if (_9 * _9 + _aa * _aa + _R * _R <= 1) return MAT.SOFT * 256 + _5.POUCH; } }
 }
-return _g4(x, y, z);
+return _g6(x, y, z);
 }
 B.setAbdomen(classify);
  
 function _Z(side) { return _aK[side]; }
-function _c2(_a, p, _de) { var w = Math.sqrt(Math.max(0, 1 - p * p)), a = _de * DEG; return world(_a, [_a.r[0] * p, -_a.r[1] * w * Math.cos(a), _a.r[2] * w * Math.sin(a)]); }
+function _c2(_a, p, _df) { var w = Math.sqrt(Math.max(0, 1 - p * p)), a = _df * DEG; return world(_a, [_a.r[0] * p, -_a.r[1] * w * Math.cos(a), _a.r[2] * w * Math.sin(a)]); }
 var L = {};
 ['right', 'left'].forEach(function (side) {
 var P = side === 'right' ? 'RK_' : 'LK_';
@@ -2108,28 +2108,28 @@ if (i < 0 || j < 0 || i >= r.W || j >= r.H || !r.inS[j * r.W + i]) return null;
 return r.codes[j * r.W + i];
 }
 function sinusFat(side, r, pose) {
-var _a = _aK[side], cav = _a.sids.CAV, sin = _a.sids.SN, hil = _a.sids.HIL, inSin = 0, fat = 0, _eS = 0, halfW = r.W * r.px / 2, _b = pose.apex || pose.tip;
+var _a = _aK[side], cav = _a.sids.CAV, sin = _a.sids.SN, hil = _a.sids.HIL, inSin = 0, fat = 0, _eV = 0, halfW = r.W * r.px / 2, _b = pose.apex || pose.tip;
 for (var j = 0; j < r.H; j++) for (var i = 0; i < r.W; i++) {
 var k = j * r.W + i; if (!r.inS[k]) continue;
-var s = r.codes[k] & 255; if (s === cav) _eS++;
+var s = r.codes[k] & 255; if (s === cav) _eV++;
 var x = (i + 0.5) * r.px - halfW, y = r.yTop + (j + 0.5) * r.px;
 var l = local(_a, _b[0] + pose.n[0] * y + pose.L[0] * x, _b[1] + pose.n[1] * y + pose.L[1] * x, _b[2] + pose.n[2] * y + pose.L[2] * x);
 if (_aP(l, _a.sinus.c, _a.sinus.r) <= 1) { inSin++; if (s === sin || s === hil) fat++; }
 }
-return { fatFrac: inSin ? fat / inSin : 0, cavArea: _eS * r.px * r.px / 100, sinusPx: inSin };
+return { fatFrac: inSin ? fat / inSin : 0, cavArea: _eV * r.px * r.px / 100, sinusPx: inSin };
 }
 var RULE = { severeFat: 0.08, moderateFat: 0.4, mildCav: 0.15 };  
 function gradeOnRaster(side, r, pose) {
 var _a = _aK[side], cav = _a.sids.CAV, seen = { papilla: 0, papillaTotal: 0, deep: 0, infund: 0, pelvis: 0, inPlane: 0 };
 _a.pyr.forEach(function (_h) {
-var _bO = sampleCode(r, pose, world(_a, V.add(_h.apex, V.mul(_h.out, 3)))), _ge = sampleCode(r, pose, world(_a, V.add(_h.apex, V.mul(_h.out, 8))));
+var _bO = sampleCode(r, pose, world(_a, V.add(_h.apex, V.mul(_h.out, 3)))), _gg = sampleCode(r, pose, world(_a, V.add(_h.apex, V.mul(_h.out, 8))));
 if (_bO == null) return;
 seen.papillaTotal++; seen.inPlane++;
 if ((_bO & 255) === cav) seen.papilla++;
-if (_ge != null && (_ge & 255) === cav) seen.deep++;
+if (_gg != null && (_gg & 255) === cav) seen.deep++;
 });
 [_a.hubs.U, _a.hubs.L, _a.hubs.M].forEach(function (hb) { var c = sampleCode(r, pose, world(_a, V.lerp(_a.pelvisC, hb, 0.5))); if (c != null) { seen.inPlane++; if ((c & 255) === cav) seen.infund++; } });
-var _x = sampleCode(r, pose, world(_a, _a.pelvisC)); if (_x != null) { seen.inPlane++; if ((_x & 255) === cav) seen.pelvis++; }
+var _y = sampleCode(r, pose, world(_a, _a.pelvisC)); if (_y != null) { seen.inPlane++; if ((_y & 255) === cav) seen.pelvis++; }
 var _L = sinusFat(side, r, pose), grade = 'none';
  
  
@@ -2142,9 +2142,9 @@ return { grade: grade, seen: seen };
  
 function traceKidney(side, log) {
 var _a = _aK[side], name = function (c) { return SIDS[c & 255] + '/' + (c >> 8); };
-function _v(title, _dP, dir, len) {
+function _w(title, _dQ, dir, len) {
 var d = V.norm(dir), out = [], last = null, start = 0;
-for (var s = 0; s <= len; s += 0.5) { var w = world(_a, [_dP[0] + d[0] * s, _dP[1] + d[1] * s, _dP[2] + d[2] * s]); var m = name(A.classify(w[0], w[1], w[2])); if (m !== last) { if (last) out.push(last + ':' + start); last = m; start = s; } }
+for (var s = 0; s <= len; s += 0.5) { var w = world(_a, [_dQ[0] + d[0] * s, _dQ[1] + d[1] * s, _dQ[2] + d[2] * s]); var m = name(A.classify(w[0], w[1], w[2])); if (m !== last) { if (last) out.push(last + ':' + start); last = m; start = s; } }
 out.push(last + ':' + start + '-'); log('    ' + title.padEnd(40) + out.join(' '));
 }
 log('\n' + side.toUpperCase() + ' KIDNEY  case ' + JSON.stringify(CASE[side]) + '  semi-axes ' + _a.r.map(function (x) { return x.toFixed(1); }).join(' × ') + '  sinus ' + _a.sinus.r.map(function (x) { return x.toFixed(1); }).join(' × ') + ' at +' + _a.sinus.c[1] + ' medial  hilum exit ' + _a.hil.exit.toFixed(1) + ' mm  cap keeps ' + (_a.r[0] - _a.cap[0]).toFixed(1) + ' mm');
@@ -2152,28 +2152,28 @@ log('  pyramids (' + _a.pyr.length + '): p, angle → height, base radius');
 _a.pyr.forEach(function (_h) { log('    p ' + String(_h.p).padStart(5) + '  ' + String(_h.ang).padStart(4) + '°  h ' + _h.h.toFixed(1).padStart(5) + '  rb ' + _h.rb.toFixed(1)); });
 log('  collecting system: ' + _a.tree.length + ' elements (grade ' + _a.grade + ': pelvis AP ' + _a.g.ap + ', major r ' + _a.g.major + ', minor r ' + _a.g.minor + ')');
 log('  material along rays (mm from the sinus centre; sid/material):');
-_v('sinus centre → lateral (mid)', _a.sinus.c, [0, -1, 0], 40);
-_v('sinus centre → upper pole', _a.sinus.c, [1, 0, 0], 70);
-_v('sinus centre → lower pole', _a.sinus.c, [-1, 0, 0], 70);
-_v('sinus centre → hilum (out)', _a.sinus.c, _a.hil.dir, 60);
-_v('sinus centre → anterior', _a.sinus.c, [0, 0, 1], 30);
-_v('sinus centre → posterior', _a.sinus.c, [0, 0, -1], 30);
-_a.pyr.slice(0, 4).forEach(function (_h, i) { _v('pyramid ' + i + ' (p ' + _h.p + ', ' + _h.ang + '°): sinus → capsule', _a.sinus.c, V.sub(_h.base, _a.sinus.c), _an(_a.sinus.c, _h.base) + 15); });
+_w('sinus centre → lateral (mid)', _a.sinus.c, [0, -1, 0], 40);
+_w('sinus centre → upper pole', _a.sinus.c, [1, 0, 0], 70);
+_w('sinus centre → lower pole', _a.sinus.c, [-1, 0, 0], 70);
+_w('sinus centre → hilum (out)', _a.sinus.c, _a.hil.dir, 60);
+_w('sinus centre → anterior', _a.sinus.c, [0, 0, 1], 30);
+_w('sinus centre → posterior', _a.sinus.c, [0, 0, -1], 30);
+_a.pyr.slice(0, 4).forEach(function (_h, i) { _w('pyramid ' + i + ' (p ' + _h.p + ', ' + _h.ang + '°): sinus → capsule', _a.sinus.c, V.sub(_h.base, _a.sinus.c), _an(_a.sinus.c, _h.base) + 15); });
 }
 function traceBladder(log) {
 var b = _l, name = function (c) { return SIDS[c & 255] + '/' + (c >> 8); };
 log('\nBLADDER  case ' + JSON.stringify(CASE.bladder) + '  ' + b.mL + ' mL  shape ' + b.shape + ' (n ' + b.n + (b.taper ? ', taper ' + b.taper : '') + ', paper factor ' + b.f + ')  semi-axes ' + b.ax.map(function (x) { return x.toFixed(1); }).join(' × ') + '  centre ' + b.c.map(function (x) { return x.toFixed(0); }).join(',') + '  wall ' + b.wall + (b.balloon ? '  balloon r ' + b.balloon.r.toFixed(1) + ' at ' + b.balloon.c.map(function (x) { return x.toFixed(0); }).join(',') : ''));
-function _v(title, _H, dir, len) {
+function _w(title, _H, dir, len) {
 var d = V.norm(dir), out = [], last = null, start = 0;
 for (var s = 0; s <= len; s += 0.5) { var m = name(A.classify(_H[0] + d[0] * s, _H[1] + d[1] * s, _H[2] + d[2] * s)); if (m !== last) { if (last) out.push(last + ':' + start); last = m; start = s; } }
 out.push(last + ':' + start + '-'); log('    ' + title.padEnd(40) + out.join(' '));
 }
-var _g0 = b.c[2];
-_v('suprapubic skin → back, at the centre height', [X0, B.skinY(X0, _g0), _g0], [0, -1, 0], 160);
-_v('suprapubic skin → back, at the floor + 12', [X0, B.skinY(X0, K.BLADDER.floor + 12), K.BLADDER.floor + 12], [0, -1, 0], 160);
-_v('bladder centre → up (dome)', b.c, [0, 0, 1], 80);
-_v('bladder centre → down (floor)', b.c, [0, 0, -1], 70);
-_v('bladder centre → patient left', b.c, [1, 0, 0], 80);
+var _g2 = b.c[2];
+_w('suprapubic skin → back, at the centre height', [X0, B.skinY(X0, _g2), _g2], [0, -1, 0], 160);
+_w('suprapubic skin → back, at the floor + 12', [X0, B.skinY(X0, K.BLADDER.floor + 12), K.BLADDER.floor + 12], [0, -1, 0], 160);
+_w('bladder centre → up (dome)', b.c, [0, 0, 1], 80);
+_w('bladder centre → down (floor)', b.c, [0, 0, -1], 70);
+_w('bladder centre → patient left', b.c, [1, 0, 0], 80);
 }
 Z$.Renal = {
 K: K, S: S, L: L, CASE: CASE, getCase: getCase, setCase: setCase, kidneyPreset: kidneyPreset, apply: apply,
@@ -2191,7 +2191,7 @@ apply();
 ;
 (function (_d) {
 'use strict';
-var Z$ = _d.Z$, V = Z$.V, A = Z$.Anatomy, B = Z$.Body, R = Z$.Renal, _gu = R.L;
+var Z$ = _d.Z$, V = Z$.V, A = Z$.Anatomy, B = Z$.Body, R = Z$.Renal, _gw = R.L;
 var _cG = { hydro: 'none', length: 110, cortex: 8, echo: 'normal', extra: 'none' };
 var REF = { right: _cG, left: _cG, bladder: { volume: 'full', shape: 'ellipsoid', foley: 'none', contents: 'clear', wall: 'normal' }, sex: 'f', fluid: 0 };
 var REF_M = { right: _cG, left: _cG, bladder: { volume: 'full', shape: 'ellipsoid', foley: 'none', contents: 'clear', wall: 'normal' }, sex: 'm', fluid: 0 };
@@ -2199,7 +2199,7 @@ function _a8(p) { return typeof p === 'function' ? p() : p; }
 function under(ref, _G) { var _M = R.getCase(); R.setCase(ref); try { return _G(); } finally { R.setCase(_M); } }
  
 var P = under(REF, function () {
-var _b = {}; Object.keys(_gu).forEach(function (k) { _b[k] = _a8(_gu[k]); });
+var _b = {}; Object.keys(_gw).forEach(function (k) { _b[k] = _a8(_gw[k]); });
 var rk = R.kidney('right'), lk = R.kidney('left');
  
  
@@ -2207,7 +2207,7 @@ _b.RK_LONG_N = rk.eA.slice(); _b.LK_LONG_N = lk.eA.slice();
 _b.RK_SHORT_N = rk.eL.slice(); _b.LK_SHORT_N = lk.eL.slice();
 return _b;
 });
-var _jD = V.norm([0, 0.5, -0.866]);  
+var _jE = V.norm([0, 0.5, -0.866]);  
 var LIST = [
 { id: 'rk-long', name: 'Right kidney, long axis', short: 'R kidney · long', window: 'ruq', scoreDepth: 160,
 target: { normal: P.RK_LONG_N, normBand: 20, pts: [P.RK_UP, P.RK_LO, P.RK_C], centre: P.RK_C, right: [P.RK_LO], left: [P.RK_UP] },
@@ -2232,7 +2232,7 @@ anchor: P.LK_C, req: ['LKID', 'LK_HIL'], bonus: ['SPLEEN', 'LK_VEIN'], excl: ['L
 how: 'From the long axis, rotate 90° clockwise so the indicator points anteriorly: the left kidney in cross-section with its hilum toward the midline.',
 teach: 'Left kidney, short axis: the C-shaped section through the hilum; the spleen may sit at the upper edge of the picture.' },
 { id: 'bl-trans', name: 'Bladder, transverse', short: 'Bladder · transverse', window: 'pelvis', scoreDepth: 140,
-target: { normal: _jD, normBand: 22, pts: [P.BL_C, P.BL_R, P.BL_L], centre: P.BL_C, right: [P.BL_L], left: [P.BL_R] },
+target: { normal: _jE, normBand: 22, pts: [P.BL_C, P.BL_R, P.BL_L], centre: P.BL_C, right: [P.BL_L], left: [P.BL_R] },
 anchor: P.BL_C, req: [['BLADDER', 'FOLEY'], ['POUCH', 'FF_PEL'], ['UTERUS', 'PROST', 'SEMV', 'RECTUM']], bonus: [], excl: [], caudal: 'fan', want: { BLADDER: 14, POUCH: 1.5, FF_PEL: 1.5, UTERUS: 2.5, PROST: 1, SEMV: 0.3, RECTUM: 0.5, FOLEY: 0.5 }, ref: REF,
 how: 'Just above the pubic bone, indicator to the patient\'s right, beam aimed down into the pelvis behind the bone. The bladder fills the near field; its posterior wall and the tissue behind it lie deep.',
 teach: 'Bladder, transverse: the bladder in cross-section — measure its width and its anteroposterior depth here. A Foley balloon is a round anechoic ball with a bright rim inside the lumen.' },
@@ -2255,9 +2255,9 @@ var TOL = { pass: { plane: 25, beam: 40, anchor: 14 }, two: { plane: 12, anchor:
 var WANT = { DIAPHRAGM: 0.8, LTIP: 1.2, POUCH: 1.5, FF_PEL: 1.5, RECTUM: 0.5, SEMV: 0.3, PROST: 1 }, WANT_DEFAULT = 5.0;
 function want(v, s) { return (v.want && v.want[s] != null) ? v.want[s] : (WANT[s] != null ? WANT[s] : WANT_DEFAULT); }
  
-function _i7(r) { return Array.isArray(r) ? r[0] : r; }
+function _i9(r) { return Array.isArray(r) ? r[0] : r; }
 function reqArea(_m, r) { if (!Array.isArray(r)) return _m[r] || 0; var best = 0; r.forEach(function (s) { best = Math.max(best, _m[s] || 0); }); return best; }
-function reqWant(v, r) { return want(v, _i7(r)); }
+function reqWant(v, r) { return want(v, _i9(r)); }
 function reqKey(r) { return Array.isArray(r) ? r.join('|') : r; }
 function reqSatisfied(v, c, _m, r) {
 if (!Array.isArray(r)) { var key = r, need = c && c.req && c.req[key] != null ? c.req[key] : 0.3 * want(v, r); return (_m[r] || 0) >= need; }
@@ -2303,8 +2303,8 @@ var _F = A.SIDX.SHADOW, tot = 0, k;
 for (k = 0; k < r.inS.length; k++) if (r.inS[k]) tot++;
 return tot ? r.cnt[_F] / tot : 0;
 }
-function structureCheck(v, pose, _i4) {
-var c = canon(v.id), r = Z$.Echo.raster(pose, v.scoreDepth, 1.2, _i4 || { bins: 121, step: 1.4 });
+function structureCheck(v, pose, _i6) {
+var c = canon(v.id), r = Z$.Echo.raster(pose, v.scoreDepth, 1.2, _i6 || { bins: 121, step: 1.4 });
 var _m = Z$.Echo.areas(r), _a3 = [], extra = [];
 v.req.forEach(function (s) { if (!reqSatisfied(v, c, _m, s)) _a3.push(reqKey(s)); });
 v.excl.forEach(function (s) { var max = c && c.excl && c.excl[s] != null ? c.excl[s] : 1.5; if ((_m[s] || 0) > max) extra.push(s); });
@@ -2315,8 +2315,8 @@ var v = BY[id], pose = Z$.TTE.pose(v.window, state);
 if (!pose) return { pass: false, stars: 0, offTorso: true };
 var m = planeMatch(v, pose), s = structureCheck(v, pose);
 var _cs = m.plane <= TOL.pass.plane && m.beam <= TOL.pass.beam && m.anchor <= TOL.pass.anchor && m.inSector;
-var cb = Z$.TTE.centreBlock(pose, 80), _gb = cb != null && cb < 40;
-var pass = _cs && s.ok && !_gb, stars = 0;
+var cb = Z$.TTE.centreBlock(pose, 80), _gd = cb != null && cb < 40;
+var pass = _cs && s.ok && !_gd, stars = 0;
 if (pass) {
 stars = 1;
 if (m.plane <= TOL.two.plane && m.anchor <= TOL.two.anchor) stars = 2;
@@ -2325,12 +2325,12 @@ if (_cw && stars > 2) stars = 2;
 }
 var blockedWindow = false;
 if (_cs && !s.ok && s.missing.length) {
-var c = canon(id), _u = Z$.Echo.raster(pose, v.scoreDepth, 1.2, { bins: 121, step: 1.4, noBlock: true }), _hc = Z$.Echo.areas(_u);
-blockedWindow = v.req.every(function (_gv) { var key = reqKey(_gv); if (s.missing.indexOf(key) < 0) return true; return reqSatisfied(v, c, _hc, _gv); });
+var c = canon(id), _v = Z$.Echo.raster(pose, v.scoreDepth, 1.2, { bins: 121, step: 1.4, noBlock: true }), _he = Z$.Echo.areas(_v);
+blockedWindow = v.req.every(function (_gx) { var key = reqKey(_gx); if (s.missing.indexOf(key) < 0) return true; return reqSatisfied(v, c, _he, _gx); });
 }
 return {
 pass: pass, stars: stars, match: m, structures: s, pose: pose, state: pose.state,
-position: Z$.TTE.position(), mirrored: m.plane > 150, blockedWindow: blockedWindow, centreBlocked: _gb ? cb : null
+position: Z$.TTE.position(), mirrored: m.plane > 150, blockedWindow: blockedWindow, centreBlocked: _gd ? cb : null
 };
 }
 function nearest(win, state) { var p = Z$.TTE.pose(win, state); return p ? nearestPose(p) : { view: null }; }
@@ -2352,13 +2352,13 @@ return { view: b.v, quality: m.plane <= 6 && m.anchor <= 3 ? 3 : m.plane <= 12 &
 return { view: null, closest: best[0] && best[0].v, cost: best[0] && best[0].cost };
 }
 function sweepFor(id, state, need) {
-var v = BY[id], key = v.caudal || 'rock', steps = [0, -8, 8, -16, 16, -24, 24, -32, 32, -40, 40], _dw = [0, -10, -20, 10];
+var v = BY[id], key = v.caudal || 'rock', steps = [0, -8, 8, -16, 16, -24, 24, -32, 32, -40, 40], _dx = [0, -10, -20, 10];
 var W = Z$.TTE.WINDOWS[v.window], presses = W.press ? [0, 15, 30] : [0];  
-for (var k = 0; k < presses.length; k++) for (var i = 0; i < steps.length; i++) for (var j = 0; j < _dw.length; j++) {
-var st = Object.assign({}, state); st[key] += steps[i]; st.v += _dw[j]; if (W.press) st.press = Math.max(st.press || 0, presses[k]);
+for (var k = 0; k < presses.length; k++) for (var i = 0; i < steps.length; i++) for (var j = 0; j < _dx.length; j++) {
+var st = Object.assign({}, state); st[key] += steps[i]; st.v += _dx[j]; if (W.press) st.press = Math.max(st.press || 0, presses[k]);
 var sc = score(id, st); if (!sc.pass) continue;
-if (need && need.length) { var _m = sc.structures.areas, _iG = need.every(function (s) { return (_m[s] || 0) >= 0.3 * want(v, s); }); if (!_iG) continue; }
-return { state: st, moved: steps[i], dv: _dw[j], press: st.press || 0, score: sc };
+if (need && need.length) { var _m = sc.structures.areas, _iI = need.every(function (s) { return (_m[s] || 0) >= 0.3 * want(v, s); }); if (!_iI) continue; }
+return { state: st, moved: steps[i], dv: _dx[j], press: st.press || 0, score: sc };
 }
 return null;
 }
@@ -2420,8 +2420,8 @@ out.headline = stars(sc.stars) + (sc.stars === 3 ? ' Textbook view' : sc.stars =
 add('ok', 'In the picture: ' + listOf(seen) + '.');
 if (extra.length) add('ok', 'Bonus: ' + listOf(extra) + '.');
 if (sc.stars < 3) {
-var _jN = _cw && m.plane <= 6 && m.anchor <= 3;
-if (_jN) add('warn', 'Your plane is ★★★ quality, but a hint was used, so the score is capped at ★★.');
+var _jO = _cw && m.plane <= 6 && m.anchor <= 3;
+if (_jO) add('warn', 'Your plane is ★★★ quality, but a hint was used, so the score is capped at ★★.');
 else add('warn', 'To improve: the plane is ' + _k(m.plane) + '° from the standard one and the target is ' + _k(m.anchor) + ' mm off it (★★ needs ≤ 12° and ≤ 6 mm; ★★★ ≤ 6° and ≤ 3 mm).');
 }
 add('ok', v.teach);
@@ -2467,19 +2467,19 @@ return out;
 function hintHow(v) { return v.how; }
 function hintMove(v, state) {
 var c = Views.canon(v.id); if (!c) return '';
-var _B = c.state, W = TTE.WINDOWS[v.window], P = [], flank = W.side && W.side !== 'front';
-var _du = _ay(_B.rot - state.rot), dv = _B.v - state.v, du = _B.u - state.u;
-if (Math.abs(_du) >= 4) P.push('rotate the probe ' + (_du > 0 ? '↺ counter-clockwise' : '↻ clockwise') + ' about ' + _k(Math.abs(_du)) + '°');
+var _C = c.state, W = TTE.WINDOWS[v.window], P = [], flank = W.side && W.side !== 'front';
+var _dv = _ay(_C.rot - state.rot), dv = _C.v - state.v, du = _C.u - state.u;
+if (Math.abs(_dv) >= 4) P.push('rotate the probe ' + (_dv > 0 ? '↺ counter-clockwise' : '↻ clockwise') + ' about ' + _k(Math.abs(_dv)) + '°');
 if (Math.abs(dv) >= 6) P.push('slide ' + (Math.abs(dv) >= 20 ? _k(Math.abs(dv) / 10, 1) + ' cm' : _k(Math.abs(dv)) + ' mm') + ' toward the ' + (dv > 0 ? 'head' : 'feet'));
 if (Math.abs(du) >= 6) P.push('slide ' + (Math.abs(du) >= 20 ? _k(Math.abs(du) / 10, 1) + ' cm' : _k(Math.abs(du)) + ' mm') + ' toward the patient\'s ' + (flank ? (du > 0 ? 'front' : 'back') : (du > 0 ? 'left' : 'right')));
-if (Math.abs(_B.fan - state.fan) >= 4) P.push('set the fan to about ' + (_B.fan > 0 ? '+' : _B.fan < 0 ? '−' : '') + _k(Math.abs(_B.fan)) + '° (you have ' + (state.fan > 0 ? '+' : state.fan < 0 ? '−' : '') + _k(Math.abs(state.fan)) + '°)');
-if (Math.abs(_B.rock - state.rock) >= 4) P.push('rock ' + _k(Math.abs(_B.rock - state.rock)) + '° more toward the ' + (_B.rock > state.rock ? 'head' : 'feet'));
-if (W.press && Math.abs((_B.press || 0) - (state.press || 0)) >= 3) P.push((_B.press || 0) > (state.press || 0) ? 'press in a little more' : 'ease the pressure');
+if (Math.abs(_C.fan - state.fan) >= 4) P.push('set the fan to about ' + (_C.fan > 0 ? '+' : _C.fan < 0 ? '−' : '') + _k(Math.abs(_C.fan)) + '° (you have ' + (state.fan > 0 ? '+' : state.fan < 0 ? '−' : '') + _k(Math.abs(state.fan)) + '°)');
+if (Math.abs(_C.rock - state.rock) >= 4) P.push('rock ' + _k(Math.abs(_C.rock - state.rock)) + '° more toward the ' + (_C.rock > state.rock ? 'head' : 'feet'));
+if (W.press && Math.abs((_C.press || 0) - (state.press || 0)) >= 3) P.push((_C.press || 0) > (state.press || 0) ? 'press in a little more' : 'ease the pressure');
 if (!P.length) return 'You are already very close to the standard position. Press Check.';
 return 'The standard position is about here — ' + P.join('; ') + '.';
 }
  
-function _ig(mm) { return mm < 90 ? 'small (below the normal 9–13 cm)' : mm > 130 ? 'large (above the normal 9–13 cm)' : 'in the normal 9–13 cm range'; }
+function _ii(mm) { return mm < 90 ? 'small (below the normal 9–13 cm)' : mm > 130 ? 'large (above the normal 9–13 cm)' : 'in the normal 9–13 cm range'; }
 function kidneyImage(frozen, side) {
 var id = side === 'right' ? 'rk-long' : 'lk-long', v = Views.BY[id], pre = side === 'right' ? 'RK' : 'LK';
 var out = { limit: Views.kidneyLength(frozen.raster, side), plane: null, poles: false, view: null };
@@ -2492,10 +2492,10 @@ var nv = Views.nearestPose(frozen.pose); out.view = nv.view ? nv.view.id : null;
 return out;
 }
 function scoreKidney(side, design, measured, img) {
-var err = (measured - design) / design, pass = Math.abs(err) <= TOL.kidney, L = [], _jL = side === 'right' ? 'right' : 'left';
+var err = (measured - design) / design, pass = Math.abs(err) <= TOL.kidney, L = [], _jM = side === 'right' ? 'right' : 'left';
 function add(k, t) { L.push({ k: k, t: t }); }
-add(pass ? 'ok' : 'bad', 'You measured ' + _k(measured) + ' mm. The ' + _jL + ' kidney in this case is ' + design + ' mm long — ' + (err >= 0 ? '+' : '−') + _k(Math.abs(err) * 100, 1) + ' % (pass within ±' + TOL.kidney * 100 + ' %).');
-add('ok', 'That is ' + _ig(design) + '.');
+add(pass ? 'ok' : 'bad', 'You measured ' + _k(measured) + ' mm. The ' + _jM + ' kidney in this case is ' + design + ' mm long — ' + (err >= 0 ? '+' : '−') + _k(Math.abs(err) * 100, 1) + ' % (pass within ±' + TOL.kidney * 100 + ' %).');
+add('ok', 'That is ' + _ii(design) + '.');
 if (img) {
 if (!pass) {
 if (img.limit < 0.92 * design) {
@@ -2545,10 +2545,10 @@ var rl = between(82, 128), _ah;
 if (_au() < 0.34) { _ah = rl + (_au() < 0.5 ? -1 : 1) * between(17, 30); if (_ah < 80 || _ah > 130) _ah = rl + (rl > 105 ? -1 : 1) * between(17, 28); }
 else _ah = rl + between(-9, 9);
 _ah = Math.max(80, Math.min(130, _ah));
-var _fr = function () { var r = _au(); return r < 0.7 ? 'none' : r < 0.85 ? 'mild' : 'moderate'; };
+var _ft = function () { var r = _au(); return r < 0.7 ? 'none' : r < 0.85 ? 'mild' : 'moderate'; };
 return {
-right: { hydro: _fr(), length: rl, cortex: R.K.CORTEX.normal, echo: 'normal', extra: 'none' },
-left: { hydro: _fr(), length: _ah, cortex: R.K.CORTEX.normal, echo: 'normal', extra: 'none' },
+right: { hydro: _ft(), length: rl, cortex: R.K.CORTEX.normal, echo: 'normal', extra: 'none' },
+left: { hydro: _ft(), length: _ah, cortex: R.K.CORTEX.normal, echo: 'normal', extra: 'none' },
 bladder: { volume: between(80, 520), shape: pick(['cuboid', 'ellipsoid', 'prism', 'undefined']), foley: _au() < 0.25 ? 'balloon' : 'none', contents: 'clear', wall: 'normal' },
 sex: _au() < 0.5 ? 'f' : 'm', fluid: 0
 };
@@ -2564,14 +2564,14 @@ randomCase: randomCase, dist: dist, stars: stars };
 'use strict';
 if (!_d.document) return;  
 var Z$ = _d.Z$, V = Z$.V, B = Z$.Body, TTE = Z$.TTE, P = B.P, DEG = V.DEG;
-var _iF = 'http://www.w3.org/2000/svg';
+var _iH = 'http://www.w3.org/2000/svg';
 var WIN_LABEL = { ruq: 'Right flank', luq: 'Left flank', pelvis: 'Suprapubic' };
 var WIN_SHORT = { ruq: 'RUQ', luq: 'LUQ', pelvis: 'Pelvis' };
 var POS_LABEL = { supine: 'Supine', trend: 'Trendelenburg' };
-function _e(tag, _bv, _gf) {
-var e = document.createElementNS(_iF, tag);
+function _e(tag, _bv, _gh) {
+var e = document.createElementNS(_iH, tag);
 for (var k in _bv) e.setAttribute(k, _bv[k]);
-if (_gf) _gf.appendChild(e);
+if (_gh) _gh.appendChild(e);
 return e;
 }
 function pts(list) { return list.map(function (p) { return p[0].toFixed(1) + ',' + (-p[1]).toFixed(1); }).join(' '); }
@@ -2589,36 +2589,36 @@ return ax[1].k > 0.45 ? ax[0].s + ' + ' + ax[1].s : ax[0].s;
 function skin(w, u, v) { return B.surface(u, v, TTE.WINDOWS[w]); }
 function uForPhi(w, phi, v) {
 var W = TTE.WINDOWS[w], _j = W.u[0], hi = W.u[1];
-function _d5(u) { var s = skin(w, u, v); return s ? s.phi : null; }
-var pLo = _d5(_j), pHi = _d5(hi);
+function _d6(u) { var s = skin(w, u, v); return s ? s.phi : null; }
+var pLo = _d6(_j), pHi = _d6(hi);
 if (pLo == null || pHi == null) return null;
-var _dI = pHi > pLo;
-if (_dI ? phi <= pLo : phi >= pLo) return _j;
-if (_dI ? phi >= pHi : phi <= pHi) return hi;
+var _dJ = pHi > pLo;
+if (_dJ ? phi <= pLo : phi >= pLo) return _j;
+if (_dJ ? phi >= pHi : phi <= pHi) return hi;
 for (var k = 0; k < 40; k++) {
-var mid = (_j + hi) / 2, _d8 = _d5(mid);
-if (_d8 == null) return null;
-if (_dI ? _d8 < phi : _d8 > phi) _j = mid; else hi = mid;
+var mid = (_j + hi) / 2, _d9 = _d6(mid);
+if (_d9 == null) return null;
+if (_dJ ? _d9 < phi : _d9 > phi) _j = mid; else hi = mid;
 }
 return (_j + hi) / 2;
 }
-var _hg = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-function _gk(E, n) {
-var ax = E.ax || _hg, r = E.r, c = E.c, out = [], k, i;
+var _hi = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+function _gm(E, n) {
+var ax = E.ax || _hi, r = E.r, c = E.c, out = [], k, i;
 for (k = 0; k < (n || 40); k++) {
 var a = 2 * Math.PI * k / (n || 40), _c = Math.cos(a), _i = Math.sin(a);
 var w = [], h = 0;
 for (i = 0; i < 3; i++) { w[i] = ax[i][0] * _c + ax[i][2] * _i; h += r[i] * r[i] * w[i] * w[i]; }
 h = Math.sqrt(h) || 1e-9;
-var px = c[0], _D = c[2];
-for (i = 0; i < 3; i++) { var t = r[i] * r[i] * w[i] / h; px += ax[i][0] * t; _D += ax[i][2] * t; }
-out.push([px, _D]);
+var px = c[0], _u = c[2];
+for (i = 0; i < 3; i++) { var t = r[i] * r[i] * w[i] / h; px += ax[i][0] * t; _u += ax[i][2] * t; }
+out.push([px, _u]);
 }
 return out;
 }
-function _jp(test, v, _gA) {
+function _jq(test, v, _gC) {
 var b = B.by(v), cx = P.X0, cy = P.YC, seed = null, _ap, _aq;
-if (_gA) { var _aR = _gA(v); if (_aR && test(_aR[0], _aR[1], v)) seed = _aR; }
+if (_gC) { var _aR = _gC(v); if (_aR && test(_aR[0], _aR[1], v)) seed = _aR; }
 for (_ap = -0.9; _ap <= 0.9 && !seed; _ap += 0.1) for (_aq = -0.9; _aq <= 0.9; _aq += 0.1) {
 var x = cx + P.AX * _ap, y = cy + b * _aq;
 if (test(x, y, v)) { seed = [x, y]; break; }
@@ -2635,36 +2635,36 @@ out.push([seed[0] + _c * _j, seed[1] + dy * _j]);
 }
 return out;
 }
-function _ep(names) {
+function _er(names) {
 var A = Z$.Anatomy, set = {};
 names.forEach(function (n) { if (n != null && A.SIDX[n] != null) set[A.SIDX[n]] = 1; else if (typeof n === 'number') set[n] = 1; });
 return set;
 }
-function _do(set) { var R = Z$.Renal; return function (x, y, z) { return !!set[R.classify(x, y, z) & 255]; }; }
-function _fJ(side) {
-var R = Z$.Renal, _a = R.kidney(side), _A = _a.sids, ids = [];
-['K', 'C', 'SN', 'UP', 'LO', 'HIL', 'PYR', 'CAV', 'ERP', 'CYST', 'CYSTW', 'MASS', 'STONE'].forEach(function (k) { if (_A[k] != null) ids.push(_A[k]); });
-var test = _do(_ep(ids));
+function _dp(set) { var R = Z$.Renal; return function (x, y, z) { return !!set[R.classify(x, y, z) & 255]; }; }
+function _fL(side) {
+var R = Z$.Renal, _a = R.kidney(side), _B = _a.sids, ids = [];
+['K', 'C', 'SN', 'UP', 'LO', 'HIL', 'PYR', 'CAV', 'ERP', 'CYST', 'CYSTW', 'MASS', 'STONE'].forEach(function (k) { if (_B[k] != null) ids.push(_B[k]); });
+var test = _dp(_er(ids));
 return {
 id: side === 'right' ? 'RKID' : 'LKID', name: side === 'right' ? 'R kidney' : 'L kidney', cls: 'kidney', dy: 30,
-front: _gk({ c: _a.c, ax: [_a.eL, _a.eM, _a.eA], r: _a.r }, 40), anchor: _a.c, test: test,
+front: _gm({ c: _a.c, ax: [_a.eL, _a.eM, _a.eA], r: _a.r }, 40), anchor: _a.c, test: test,
 seed: function (v) { var t = (v - _a.c[2]) / (_a.eL[2] || 1e-9); return [_a.c[0] + _a.eL[0] * t, _a.c[1] + _a.eL[1] * t]; }
 };
 }
-function _gc() {
-var _f9 = Z$.Abdomen.organs(), R = Z$.Renal, b = R.bladder();
-var _eJ = _do(_ep(['BLADDER', 'BLADDER_W', 'BL_NECK', 'CLOT', 'FOLEY', 'FOLEY_W']));
+function _ge() {
+var _gb = Z$.Abdomen.organs(), R = Z$.Renal, b = R.bladder();
+var _eM = _dp(_er(['BLADDER', 'BLADDER_W', 'BL_NECK', 'CLOT', 'FOLEY', 'FOLEY_W']));
 var list = [
 { id: 'LIVER', name: 'liver', cls: 'liver ctx', ell: [P.liver, P.liverL, P.liverR2], test: function (x, y, z) { return B.insideLiver(x, y, z); } },
-{ id: 'SPLEEN', name: 'spleen', cls: 'spleen ctx', dy: -26, ell: [_f9.SPL], test: function (x, y, z) { return B.inEll(_f9.SPL, x, y, z); } },
-_fJ('right'), _fJ('left'),
-{ id: 'BLADDER', name: 'bladder', cls: 'bladder', dy: b.balloon ? -24 : -4, anchor: b.c, test: _eJ,
-front: _iv(function (x, z) { return _eJ(x, b.c[1], z); }, [b.c[0], b.c[2]], 32),
+{ id: 'SPLEEN', name: 'spleen', cls: 'spleen ctx', dy: -26, ell: [_gb.SPL], test: function (x, y, z) { return B.inEll(_gb.SPL, x, y, z); } },
+_fL('right'), _fL('left'),
+{ id: 'BLADDER', name: 'bladder', cls: 'bladder', dy: b.balloon ? -24 : -4, anchor: b.c, test: _eM,
+front: _ix(function (x, z) { return _eM(x, b.c[1], z); }, [b.c[0], b.c[2]], 32),
 seed: function () { return [b.c[0], b.c[1]]; } }
 ];
 if (b.balloon) {
-var _ac = b.balloon, _hR = _do(_ep(['FOLEY', 'FOLEY_W']));
-list.push({ id: 'FOLEY', name: '', cls: 'balloon', test: _hR,
+var _ac = b.balloon, _hT = _dp(_er(['FOLEY', 'FOLEY_W']));
+list.push({ id: 'FOLEY', name: '', cls: 'balloon', test: _hT,
 front: circle(_ac.c[0], _ac.c[2], _ac.r, 24),
 seed: function (v) { return Math.abs(v - _ac.c[2]) < _ac.r ? [_ac.c[0], _ac.c[1]] : null; } });
 }
@@ -2672,25 +2672,25 @@ return list;
 }
 function circle(cx, _cg, r, n) { var out = []; for (var k = 0; k < n; k++) { var a = 2 * Math.PI * k / n; out.push([cx + r * Math.cos(a), _cg + r * Math.sin(a)]); } return out; }
  
-function _iv(_eu, seed, n) {
-if (!_eu(seed[0], seed[1])) return null;
+function _ix(_ew, seed, n) {
+if (!_ew(seed[0], seed[1])) return null;
 var out = [];
 for (var k = 0; k < n; k++) {
 var a = 2 * Math.PI * k / n, _c = Math.cos(a), dy = Math.sin(a), _j = 0, hi = 4;
-while (hi < 260 && _eu(seed[0] + _c * hi, seed[1] + dy * hi)) { _j = hi; hi *= 1.7; }
+while (hi < 260 && _ew(seed[0] + _c * hi, seed[1] + dy * hi)) { _j = hi; hi *= 1.7; }
 if (hi >= 260) hi = 260;
-for (var s = 0; s < 14; s++) { var m = (_j + hi) / 2; if (_eu(seed[0] + _c * m, seed[1] + dy * m)) _j = m; else hi = m; }
+for (var s = 0; s < 14; s++) { var m = (_j + hi) / 2; if (_ew(seed[0] + _c * m, seed[1] + dy * m)) _j = m; else hi = m; }
 out.push([seed[0] + _c * _j, seed[1] + dy * _j]);
 }
 return out;
 }
-function _eR() { return JSON.stringify(Z$.Renal.getCase()); }
+function _eU() { return JSON.stringify(Z$.Renal.getCase()); }
  
 function TorsoUI(host, app) {
 this.app = app; this.host = host;
 var X0 = P.X0, AX = P.AX;
-var _g1 = -30, _jQ = P.zPubis - 13;
-var vb = [X0 - AX - 26, -_g1 - 16, 2 * AX + 52, (_g1 - _jQ) + 32].map(function (n) { return Math.round(n); });
+var _g3 = -30, _jR = P.zPubis - 13;
+var vb = [X0 - AX - 58, -_g3 - 16, 2 * AX + 116, (_g3 - _jR) + 32].map(function (n) { return Math.round(n); });
 this.vb = vb;  
 var svg = this.svg = _e('svg', { viewBox: vb.join(' '), class: 'torso-svg', role: 'img', 'aria-label': 'The torso from the front, with the three windows, the kidneys, the bladder and the probe' });
 host.appendChild(svg);
@@ -2746,9 +2746,9 @@ _e('polyline', { points: pts([[x0, _cA.z[0]], [X0 + s * 26, _bS.z[1] - 4]]), cla
  
 _e('line', { x1: X0, y1: -P.xiphoid + 18, x2: X0, y2: -(P.zPubis + 24), class: 'midline' }, g);
 _e('circle', { cx: X0, cy: 200, r: 3.5, class: 'navel' }, g);
-var _jA = _e('text', { x: X0 + 8, y: 203, class: 'tag' }, g); _jA.textContent = 'umbilicus';
+var _jB = _e('text', { x: X0 + 8, y: 203, class: 'tag' }, g); _jB.textContent = 'umbilicus';
 var _br = _e('text', { x: X0 + 12, y: -P.xiphoid + 2, class: 'tag' }, g); _br.textContent = 'xiphoid';
-var _es = _e('text', { x: X0 + 22, y: -_bS.z[1] + 4, class: 'tag' }, g); _es.textContent = 'pubis';
+var _eu = _e('text', { x: X0 + 22, y: -_bS.z[1] + 4, class: 'tag' }, g); _eu.textContent = 'pubis';
  
 var rl = _e('text', { x: X0 - P.AX + 4, y: 12, class: 'tag side-tag' }, g); rl.textContent = "patient's right";
 var _ah = _e('text', { x: X0 + P.AX - 4, y: 12, class: 'tag side-tag', 'text-anchor': 'end' }, g); _ah.textContent = "patient's left";
@@ -2756,13 +2756,13 @@ this.posTag = _e('text', { x: X0 - P.AX + 4, y: -P.zPubis + 24, class: 'tag' }, 
 this.posTag.textContent = '';
 };
 TorsoUI.prototype.drawOrgans = function () {
-var g = this.gOrgans, _b0 = _eR();
+var g = this.gOrgans, _b0 = _eU();
 if (this.organSig === _b0) return;
 this.organSig = _b0;
 while (g.firstChild) g.removeChild(g.firstChild);
-_gc().forEach(function (_b) {
+_ge().forEach(function (_b) {
 if (_b.front) { if (_b.front.length) _e('polygon', { points: pts(_b.front), class: 'organ ' + _b.cls }, g); }
-else _b.ell.forEach(function (E) { if (E) _e('polygon', { points: pts(_gk(E, 40)), class: 'organ ' + _b.cls }, g); });
+else _b.ell.forEach(function (E) { if (E) _e('polygon', { points: pts(_gm(E, 40)), class: 'organ ' + _b.cls }, g); });
 var c = _b.anchor || (_b.ell && _b.ell[0] && _b.ell[0].c);
 if (c && _b.name) { var t = _e('text', { x: c[0], y: -c[2] + (_b.dy || 0), class: 'organ-lbl' + (/ctx/.test(_b.cls) ? ' ctx' : ''), 'text-anchor': 'middle' }, g); t.textContent = _b.name; }
 });
@@ -2799,8 +2799,7 @@ _e('rect', { x: -hl - 4, y: -14, width: 2 * hl + 8, height: 28, rx: 8, fill: 'tr
 _e('rect', { x: -hl, y: -7.5, width: 2 * hl, height: 15, rx: 5, class: 'foot' }, this.gFoot);
 _e('line', { x1: -hl + 6, y1: 0, x2: hl - 12, y2: 0, class: 'foot-line' }, this.gFoot);
 this.indDot = _e('ellipse', { cx: hl - 6, cy: 0, rx: 2.8, ry: 2.8, class: 'indicator' }, this.gFoot);  
-this.knob = _e('circle', { cx: hl + 9, cy: 0, r: 7, class: 'knob' }, this.gRot);
-this.knobR = hl + 9;
+this.knob = _e('circle', { cx: hl + 9, cy: 0, r: 7, class: 'knob' }, this.gFoot);  
 this.gFoot.setAttribute('tabindex', '0'); this.gFoot.setAttribute('role', 'img');
 this.gFoot.setAttribute('aria-label', 'Probe footprint. Drag up and down to slide along the body; drag the knob to rotate.');
 this.gOut = _e('g', { class: 'ind-out' }, this.gRot);
@@ -2821,7 +2820,7 @@ t.setAttribute('x', _ae(cx, x0 + half, Math.max(x0 + half, x1 - half)).toFixed(1
 t.setAttribute('y', Math.min(cy, y1).toFixed(1));
 };
 TorsoUI.prototype.update = function (pose) {
-var app = this.app, st = app.state, w = app.win, self = this;
+var app = this.app, st = app.state, w = app.win, self = this, _c9 = TTE.WINDOWS[w];
 if (!pose) pose = TTE.pose(w, st);
 var pos = TTE.position();
 this.drawOrgans();
@@ -2829,15 +2828,16 @@ Object.keys(this.winEls).forEach(function (k) { self.winEls[k].classList.toggle(
 var s = skin(w, st.u, st.v), x = s ? s.p[0] : st.u;
 this.gRot.setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + (-st.v).toFixed(1) + ')');
 if (pose) {
-var _dL = Math.hypot(pose.i[0], pose.i[2]), out = pose.i[1];
-var ang = _dL >= 0.45 || this.lastAng == null ? Math.atan2(pose.i[2], pose.i[0]) / DEG : this.lastAng;  
+var flank = !!(_c9.side && _c9.side !== 'front'), _eq = _c9.side === 'left' ? -1 : 1;
+var px = flank ? _eq * pose.i[1] : pose.i[0], _u = pose.i[2], out = flank ? pose.i[0] : pose.i[1];
+var _dM = Math.hypot(px, _u);
+var ang = _dM >= 0.3 || this.lastAng == null ? Math.atan2(_u, px) / DEG : this.lastAng;  
 this.lastAng = ang;
-var _e1 = (90 + st.rot) * DEG;  
-this.knob.setAttribute('cx', (this.knobR * Math.cos(_e1)).toFixed(1)); this.knob.setAttribute('cy', (-this.knobR * Math.sin(_e1)).toFixed(1));
-var sx = Math.max(0.3, Math.min(1, _dL));
+ 
+var sx = Math.max(0.3, Math.min(1, _dM / 0.7));
 this.gFoot.setAttribute('transform', 'rotate(' + (-ang).toFixed(1) + ') scale(' + sx.toFixed(3) + ',1)');
 this.indDot.setAttribute('rx', (2.8 / sx).toFixed(2));
-var _co = Math.abs(out) > _dL;
+var _co = !flank && Math.abs(out) > _dM;
 this.gOut.style.display = _co ? '' : 'none';
 this.indDot.style.opacity = _co ? 0 : 1;
 if (_co) {
@@ -2847,6 +2847,8 @@ this.outX1.style.display = this.outX2.style.display = toward ? 'none' : '';
 this.gOut.setAttribute('aria-label', 'indicator pointing ' + (toward ? 'anteriorly, toward you' : 'posteriorly, away from you'));
 }
 this.indLbl.textContent = 'indicator → ' + indicatorSay(pose.i);
+var _eA = document.getElementById('unrollNote');
+if (_eA) { _eA.hidden = !flank; _eA.textContent = flank ? 'The flank is drawn unrolled: up is the head, and toward the middle of the body is the front — ' + (_c9.side === 'left' ? 'front is on the left of the drawing, back on the right.' : 'front is on the right of the drawing, back on the left.') : ''; }
 this.indNote.textContent = _co ? (out > 0 ? '(toward you, out of this page)' : '(away from you, into this page)') : '';
 this.place(this.indLbl, x, -st.v + 34);
 this.place(this.indNote, x, -st.v + 47);
@@ -2872,13 +2874,13 @@ function anterior(w) { var W = TTE.WINDOWS[w]; return !W.side || W.side === 'fro
 svg.addEventListener('pointerdown', function (e) {
 if (app.locked) return;
 var t = e.target, m = self.mm(e), st = app.state;
-var _gi = app.pointerLocked && app.pointerLocked() && !app.locked;
+var _gk = app.pointerLocked && app.pointerLocked() && !app.locked;
 if (t === self.knob || t === self.ring) {
-if (_gi) return;
+if (_gk) return;
 var s = skin(app.win, st.u, st.v), cx = s ? s.p[0] : st.u;
 drag = { kind: 'rotate', rot0: st.rot, a0: Math.atan2(m.z - st.v, m.x - cx) / DEG, cx: cx };
 } else if (self.gFoot.contains(t)) {
-if (_gi) return;
+if (_gk) return;
 drag = { kind: 'slide', dv: st.v - m.z, du: anterior(app.win) ? st.u - m.x : 0 };
 } else if (t.classList && t.classList.contains('win')) {
 drag = { kind: 'place', win: t.getAttribute('data-win'), moved: false, x0: e.clientX, y0: e.clientY };
@@ -2924,8 +2926,8 @@ this.gBody = _e('g', { class: 'body' }, svg);
 this.outline = _e('ellipse', { cx: 0, cy: 0, rx: P.AX, ry: P.BY, class: 'skin' }, this.gBody);
 this.spine = _e('circle', { cx: 0, cy: 0, r: 20, class: 'bone' }, this.gBody);
 var fr = _e('text', { x: 0, y: -P.BY - 14, class: 'tag', 'text-anchor': 'middle' }, this.gBody); fr.textContent = 'front';
-var _hi = _e('text', { x: 0, y: P.BY + 26, class: 'tag', 'text-anchor': 'middle' }, this.gBody); _hi.textContent = 'back';
-var _jc = _e('text', { x: -P.AX - 36, y: 4, class: 'tag side-tag', 'text-anchor': 'middle' }, this.gBody); _jc.textContent = 'right';
+var _hk = _e('text', { x: 0, y: P.BY + 26, class: 'tag', 'text-anchor': 'middle' }, this.gBody); _hk.textContent = 'back';
+var _je = _e('text', { x: -P.AX - 36, y: 4, class: 'tag side-tag', 'text-anchor': 'middle' }, this.gBody); _je.textContent = 'right';
 var lt = _e('text', { x: P.AX + 36, y: 4, class: 'tag side-tag', 'text-anchor': 'middle' }, this.gBody); lt.textContent = 'left';
 var _b2 = _e('text', { x: 0, y: 0, class: 'tag', 'text-anchor': 'middle' }, this.gBody); _b2.textContent = 'spine'; this.spineLbl = _b2;
 this.gOrgans = _e('g', { class: 'organs' }, svg);
@@ -2956,21 +2958,21 @@ d.push((d.length ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1));
 return d.join(' ');
 };
 RingUI.prototype.drawSliceOrgans = function (v) {
-var _b0 = Math.round(v / 3) + '|' + _eR();
+var _b0 = Math.round(v / 3) + '|' + _eU();
 if (this.sliceSig === _b0) return;
 this.sliceSig = _b0;
 var g = this.gOrgans, self = this;
 while (g.firstChild) g.removeChild(g.firstChild);
-_gc().forEach(function (_b) {
-var _bU = _jp(_b.test, v, _b.seed);
+_ge().forEach(function (_b) {
+var _bU = _jq(_b.test, v, _b.seed);
 if (!_bU) return;
 var d = _bU.map(function (q) { var p = self.pt(q[0], q[1]); return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
 _e('polygon', { points: d, class: 'organ ' + _b.cls }, g);
 var cx = 0, cy = 0;
 _bU.forEach(function (q) { cx += q[0]; cy += q[1]; });
-var _x = self.pt(cx / _bU.length, cy / _bU.length);
+var _y = self.pt(cx / _bU.length, cy / _bU.length);
 if (!_b.name) return;
-var t = _e('text', { x: _x[0].toFixed(1), y: (_x[1] + 5).toFixed(1), class: 'organ-lbl' + (/ctx/.test(_b.cls) ? ' ctx' : ''), 'text-anchor': 'middle' }, g);
+var t = _e('text', { x: _y[0].toFixed(1), y: (_y[1] + 5).toFixed(1), class: 'organ-lbl' + (/ctx/.test(_b.cls) ? ' ctx' : ''), 'text-anchor': 'middle' }, g);
 t.textContent = _b.name;
 });
 };
@@ -2982,9 +2984,9 @@ var ry = B.by(v);
 this.outline.setAttribute('ry', ry.toFixed(1));
  
 var _L = v < P.sacrumTop ? B.sacrumFront(v) : B.spineFront(v);
-var _gz = -(_L - 20 - P.YC);
-this.spine.setAttribute('cy', _gz.toFixed(1));
-this.spineLbl.setAttribute('y', (_gz + 38).toFixed(1));
+var _gB = -(_L - 20 - P.YC);
+this.spine.setAttribute('cy', _gB.toFixed(1));
+this.spineLbl.setAttribute('y', (_gB + 38).toFixed(1));
 this.drawSliceOrgans(v);
 TTE.ORDER.forEach(function (k) { self.arcs[k].setAttribute('d', self.arcPath(k, v)); self.arcs[k].classList.toggle('active', k === w); });
 if (_aR) {
@@ -2995,19 +2997,19 @@ var L = 70;
 this.beam.setAttribute('x1', p[0]); this.beam.setAttribute('y1', p[1]);
 this.beam.setAttribute('x2', (p[0] + pose.n[0] * L).toFixed(1));
 this.beam.setAttribute('y2', (p[1] - pose.n[1] * L).toFixed(1));
-var _dM = pose.i[0], _dN = pose.i[1], _fA = Math.hypot(_dM, _dN);
-var A = 52 * _fA;
+var _dN = pose.i[0], _dO = pose.i[1], _fC = Math.hypot(_dN, _dO);
+var A = 52 * _fC;
 this.ind.setAttribute('x1', p[0]); this.ind.setAttribute('y1', p[1]);
-this.ind.setAttribute('x2', (p[0] + _dM * A).toFixed(1));
-this.ind.setAttribute('y2', (p[1] - _dN * A).toFixed(1));
-this.ind.style.opacity = _fA < 0.12 ? 0 : 1;
+this.ind.setAttribute('x2', (p[0] + _dN * A).toFixed(1));
+this.ind.setAttribute('y2', (p[1] - _dO * A).toFixed(1));
+this.ind.style.opacity = _fC < 0.12 ? 0 : 1;
 var say = 'indicator → ' + indicatorSay(pose.i);
 this.indLbl.textContent = say;
-var _it = p[0] + _dM * (A + 30), _iu = p[1] - _dN * (A + 30) + 5, _cE = 0;
+var _iv = p[0] + _dN * (A + 30), _iw = p[1] - _dO * (A + 30) + 5, _cE = 0;
 try { _cE = this.indLbl.getComputedTextLength(); } catch (e) { }
 this.indLbl.setAttribute('text-anchor', 'middle');
-this.indLbl.setAttribute('x', _ae(_it, -207 + _cE / 2, Math.max(-207 + _cE / 2, 207 - _cE / 2)).toFixed(1));
-this.indLbl.setAttribute('y', _ae(_iu, -150, 155).toFixed(1));
+this.indLbl.setAttribute('x', _ae(_iv, -207 + _cE / 2, Math.max(-207 + _cE / 2, 207 - _cE / 2)).toFixed(1));
+this.indLbl.setAttribute('y', _ae(_iw, -150, 155).toFixed(1));
 this.say = say;
 }
 }
@@ -3120,7 +3122,7 @@ document.addEventListener('keydown', function (e) {
 var t = e.target, tag = t && t.tagName;
 if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'BUTTON' && e.key === ' ') || (t && t.isContentEditable)) return;
 if (e.metaKey || e.ctrlKey || e.altKey) return;
-var f = e.shiftKey ? 0.5 : 2, k = e.key, _fl = true;
+var f = e.shiftKey ? 0.5 : 2, k = e.key, _fn = true;
 switch (k) {
 case 'ArrowUp': app.nudge('v', f); break;
 case 'ArrowDown': app.nudge('v', -f); break;
@@ -3144,9 +3146,9 @@ case 'f': case 'F': if (app.keyFreeze) app.keyFreeze(); break;
 case '[': case '-': if (app.nudgeDepth) app.nudgeDepth(-10); break;
 case ']': case '=': if (app.nudgeDepth) app.nudgeDepth(10); break;
 case ' ': if (app.keyFreeze) app.keyFreeze(); break;
-default: _fl = false;
+default: _fn = false;
 }
-if (_fl) e.preventDefault();
+if (_fn) e.preventDefault();
 });
 }
 Z$.TorsoUI = { TorsoUI: TorsoUI, RingUI: RingUI, TiltPad: TiltPad, PressGauge: PressGauge, keys: keys,
@@ -3158,53 +3160,53 @@ indicatorSay: indicatorSay };
 (function (_d) {
 'use strict';
 var Z$ = _d.Z$;
-var _fG = 'renalsim.profiles.v1', _eZ = 'renalsim.current.v1', GUEST = 'guest';
-var _hJ = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
+var _fI = 'renalsim.profiles.v1', _e2 = 'renalsim.current.v1', GUEST = 'guest';
+var _hL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
 var _ar = null;  
-function _dl() { return { created: new Date().toISOString(), acquire: {}, measure: { n: 0, passed: 0, best: null, last: null }, identify: {}, explored: {}, rounds: [] }; }
+function _dm() { return { created: new Date().toISOString(), acquire: {}, measure: { n: 0, passed: 0, best: null, last: null }, identify: {}, explored: {}, rounds: [] }; }
 function _bV() {
-try { var s = localStorage.getItem(_fG); return s ? JSON.parse(s) : {}; } catch (e) { return _ar || (_ar = {}); }
+try { var s = localStorage.getItem(_fI); return s ? JSON.parse(s) : {}; } catch (e) { return _ar || (_ar = {}); }
 }
-function _c9(all) {
-try { localStorage.setItem(_fG, JSON.stringify(all)); } catch (e) { _ar = all; }
+function _da(all) {
+try { localStorage.setItem(_fI, JSON.stringify(all)); } catch (e) { _ar = all; }
 }
-function current() { try { return localStorage.getItem(_eZ) || GUEST; } catch (e) { return GUEST; } }
-function _en(id) { try { localStorage.setItem(_eZ, id); } catch (e) {   } }
+function current() { try { return localStorage.getItem(_e2) || GUEST; } catch (e) { return GUEST; } }
+function _eo(id) { try { localStorage.setItem(_e2, id); } catch (e) {   } }
 var P = {
 GUEST: GUEST,
-valid: function (email) { return _hJ.test(String(email || '').trim()); },
+valid: function (email) { return _hL.test(String(email || '').trim()); },
 id: function () { return current(); },
 isGuest: function () { return current() === GUEST; },
 list: function () { return Object.keys(_bV()).filter(function (k) { return k !== GUEST; }).sort(); },
 data: function () {
 var all = _bV(), id = current();
-if (!all[id]) { all[id] = _dl(); _c9(all); }
+if (!all[id]) { all[id] = _dm(); _da(all); }
 if (!all[id].measure) all[id].measure = { n: 0, passed: 0, best: null, last: null };
 return all[id];
 },
 update: function (_G) {
 var all = _bV(), id = current();
-if (!all[id]) all[id] = _dl();
+if (!all[id]) all[id] = _dm();
 _G(all[id]);
-_c9(all);
+_da(all);
 return all[id];
 },
 signIn: function (email) {
 var id = String(email).trim().toLowerCase(), all = _bV();
 if (!all[id]) {
-all[id] = _dl();
+all[id] = _dm();
  
 if (all[GUEST] && current() === GUEST) { var g = all[GUEST]; all[id] = g; all[id].created = new Date().toISOString(); delete all[GUEST]; }
 }
-_c9(all); _en(id);
+_da(all); _eo(id);
 },
-signOut: function () { _en(GUEST); },
+signOut: function () { _eo(GUEST); },
 exportJSON: function () {
 return JSON.stringify({ app: 'Renal-GU POCUS Simulator', exported: new Date().toISOString(), profile: current(), data: P.data() }, null, 2);
 },
 erase: function () {
 var all = _bV(), id = current();
-delete all[id]; _c9(all); _en(GUEST);
+delete all[id]; _da(all); _eo(GUEST);
 },
  
 summary: function (views) {
@@ -3224,7 +3226,7 @@ Z$.Profile = P;
 'use strict';
 var Z$ = _d.Z$, FORM = 'view-feedback';
 function isLocal() { return _d.location && _d.location.protocol === 'file:'; }
-function _hK(p) {
+function _hM(p) {
 var u = new URLSearchParams();
 u.set('form-name', FORM);
 u.set('viewId', p.viewId || '');
@@ -3243,13 +3245,13 @@ return ['Renal-GU POCUS Simulator — view feedback', 'View:   ' + p.viewName + 
 }
 function copy(text) {
 if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
-return new Promise(function (_g, _i5) {
-try { var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); _g(); } catch (e) { _i5(e); }
+return new Promise(function (_g, _i7) {
+try { var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); _g(); } catch (e) { _i7(e); }
 });
 }
 function submit(p) {
 if (isLocal()) return Promise.reject({ reason: 'local', message: 'Sending needs the published site — this copy is running from a file on your computer.' });
-return fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: _hK(p) })
+return fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: _hM(p) })
 .then(function (r) { if (!r.ok) throw 0; return true; })
 .catch(function () { throw { reason: 'unavailable', message: 'Could not send right now.' }; });
 }
@@ -3260,7 +3262,7 @@ Z$.Feedback = { submit: submit, asText: asText, copy: copy, isLocal: isLocal, FO
 (function (_d) {
 'use strict';
 var Z$ = _d.Z$ || (_d.Z$ = {});
-var _ch = Math.PI / 180, _ef = 180 / Math.PI;
+var _ch = Math.PI / 180, _eg = 180 / Math.PI;
  
 function quatFromEuler(alpha, beta, gamma) {
 var a = (alpha || 0) * _ch / 2, b = (beta || 0) * _ch / 2, g = (gamma || 0) * _ch / 2;
@@ -3273,8 +3275,8 @@ cb * _aF * _ce - _E * _aS * _cU
 ];
 }
  
-function adjustForScreen(q, _el) {
-var h = -(_el || 0) * _ch / 2, c = Math.cos(h), s = Math.sin(h);
+function adjustForScreen(q, _em) {
+var h = -(_em || 0) * _ch / 2, c = Math.cos(h), s = Math.sin(h);
 return [  
 q[0] * c + q[1] * s,
 q[1] * c - q[0] * s,
@@ -3297,28 +3299,28 @@ for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++)
 _b[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
 return _b;
 }
-function _hw(x) { return x < -1 ? -1 : x > 1 ? 1 : x; }
+function _hy(x) { return x < -1 ? -1 : x > 1 ? 1 : x; }
  
 function decompose(M) {
  
 var n = [-M[1], -M[4], -M[7]], i = [M[0], M[3], M[6]];
  
 var _bl = [n[0], n[2], -n[1]], _Y = [i[0], i[2], -i[1]];
-var _dy = [_bl[1] * _Y[2] - _bl[2] * _Y[1], _bl[2] * _Y[0] - _bl[0] * _Y[2], _bl[0] * _Y[1] - _bl[1] * _Y[0]];
-var fan = Math.asin(_hw(_dy[2]));
-var rot = Math.atan2(-_dy[0], _dy[1]);
-var _bd = Math.cos(rot), sr = Math.sin(rot), _L = Math.sin(fan), _hu = Math.cos(fan);
-var _bh = [_bd, sr, 0], n2 = [sr * _L, -_bd * _L, _hu];
+var _dz = [_bl[1] * _Y[2] - _bl[2] * _Y[1], _bl[2] * _Y[0] - _bl[0] * _Y[2], _bl[0] * _Y[1] - _bl[1] * _Y[0]];
+var fan = Math.asin(_hy(_dz[2]));
+var rot = Math.atan2(-_dz[0], _dz[1]);
+var _bd = Math.cos(rot), sr = Math.sin(rot), _L = Math.sin(fan), _hw = Math.cos(fan);
+var _bh = [_bd, sr, 0], n2 = [sr * _L, -_bd * _L, _hw];
 var rock = Math.atan2(-(_Y[0] * n2[0] + _Y[1] * n2[1] + _Y[2] * n2[2]),
 _Y[0] * _bh[0] + _Y[1] * _bh[1] + _Y[2] * _bh[2]);
-return { rot: rot * _ef, fan: fan * _ef, rock: rock * _ef };
+return { rot: rot * _eg, fan: fan * _eg, rock: rock * _eg };
 }
 function Tracker() {
 this.q = null; this.M0T = null;
 }
-Tracker.prototype.feed = function (alpha, beta, gamma, _el) {
+Tracker.prototype.feed = function (alpha, beta, gamma, _em) {
 if (alpha == null && beta == null && gamma == null) return;
-this.q = adjustForScreen(quatFromEuler(alpha, beta, gamma), _el);
+this.q = adjustForScreen(quatFromEuler(alpha, beta, gamma), _em);
 if (!this.M0T) this.zero();  
 };
 Tracker.prototype.zero = function () {
@@ -3336,22 +3338,22 @@ matT: matT, matMul: matMul, decompose: decompose, Tracker: Tracker };
 (function (_d) {
 'use strict';
 var Z$ = _d.Z$ || (_d.Z$ = {});
-var _ho = [
+var _hq = [
 'wss://broker.emqx.io:8084/mqtt',
 'wss://broker.hivemq.com:8884/mqtt',
 'wss://test.mosquitto.org:8081/mqtt'
 ];
-var _dd = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';  
+var _de = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';  
 function makeCode(n) {
-var s = '', i, A = _dd.length;
+var s = '', i, A = _de.length;
 if (_d.crypto && _d.crypto.getRandomValues) {
 var b = new Uint8Array(n); _d.crypto.getRandomValues(b);
-for (i = 0; i < n; i++) s += _dd[b[i] % A];
-} else for (i = 0; i < n; i++) s += _dd[Math.floor(Math.random() * A)];
+for (i = 0; i < n; i++) s += _de[b[i] % A];
+} else for (i = 0; i < n; i++) s += _de[Math.floor(Math.random() * A)];
 return s;
 }
  
-function _gS(s) {
+function _gU(s) {
 var out = [], i, c;
 for (i = 0; i < s.length; i++) {
 c = s.charCodeAt(i);
@@ -3361,10 +3363,10 @@ else out.push(224 | c >> 12, 128 | (c >> 6) & 63, 128 | c & 63);
 }
 return out;
 }
-function _c1(s) { var b = _gS(s); return [b.length >> 8, b.length & 255].concat(b); }
-function _i6(n) { var out = []; do { var d = n % 128; n = Math.floor(n / 128); out.push(n ? d | 128 : d); } while (n); return out; }
-function _bQ(type, body) { return new Uint8Array([type].concat(_i6(body.length)).concat(body)); }
-function _cF(url, _iJ, _cJ, _iI) {
+function _c1(s) { var b = _gU(s); return [b.length >> 8, b.length & 255].concat(b); }
+function _i8(n) { var out = []; do { var d = n % 128; n = Math.floor(n / 128); out.push(n ? d | 128 : d); } while (n); return out; }
+function _bQ(type, body) { return new Uint8Array([type].concat(_i8(body.length)).concat(body)); }
+function _cF(url, _iL, _cJ, _iK) {
 var self = this;
 this.ok = false; this.closed = false; this.pid = 1;
 var ws;
@@ -3372,35 +3374,35 @@ try { ws = new WebSocket(url, 'mqtt'); } catch (e) { setTimeout(_cJ, 0); return;
 this.ws = ws;
 ws.binaryType = 'arraybuffer';
 var _X = new Uint8Array(0);
-var _eX = setTimeout(function () { self.close(); _cJ(); }, 6000);
+var _e0 = setTimeout(function () { self.close(); _cJ(); }, 6000);
 ws.onopen = function () {
 var body = _c1('MQTT').concat([4, 2, 0, 60]).concat(_c1('pcs-' + makeCode(8).toLowerCase()));
 ws.send(_bQ(0x10, body));
 };
-ws.onclose = ws.onerror = function () { if (self.closed) return; self.closed = true; clearTimeout(_eX); clearInterval(self.ping); _cJ(); };
-ws.onmessage = function (_w) {
-var _dY = new Uint8Array(_X.length + _w.data.byteLength);
-_dY.set(_X); _dY.set(new Uint8Array(_w.data), _X.length); _X = _dY;
+ws.onclose = ws.onerror = function () { if (self.closed) return; self.closed = true; clearTimeout(_e0); clearInterval(self.ping); _cJ(); };
+ws.onmessage = function (_x) {
+var _dZ = new Uint8Array(_X.length + _x.data.byteLength);
+_dZ.set(_X); _dZ.set(new Uint8Array(_x.data), _X.length); _X = _dZ;
 for (; ;) {  
 if (_X.length < 2) return;
-var _f3 = 1, len = 0, pos = 1, d;
+var _f5 = 1, len = 0, pos = 1, d;
 do {
 if (pos >= _X.length) return;
-d = _X[pos++]; len += (d & 127) * _f3; _f3 *= 128;
+d = _X[pos++]; len += (d & 127) * _f5; _f5 *= 128;
 } while (d & 128);
 if (_X.length < pos + len) return;
 var type = _X[0] >> 4, body = _X.subarray(pos, pos + len);
 _X = _X.slice(pos + len);
 if (type === 2) {  
-clearTimeout(_eX);
-if (body[1] === 0) { self.ok = true; self.ping = setInterval(function () { try { ws.send(_bQ(0xC0, [])); } catch (e) { } }, 25000); _iJ(); }
+clearTimeout(_e0);
+if (body[1] === 0) { self.ok = true; self.ping = setInterval(function () { try { ws.send(_bQ(0xC0, [])); } catch (e) { } }, 25000); _iL(); }
 else { self.close(); _cJ(); }
 } else if (type === 3) {  
 var tl = body[0] << 8 | body[1], _a7 = '', i;
 for (i = 0; i < tl; i++) _a7 += String.fromCharCode(body[2 + i]);
-var _gg = body.subarray(2 + tl), _ax = '';
-try { _ax = decodeURIComponent(escape(String.fromCharCode.apply(null, _gg))); } catch (e) { _ax = String.fromCharCode.apply(null, _gg); }
-_iI(_a7, _ax);
+var _gi = body.subarray(2 + tl), _ax = '';
+try { _ax = decodeURIComponent(escape(String.fromCharCode.apply(null, _gi))); } catch (e) { _ax = String.fromCharCode.apply(null, _gi); }
+_iK(_a7, _ax);
 }
 }
 };
@@ -3410,7 +3412,7 @@ var body = [this.pid >> 8, this.pid & 255].concat(_c1(_a7)).concat([0]); this.pi
 try { this.ws.send(_bQ(0x82, body)); } catch (e) { }
 };
 _cF.prototype.pub = function (_a7, text) {
-var body = _c1(_a7).concat(_gS(text));
+var body = _c1(_a7).concat(_gU(text));
 try { this.ws.send(_bQ(0x30, body)); } catch (e) { }
 };
 _cF.prototype.close = function () {
@@ -3419,7 +3421,7 @@ try { this.ws.send(_bQ(0xE0, [])); } catch (e) { }
 try { this.ws.close(); } catch (e) { }
 };
  
-var _gw = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
+var _gy = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
 function _U(role, code, _at) {
 var self = this;
 _at = _at || {};
@@ -3432,26 +3434,26 @@ this._base = 'renal1/' + code;
 this._role = role;
 this._peerSeen = 0; this._dc = null; this._pc = null; this._mq = null;
 this._closed = false;
-var brokers = (_at.brokers || _ho).slice(), _s = 0;
-function _gO() {
+var brokers = (_at.brokers || _hq).slice(), _s = 0;
+function _gQ() {
 if (self._closed) return;
 if (_s >= brokers.length) { self._set('failed', 'No pairing server reachable — check the internet connection.'); return; }
 var url = brokers[_s++];
-var _dU = new _cF(url,
+var _dV = new _cF(url,
 function () {  
-self._mq = _dU;
-_dU.sub(self._base + self._mine);
+self._mq = _dV;
+_dV.sub(self._base + self._mine);
 self._set(role === 'host' ? 'waiting' : 'searching');
 if (role === 'join') self._hello();
 },
 function () {  
 if (self._closed) return;
-if (self._mq === _dU) { self._mq = null; if (self.state !== 'direct') self._set('connecting'); }
-_gO();
+if (self._mq === _dV) { self._mq = null; if (self.state !== 'direct') self._set('connecting'); }
+_gQ();
 },
 function (_a7, _ax) { self._recv(_ax); });
 }
-_gO();
+_gQ();
 this._hb = setInterval(function () {
 if (self._closed) return;
 self._raw({ t: 'hb' });
@@ -3502,12 +3504,12 @@ return;
 }
 if (this.onmessage) try { this.onmessage(m); } catch (e) { }
 };
-function _fg(_x) {  
+function _fi(_y) {  
 return new Promise(function (_g) {
-if (_x.iceGatheringState === 'complete') return _g();
+if (_y.iceGatheringState === 'complete') return _g();
 var t = setTimeout(_g, 2500);
-_x.addEventListener('icegatheringstatechange', function () {
-if (_x.iceGatheringState === 'complete') { clearTimeout(t); _g(); }
+_y.addEventListener('icegatheringstatechange', function () {
+if (_y.iceGatheringState === 'complete') { clearTimeout(t); _g(); }
 });
 });
 }
@@ -3515,7 +3517,7 @@ _U.prototype._wireDc = function (_be) {
 var self = this;
 this._dc = _be;
 _be.onopen = function () { self._set('direct'); };
-_be.onmessage = function (_w) { self._recv(_w.data); };
+_be.onmessage = function (_x) { self._recv(_x.data); };
 _be.onclose = _be.onerror = function () {
 if (self._closed) return;
 if (self._dc === _be) { self._dc = null; if (self.state === 'direct') self._set(self._peerSeen ? 'relay' : (self._role === 'host' ? 'waiting' : 'searching')); }
@@ -3525,11 +3527,11 @@ _U.prototype._offer = function () {
 var self = this;
 if (!_d.RTCPeerConnection) return;  
 try {
-var _x = this._pc = new RTCPeerConnection(_gw);
-this._wireDc(_x.createDataChannel('probe'));
-_x.createOffer().then(function (_b) { return _x.setLocalDescription(_b); })
-.then(function () { return _fg(_x); })
-.then(function () { self._raw({ t: 'offer', sdp: _x.localDescription.sdp }); })
+var _y = this._pc = new RTCPeerConnection(_gy);
+this._wireDc(_y.createDataChannel('probe'));
+_y.createOffer().then(function (_b) { return _y.setLocalDescription(_b); })
+.then(function () { return _fi(_y); })
+.then(function () { self._raw({ t: 'offer', sdp: _y.localDescription.sdp }); })
 .catch(function () { });
 } catch (e) { this._pc = null; }
 };
@@ -3538,13 +3540,13 @@ var self = this;
 if (!_d.RTCPeerConnection) return;
 this._teardownRtc();
 try {
-var _x = this._pc = new RTCPeerConnection(_gw);
-_x.ondatachannel = function (_w) { self._wireDc(_w.channel); };
-_x.setRemoteDescription({ type: 'offer', sdp: sdp })
-.then(function () { return _x.createAnswer(); })
-.then(function (a) { return _x.setLocalDescription(a); })
-.then(function () { return _fg(_x); })
-.then(function () { self._raw({ t: 'answer', sdp: _x.localDescription.sdp }); })
+var _y = this._pc = new RTCPeerConnection(_gy);
+_y.ondatachannel = function (_x) { self._wireDc(_x.channel); };
+_y.setRemoteDescription({ type: 'offer', sdp: sdp })
+.then(function () { return _y.createAnswer(); })
+.then(function (a) { return _y.setLocalDescription(a); })
+.then(function () { return _fi(_y); })
+.then(function () { self._raw({ t: 'answer', sdp: _y.localDescription.sdp }); })
 .catch(function () { });
 } catch (e) { this._pc = null; }
 };
@@ -3574,34 +3576,34 @@ var Z$ = _d.Z$ || (_d.Z$ = {});
 var _b3 = [null,
 [26, 7, 1, 19, 0, 0], [44, 10, 1, 34, 0, 0], [70, 15, 1, 55, 0, 0], [100, 20, 1, 80, 0, 0], [134, 26, 1, 108, 0, 0],
 [172, 18, 2, 68, 0, 0], [196, 20, 2, 78, 0, 0], [242, 24, 2, 97, 0, 0], [292, 30, 2, 116, 0, 0], [346, 18, 2, 68, 2, 69]];
-var _eD = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+var _eG = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
  
-var _bB = new Uint8Array(512), _dR = new Uint8Array(256);
+var _bB = new Uint8Array(512), _dS = new Uint8Array(256);
 (function () {
 var x = 1;
-for (var i = 0; i < 255; i++) { _bB[i] = x; _dR[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+for (var i = 0; i < 255; i++) { _bB[i] = x; _dS[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
 for (i = 255; i < 512; i++) _bB[i] = _bB[i - 255];
 })();
-function _fj(a, b) { return a && b ? _bB[_dR[a] + _dR[b]] : 0; }
-function _hS(n) {
+function _fl(a, b) { return a && b ? _bB[_dS[a] + _dS[b]] : 0; }
+function _hU(n) {
 var p = [1];
 for (var i = 0; i < n; i++) {
 var q = new Array(p.length + 1).fill(0);
-for (var j = 0; j < p.length; j++) { q[j] ^= _fj(p[j], _bB[i]); q[j + 1] ^= p[j]; }
+for (var j = 0; j < p.length; j++) { q[j] ^= _fl(p[j], _bB[i]); q[j + 1] ^= p[j]; }
 p = q;
 }
 return p;
 }
 function rs(data, n) {
-var g = _hS(n), _av = new Array(n).fill(0);
+var g = _hU(n), _av = new Array(n).fill(0);
 for (var i = 0; i < data.length; i++) {
 var f = data[i] ^ _av[0];
 _av.shift(); _av.push(0);
-if (f) for (var j = 0; j < n; j++) _av[j] ^= _fj(g[n - 1 - j], f);
+if (f) for (var j = 0; j < n; j++) _av[j] ^= _fl(g[n - 1 - j], f);
 }
 return _av;
 }
-function _hs(text) {
+function _hu(text) {
 var out = [], i, c;
 for (i = 0; i < text.length; i++) {
 c = text.charCodeAt(i);
@@ -3612,35 +3614,35 @@ else out.push(224 | c >> 12, 128 | (c >> 6) & 63, 128 | c & 63);
 return out;
 }
 function matrix(text) {
-var data = _hs(text), v;
+var data = _hu(text), v;
 for (v = 1; v <= 10; v++) {
 var cap = _b3[v][2] * _b3[v][3] + _b3[v][4] * _b3[v][5];
 if (cap - 2 >= data.length + (v > 9 ? 1 : 0)) break;  
 }
 if (v > 10) return null;
-var T = _b3[v], _e0 = T[2] * T[3] + T[4] * T[5];
+var T = _b3[v], _e3 = T[2] * T[3] + T[4] * T[5];
  
-var _y = [], push = function (_a8, n) { for (var b = n - 1; b >= 0; b--) _y.push((_a8 >> b) & 1); };
+var _z = [], push = function (_a8, n) { for (var b = n - 1; b >= 0; b--) _z.push((_a8 >> b) & 1); };
 push(4, 4); push(data.length, v <= 9 ? 8 : 16);
 for (var i = 0; i < data.length; i++) push(data[i], 8);
-for (i = 0; i < 4 && _y.length < _e0 * 8; i++) _y.push(0);
-while (_y.length % 8) _y.push(0);
+for (i = 0; i < 4 && _z.length < _e3 * 8; i++) _z.push(0);
+while (_z.length % 8) _z.push(0);
 var _by = [];
-for (i = 0; i < _y.length; i += 8) { var _dm = 0; for (var b = 0; b < 8; b++) _dm = _dm << 1 | _y[i + b]; _by.push(_dm); }
-for (i = 0; _by.length < _e0; i++) _by.push(i % 2 ? 17 : 236);
+for (i = 0; i < _z.length; i += 8) { var _dn = 0; for (var b = 0; b < 8; b++) _dn = _dn << 1 | _z[i + b]; _by.push(_dn); }
+for (i = 0; _by.length < _e3; i++) _by.push(i % 2 ? 17 : 236);
  
-var _cb = [], _e5 = [], p = 0, _s;
+var _cb = [], _e7 = [], p = 0, _s;
 for (_s = 0; _s < T[2]; _s++) { _cb.push(_by.slice(p, p + T[3])); p += T[3]; }
 for (_s = 0; _s < T[4]; _s++) { _cb.push(_by.slice(p, p + T[5])); p += T[5]; }
-_cb.forEach(function (blk) { _e5.push(rs(blk, T[1])); });
-var _em = [], _ix = Math.max(T[3], T[5]);
-for (i = 0; i < _ix; i++) _cb.forEach(function (blk) { if (i < blk.length) _em.push(blk[i]); });
-for (i = 0; i < T[1]; i++) _e5.forEach(function (_dx) { _em.push(_dx[i]); });
+_cb.forEach(function (blk) { _e7.push(rs(blk, T[1])); });
+var _en = [], _iz = Math.max(T[3], T[5]);
+for (i = 0; i < _iz; i++) _cb.forEach(function (blk) { if (i < blk.length) _en.push(blk[i]); });
+for (i = 0; i < T[1]; i++) _e7.forEach(function (_dy) { _en.push(_dy[i]); });
 var N = 17 + 4 * v;
 var m = [], _g = [];  
 for (i = 0; i < N; i++) { m.push(new Uint8Array(N)); _g.push(new Uint8Array(N)); }
 function set(x, y, _a8) { m[y][x] = _a8 ? 1 : 0; _g[y][x] = 1; }
-function _dz(cx, cy) {
+function _dA(cx, cy) {
 for (var dy = -1; dy <= 7; dy++) for (var _c = -1; _c <= 7; _c++) {
 var x = cx + _c, y = cy + dy;
 if (x < 0 || y < 0 || x >= N || y >= N) continue;
@@ -3649,9 +3651,9 @@ var on = _c >= 0 && _c <= 6 && dy >= 0 && dy <= 6 &&
 set(x, y, on);
 }
 }
-_dz(0, 0); _dz(N - 7, 0); _dz(0, N - 7);
-_eD[v].forEach(function (cy) {
-_eD[v].forEach(function (cx) {
+_dA(0, 0); _dA(N - 7, 0); _dA(0, N - 7);
+_eG[v].forEach(function (cy) {
+_eG[v].forEach(function (cx) {
 if (_g[cy][cx]) return;  
 for (var dy = -2; dy <= 2; dy++) for (var _c = -2; _c <= 2; _c++)
 set(cx + _c, cy + dy, Math.max(Math.abs(_c), Math.abs(dy)) !== 1);
@@ -3664,8 +3666,8 @@ for (i = 0; i < 9; i++) { if (!_g[8][i]) _g[8][i] = 1; if (!_g[i][8]) _g[i][8] =
 for (i = 0; i < 8; i++) { _g[8][N - 1 - i] = 1; _g[N - 1 - i][8] = 1; }
 if (v >= 7) for (i = 0; i < 6; i++) for (var j = 0; j < 3; j++) { _g[i][N - 11 + j] = 1; _g[N - 11 + j][i] = 1; }
  
-var _dk = [];
-_em.forEach(function (c) { for (var b = 7; b >= 0; b--) _dk.push((c >> b) & 1); });
+var _dl = [];
+_en.forEach(function (c) { for (var b = 7; b >= 0; b--) _dl.push((c >> b) & 1); });
 var _bI = 0, col, row, up = true;
 for (col = N - 1; col > 0; col -= 2) {
 if (col === 6) col--;
@@ -3674,13 +3676,13 @@ row = up ? N - 1 - r0 : r0;
 for (var _M = 0; _M < 2; _M++) {
 var x = col - _M;
 if (_g[row][x]) continue;
-m[row][x] = _bI < _dk.length ? _dk[_bI++] : 0;
+m[row][x] = _bI < _dl.length ? _dl[_bI++] : 0;
 }
 }
 up = !up;
 }
  
-function _iw(k, x, y) {
+function _iy(k, x, y) {
 switch (k) {
 case 0: return (x + y) % 2 === 0; case 1: return y % 2 === 0; case 2: return x % 3 === 0;
 case 3: return (x + y) % 3 === 0; case 4: return (Math.floor(y / 2) + Math.floor(x / 3)) % 2 === 0;
@@ -3688,12 +3690,12 @@ case 5: return (x * y) % 2 + (x * y) % 3 === 0; case 6: return ((x * y) % 2 + (x
 default: return ((x + y) % 2 + (x * y) % 3) % 2 === 0;
 }
 }
-function _ha(k) {
+function _hd(k) {
 var out = [];
-for (var y = 0; y < N; y++) { out.push(new Uint8Array(N)); for (var x = 0; x < N; x++) out[y][x] = _g[y][x] ? m[y][x] : (m[y][x] ^ (_iw(k, x, y) ? 1 : 0)); }
+for (var y = 0; y < N; y++) { out.push(new Uint8Array(N)); for (var x = 0; x < N; x++) out[y][x] = _g[y][x] ? m[y][x] : (m[y][x] ^ (_iy(k, x, y) ? 1 : 0)); }
 return out;
 }
-function _iO(g) {
+function _iQ(g) {
 var s = 0, x, y, run, dark = 0;
 for (y = 0; y < N; y++) {  
 for (x = 0, run = 1; x < N; x++) { dark += g[y][x]; if (x && g[y][x] === g[y][x - 1]) { if (++run === 5) s += 3; else if (run > 5) s++; } else run = 1; }
@@ -3701,24 +3703,24 @@ for (x = 0, run = 1; x < N; x++) { if (x && g[x][y] === g[x - 1][y]) { if (++run
 }
 for (y = 0; y < N - 1; y++) for (x = 0; x < N - 1; x++)
 if (g[y][x] === g[y][x + 1] && g[y][x] === g[y + 1][x] && g[y][x] === g[y + 1][x + 1]) s += 3;
-var _d2 = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0], _gt = _d2.slice().reverse();
+var _d3 = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0], _gv = _d3.slice().reverse();
 for (y = 0; y < N; y++) for (x = 0; x + 11 <= N; x++) {
 var a = true, b = true, c = true, d = true;
 for (var _S = 0; _S < 11; _S++) {
-if (g[y][x + _S] !== _d2[_S]) a = false; if (g[y][x + _S] !== _gt[_S]) b = false;
-if (g[x + _S][y] !== _d2[_S]) c = false; if (g[x + _S][y] !== _gt[_S]) d = false;
+if (g[y][x + _S] !== _d3[_S]) a = false; if (g[y][x + _S] !== _gv[_S]) b = false;
+if (g[x + _S][y] !== _d3[_S]) c = false; if (g[x + _S][y] !== _gv[_S]) d = false;
 }
 s += 40 * ((a ? 1 : 0) + (b ? 1 : 0) + (c ? 1 : 0) + (d ? 1 : 0));
 }
-var _iM = dark * 100 / (N * N), _hC = Math.floor(Math.abs(_iM - 50) / 5);
-return s + _hC * 10;
+var _iO = dark * 100 / (N * N), _hE = Math.floor(Math.abs(_iO - 50) / 5);
+return s + _hE * 10;
 }
-var best = null, _eH = 1e9, _dj = 0;
-for (var k = 0; k < 8; k++) { var g = _ha(k), sc = _iO(g); if (sc < _eH) { _eH = sc; best = g; _dj = k; } }
+var best = null, _eK = 1e9, _dk = 0;
+for (var k = 0; k < 8; k++) { var g = _hd(k), sc = _iQ(g); if (sc < _eK) { _eK = sc; best = g; _dk = k; } }
  
-var _cq = (1 << 3 | _dj) << 10, _hT = 0x537;
+var _cq = (1 << 3 | _dk) << 10, _hV = 0x537;
 var r = _cq;
-for (i = 14; i >= 10; i--) if (r >> i & 1) r ^= _hT << (i - 10);
+for (i = 14; i >= 10; i--) if (r >> i & 1) r ^= _hV << (i - 10);
 _cq = ((_cq | r) ^ 0x5412) & 0x7fff;
 function _a1(_bi) { return _cq >> _bi & 1; }
 for (i = 0; i < 6; i++) best[8][i] = _a1(14 - i);  
@@ -3728,26 +3730,26 @@ for (i = 0; i < 7; i++) best[N - 1 - i][8] = _a1(14 - i);
 for (i = 0; i < 8; i++) best[8][N - 8 + i] = _a1(7 - i);
 best[N - 8][8] = 1;  
 if (v >= 7) {  
-var _aU = v << 12, _u = _aU;
-for (i = 17; i >= 12; i--) if (_u >> i & 1) _u ^= 0x1f25 << (i - 12);
-_aU |= _u;
+var _aU = v << 12, _v = _aU;
+for (i = 17; i >= 12; i--) if (_v >> i & 1) _v ^= 0x1f25 << (i - 12);
+_aU |= _v;
 for (i = 0; i < 18; i++) {
-var _eI = _aU >> i & 1, _aW = Math.floor(i / 3), _eG = N - 11 + i % 3;
-best[_aW][_eG] = _eI; best[_eG][_aW] = _eI;
+var _eL = _aU >> i & 1, _aW = Math.floor(i / 3), _eJ = N - 11 + i % 3;
+best[_aW][_eJ] = _eL; best[_eJ][_aW] = _eL;
 }
 }
-return { size: N, version: v, mask: _dj, get: function (x, y) { return best[y][x] === 1; } };
+return { size: N, version: v, mask: _dk, get: function (x, y) { return best[y][x] === 1; } };
 }
-function draw(canvas, text, _i0) {
+function draw(canvas, text, _i2) {
 var q = matrix(text);
 if (!q) return null;
-var px = _i0 || 4, _ed = 4, S = (q.size + _ed * 2) * px;
+var px = _i2 || 4, _ee = 4, S = (q.size + _ee * 2) * px;
 canvas.width = S; canvas.height = S;
 var ctx = canvas.getContext('2d');
 ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, S, S);
 ctx.fillStyle = '#000';
 for (var y = 0; y < q.size; y++) for (var x = 0; x < q.size; x++)
-if (q.get(x, y)) ctx.fillRect((x + _ed) * px, (y + _ed) * px, px, px);
+if (q.get(x, y)) ctx.fillRect((x + _ee) * px, (y + _ee) * px, px, px);
 return q;
 }
 Z$.QR = { matrix: matrix, draw: draw };
@@ -3763,7 +3765,7 @@ function $(id) { return document.getElementById(id); }
 function _N(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function _c0(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); }
 var POS_LABEL = Z$.TorsoUI.POS_LABEL, WIN_LABEL = Z$.TorsoUI.WIN_LABEL;
-var _jm = { ruq: 'right', luq: 'left' };
+var _jn = { ruq: 'right', luq: 'left' };
  
 var app = {
 win: 'ruq', states: {}, mode: 'explore', imgDepth: TTE.WINDOWS.ruq.depth, labels: true,
@@ -3773,72 +3775,72 @@ TTE.ORDER.forEach(function (w) { app.states[w] = TTE.clampState(w, TTE.WINDOWS[w
 Object.defineProperty(app, 'state', { get: function () { return app.states[app.win]; }, set: function (s) { app.states[app.win] = s; } });
 _d.RenalApp = app;
  
-var _Q = $('echo'), _hI = _Q.getContext('2d');
-var off = document.createElement('canvas'), _ga = off.getContext('2d');
-var last = { raster: null, pose: null }, _eg = 0, _c8 = false, _gD = 0;
+var _Q = $('echo'), _hK = _Q.getContext('2d');
+var off = document.createElement('canvas'), _gc = off.getContext('2d');
+var last = { raster: null, pose: null }, _eh = 0, _c8 = false, _gF = 0;
 var geo = null;  
-function _eo(D) { return Math.max(0.5, D / 300); }
+function _ep(D) { return Math.max(0.5, D / 300); }
 function _aw(fine) {
 _c8 = _c8 || !!fine;
-if (_eg) return;
-_eg = requestAnimationFrame(function () { _eg = 0; var f = _c8; _c8 = false; render(f); });
+if (_eh) return;
+_eh = requestAnimationFrame(function () { _eh = 0; var f = _c8; _c8 = false; render(f); });
 }
 function paint(_t, cx, r) {
 _t.width = r.W; _t.height = r.H;
 cx.putImageData(new ImageData(Echo.shade(r), r.W, r.H), 0, 0);
 }
 function render(fine) {
-_eP();
+_eS();
 if (app.frozen) { _aG(); return; }
 var pose = TTE.pose(app.win, app.state), D = app.imgDepth;
 if (!pose) { $('offTorso').hidden = false; return; }
 $('offTorso').hidden = true;
  
  
-var r = fine ? Echo.raster(pose, D, _eo(D), { bins: 161, step: 1 })
+var r = fine ? Echo.raster(pose, D, _ep(D), { bins: 161, step: 1 })
 : Echo.raster(pose, D, D / 130, { bins: 91, step: 1.6 });
-paint(off, _ga, r);
+paint(off, _gc, r);
 last.raster = r; last.pose = pose;
 _aG();
 readouts(pose);
-if (fine) { last.settled = r; _h7(); _jv(pose, D); }
+if (fine) { last.settled = r; _h9(); _jw(pose, D); }
 }
 var _O = { gen: 0, ms2: null };
 app.detail = (function () { try { var d = localStorage.getItem('renalsim.detail'); if (d === 'auto' || d === '2' || d === '4' || d === 'off') return d; } catch (e) { } return 'auto'; })();
-function _eP() { _O.gen++; }
-function _jv(pose, D) {
+function _eS() { _O.gen++; }
+function _jw(pose, D) {
 if (app.detail === 'off' || app.frozen) return;
 var gen = ++_O.gen;
-var _il = app.detail === '2' ? [2] : [2, 4];
-var _u = null;  
-_gx(0);
-function _gx(_bI) {
-var F = _il[_bI];
+var _in = app.detail === '2' ? [2] : [2, 4];
+var _v = null;  
+_gz(0);
+function _gz(_bI) {
+var F = _in[_bI];
 if (!F || gen !== _O.gen) return;
  
 if (F === 4 && app.detail === 'auto' && !(_O.ms2 != null && _O.ms2 < 500)) return;
-var r = Echo.rasterBegin(pose, D, _eo(D) / F, { bins: 161 * F, step: 1, keepBins: true });
+var r = Echo.rasterBegin(pose, D, _ep(D) / F, { bins: 161 * F, step: 1, keepBins: true });
 var img = new Uint8ClampedArray(r.W * r.H * 4);
-var j = 0, _cL = 0, _hh = Math.max(4, Math.round(r.H / 48)), _c3 = performance.now();
+var j = 0, _cL = 0, _hj = Math.max(4, Math.round(r.H / 48)), _c3 = performance.now();
 (function slice() {
 if (gen !== _O.gen) return;
-var _jE = performance.now();
-while (_cL < 2 && performance.now() - _jE < 12) {
-var _K = Math.min(r.H, j + _hh);
-if (_cL === 0) { if (F === 4 && _u) Echo.rasterRefineRows(r, _u, j, _K); else Echo.rasterRows(r, j, _K); }
+var _jF = performance.now();
+while (_cL < 2 && performance.now() - _jF < 12) {
+var _K = Math.min(r.H, j + _hj);
+if (_cL === 0) { if (F === 4 && _v) Echo.rasterRefineRows(r, _v, j, _K); else Echo.rasterRows(r, j, _K); }
 else Echo.shadeRows(r, img, j, _K, 1, { noiseGrid: F });
 j = _K;
 if (j >= r.H) { _cL++; j = 0; }
 }
 if (_cL < 2) { setTimeout(slice, 0); return; }
 if (gen !== _O.gen || app.frozen) return;
-if (F === 2) { _O.ms2 = performance.now() - _c3; _u = r; }
+if (F === 2) { _O.ms2 = performance.now() - _c3; _v = r; }
 app.hdLast = { W: r.W, H: r.H, F: F, ms: Math.round(performance.now() - _c3) };
 off.width = r.W; off.height = r.H;
-_ga.putImageData(new ImageData(img, r.W, r.H), 0, 0);
+_gc.putImageData(new ImageData(img, r.W, r.H), 0, 0);
 last.raster = r;
 _aG();
-_gx(_bI + 1);
+_gz(_bI + 1);
 })();
 }
 }
@@ -3850,26 +3852,26 @@ var lbl = { auto: 'Auto', 2: 'High', 4: 'Max', off: 'Off' };
 var b = $('btnDetail'); if (b) { b.textContent = 'Detail: ' + lbl[d]; b.setAttribute('aria-pressed', d !== 'off'); }
 if (!app.frozen) _aw(true);
 };
-function _hN(_t) {
+function _hP(_t) {
 var dpr = _d.devicePixelRatio || 1, w = _t.clientWidth, h = _t.clientHeight;
 if (_t.width !== Math.round(w * dpr) || _t.height !== Math.round(h * dpr)) { _t.width = Math.round(w * dpr); _t.height = Math.round(h * dpr); }
 return { w: w, h: h, dpr: dpr };
 }
  
-function _iT(r, W, _P) {
+function _iV(r, W, _P) {
 var top = 22, bot = 28, _bn = r.R || 0, half = r.half || Math.PI / 4, yTop = r.yTop || 0;
-var _jM = 2 * (_bn + r.D) * Math.sin(half), _h0 = _bn + r.D - yTop;
-var s = Math.min((W - 66) / _jM, (_P - top - bot) / _h0);
+var _jN = 2 * (_bn + r.D) * Math.sin(half), _h2 = _bn + r.D - yTop;
+var s = Math.min((W - 66) / _jN, (_P - top - bot) / _h2);
 return { ax: W / 2, ay: top - yTop * s, s: s, R: _bn, half: half, yTop: yTop, D: r.D, top: top };
 }
-function _e3(ctx, img, r, W, _P) {
-var g = _iT(r, W, _P), ax = g.ax, ay = g.ay, s = g.s, halfW = r.W * r.px / 2;
+function _e5(ctx, img, r, W, _P) {
+var g = _iV(r, W, _P), ax = g.ax, ay = g.ay, s = g.s, halfW = r.W * r.px / 2;
 geo = g;
 ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
 ctx.drawImage(img, ax - halfW * s, ay + g.yTop * s, r.W * r.px * s, r.H * r.px * s);
-var _iH = Echo.outline(r, 40);
+var _iJ = Echo.outline(r, 40);
 ctx.strokeStyle = 'rgba(160,170,180,.28)'; ctx.lineWidth = 1;
-ctx.beginPath(); _iH.forEach(function (q, k) { if (k) ctx.lineTo(ax + q[0] * s, ay + q[1] * s); else ctx.moveTo(ax + q[0] * s, ay + q[1] * s); }); ctx.closePath(); ctx.stroke();
+ctx.beginPath(); _iJ.forEach(function (q, k) { if (k) ctx.lineTo(ax + q[0] * s, ay + q[1] * s); else ctx.moveTo(ax + q[0] * s, ay + q[1] * s); }); ctx.closePath(); ctx.stroke();
 var sx = Math.min(W - 28, ax + (g.R + g.D) * Math.sin(g.half) * s + 10);
 ctx.fillStyle = '#8a929c'; ctx.font = '10px ui-monospace, Menlo, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
 for (var cm = 0; cm * 10 <= g.D; cm++) {
@@ -3878,13 +3880,13 @@ ctx.fillRect(sx, y - 0.5, major ? 8 : 4, major ? 1.5 : 1);
 if (major && cm) ctx.fillText(cm, sx + 10, y);
 }
  
-var side = TTE.convention() === 'cardiac' ? 1 : -1, an = g.half * 0.8, _z = g.R + g.D * 0.06;
+var side = TTE.convention() === 'cardiac' ? 1 : -1, an = g.half * 0.8, _A = g.R + g.D * 0.06;
 ctx.fillStyle = '#f2ae2e';
-ctx.beginPath(); ctx.arc(ax + side * (Math.sin(an) * _z * s + 8), ay + Math.cos(an) * _z * s + 4, 4.5, 0, Math.PI * 2); ctx.fill();
+ctx.beginPath(); ctx.arc(ax + side * (Math.sin(an) * _A * s + 8), ay + Math.cos(an) * _A * s + 4, 4.5, 0, Math.PI * 2); ctx.fill();
 if (app.labels) {
-var _ik = Echo.labels(r, 0.8);
+var _im = Echo.labels(r, 0.8);
 ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-_ik.forEach(function (l) {
+_im.forEach(function (l) {
 var x = ax + l.x * s, _bu = ay + l.y * s;
 ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(l.name, x, _bu);
 ctx.fillStyle = '#9fe3ff'; ctx.fillText(l.name, x, _bu);
@@ -3894,16 +3896,16 @@ ctx.fillStyle = '#9fe3ff'; ctx.fillText(l.name, x, _bu);
 function _aG() {
 var r = app.frozen ? app.frozen.raster : last.raster; if (!r) return;
 var img = app.frozen ? app.frozen.canvas : off;
-var c = _hN(_Q), ctx = _hI;
+var c = _hP(_Q), ctx = _hK;
 if (c.w < 80 || c.h < 90) return;  
 ctx.setTransform(c.dpr, 0, 0, c.dpr, 0, 0);
 ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, c.w, c.h);
-_e3(ctx, img, r, c.w, c.h);
+_e5(ctx, img, r, c.w, c.h);
 if (app.overlay) app.overlay(ctx, geo, r);  
 }
-function _hP(f) { return Math.abs(f) < 0.5 ? '0°' : (f > 0 ? '↺ ' : '↻ ') + Math.abs(f).toFixed(0) + '°'; }
-function _h9(i) { return Z$.TorsoUI.indicatorSay(i, true); }
-function _fd(f, pos, _iD) { return Math.abs(f) < 0.5 ? '0°' : (f > 0 ? pos : _iD) + ' ' + Math.abs(f).toFixed(0) + '°'; }
+function _hR(f) { return Math.abs(f) < 0.5 ? '0°' : (f > 0 ? '↺ ' : '↻ ') + Math.abs(f).toFixed(0) + '°'; }
+function _ib(i) { return Z$.TorsoUI.indicatorSay(i, true); }
+function _ff(f, pos, _iF) { return Math.abs(f) < 0.5 ? '0°' : (f > 0 ? pos : _iF) + ' ' + Math.abs(f).toFixed(0) + '°'; }
 function readouts(pose) {
 var s = app.state, W = TTE.WINDOWS[app.win];
 var flank = W.side && W.side !== 'front';
@@ -3913,51 +3915,51 @@ $('roPos').textContent = flank
 $('roPos').title = flank
 ? Math.round(Math.abs(s.u)) + ' mm ' + (s.u >= 0 ? 'in front of' : 'behind') + ' the window centre line, ' + Math.round(-s.v - 62) + ' mm below the xiphoid'
 : Math.round(s.u - Z$.Body.P.X0) + ' mm from the midline, ' + Math.round(-s.v - 62) + ' mm below the xiphoid';
-$('roInd').textContent = pose ? _h9(pose.i) : '—';
-$('roRot').textContent = _hP(s.rot);
-$('roFan').textContent = _fd(s.fan, '+', '−');
-$('roRock').textContent = _fd(s.rock, '▲ head', '▼ feet');
+$('roInd').textContent = pose ? _ib(pose.i) : '—';
+$('roRot').textContent = _hR(s.rot);
+$('roFan').textContent = _ff(s.fan, '+', '−');
+$('roRock').textContent = _ff(s.rock, '▲ head', '▼ feet');
 $('roPress').textContent = Math.round(s.press || 0) + ' mm';
 $('roPressWrap').hidden = !W.press;
 $('scrPos').textContent = POS_LABEL[TTE.position()] + ' · ' + WIN_LABEL[app.win];
 $('scrImgDepth').textContent = (app.imgDepth / 10).toFixed(0) + ' cm';
 $('scrConv').textContent = TTE.convention() === 'cardiac' ? 'indicator right ▶' : '◀ indicator left';
-$('scrCase').textContent = app.hideCase ? '' : _ht();  
+$('scrCase').textContent = app.hideCase ? '' : _hv();  
 torso.update(pose);
 }
  
-var _in = function (mm) { var L = R.K.LENGTH; for (var k in L) if (L[k] === mm) return k; return null; };
-var _hz = function (mm) { var C = R.K.CORTEX; for (var k in C) if (C[k] === mm) return k; return null; };
-var _e9 = { none: '', cyst: 'simple cyst', complex: 'complex cyst', parapelvic: 'parapelvic cyst', mass: 'mass', erp: 'extra-renal pelvis',
+var _ip = function (mm) { var L = R.K.LENGTH; for (var k in L) if (L[k] === mm) return k; return null; };
+var _hB = function (mm) { var C = R.K.CORTEX; for (var k in C) if (C[k] === mm) return k; return null; };
+var _fb = { none: '', cyst: 'simple cyst', complex: 'complex cyst', parapelvic: 'parapelvic cyst', mass: 'mass', erp: 'extra-renal pelvis',
 stone: 'stone', vessels: 'dilated hilar vessels', prominent: 'prominent pyramids' };
-function _fL(k) {
-var _y = [];
-_y.push(k.hydro === 'none' ? 'no hydronephrosis' : k.hydro + ' hydronephrosis');
-_y.push(k.length + ' mm');
-_y.push('cortex ' + k.cortex + ' mm');
-if (k.echo === 'increased') _y.push('bright cortex');
-if (k.extra && k.extra !== 'none') _y.push(_e9[k.extra] || k.extra);
-return _y.join(', ');
+function _fN(k) {
+var _z = [];
+_z.push(k.hydro === 'none' ? 'no hydronephrosis' : k.hydro + ' hydronephrosis');
+_z.push(k.length + ' mm');
+_z.push('cortex ' + k.cortex + ' mm');
+if (k.echo === 'increased') _z.push('bright cortex');
+if (k.extra && k.extra !== 'none') _z.push(_fb[k.extra] || k.extra);
+return _z.join(', ');
 }
-function _fK(k) {
+function _fM(k) {
 var n = k.hydro === 'none' ? '' : k.hydro + ' hydro';
 var chronic = (k.length < R.K.LENGTH.normal || k.cortex < R.K.CORTEX.normal || k.echo === 'increased') ? 'chronic' : '';
-var x = k.extra && k.extra !== 'none' ? (_e9[k.extra] || k.extra) : '';
+var x = k.extra && k.extra !== 'none' ? (_fb[k.extra] || k.extra) : '';
 return [n, chronic, x].filter(Boolean).join(', ') || 'normal';
 }
-function _hk() {
+function _hm() {
 var c = R.getCase(), b = R.bladder(), _F = R.K.BLADDER.shapes[b.shape];
 return 'bladder ' + b.mL + ' mL (' + c.bladder.volume + '), ' + _F.name + ' shape, ' + (b.foley ? 'Foley balloon in place' : 'no Foley') +
 (b.contents === 'clot' ? ', echodensity in the lumen' : '') + ', wall ' + b.wall + ' mm';
 }
 function caseLong() {
 var c = R.getCase();
-return 'Right kidney: ' + _fL(c.right) + '. Left kidney: ' + _fL(c.left) + '. ' +
-_hk().replace(/^b/, 'B') + '. ' + (c.sex === 'm' ? 'Male.' : 'Female.');
+return 'Right kidney: ' + _fN(c.right) + '. Left kidney: ' + _fN(c.left) + '. ' +
+_hm().replace(/^b/, 'B') + '. ' + (c.sex === 'm' ? 'Male.' : 'Female.');
 }
-function _ht() {
+function _hv() {
 var c = R.getCase(), b = R.bladder();
-return 'R ' + _fK(c.right) + ' · L ' + _fK(c.left) + ' · bladder ' + b.mL + ' mL' + (b.foley ? ' + Foley' : '') + ' · ' + (c.sex === 'm' ? 'male' : 'female');
+return 'R ' + _fM(c.right) + ' · L ' + _fM(c.left) + ' · bladder ' + b.mL + ' mL' + (b.foley ? ' + Foley' : '') + ' · ' + (c.sex === 'm' ? 'male' : 'female');
 }
 app.caseLine = caseLong;
  
@@ -3970,24 +3972,24 @@ app.nudge = function (k, dv) {
 if (app.locked) return;
 var _b = {}; _b[k] = (app.state[k] || 0) + dv; app.set(_b);
 };
-app.set = function (_bR, _jh) {
+app.set = function (_bR, _jj) {
 if (app.locked) return;
 cancelAnim();
 var s = Object.assign({}, app.state, _bR);
 if (_bR.rot != null) s.rot = _ay(s.rot);
 app.state = TTE.clampState(app.win, s);
 _a0();
-if (_jh) app.settleSoon();
+if (_jj) app.settleSoon();
 };
 app.setWindow = function (w, _bR) {
 if (app.locked || !TTE.WINDOWS[w]) return;
-var _hv = w !== app.win;
+var _hx = w !== app.win;
 app.win = w;
 if (_bR) app.states[w] = TTE.clampState(w, Object.assign({}, app.states[w], _bR));
 app.imgDepth = TTE.WINDOWS[w].depth;
 windowButtons();
-_ff();
-if (_hv && phone.session) _d6();
+_fh();
+if (_hx && phone.session) _d7();
 _a0(); app.settleSoon();
 };
 function windowButtons() {
@@ -4003,9 +4005,9 @@ _aw(true);
 };
 app.beginInteraction = function () { app.interacting++; };
 app.endInteraction = function () { app.interacting = Math.max(0, app.interacting - 1); app.settleSoon(); };
-app.settleSoon = function () { clearTimeout(_gD); _gD = setTimeout(settled, 150); };
+app.settleSoon = function () { clearTimeout(_gF); _gF = setTimeout(settled, 150); };
 app.resetProbe = function () { if (app.locked) return; app.set(Object.assign({}, TTE.WINDOWS[app.win].home), true); };
-app.toggleLabels = function () { _gC(!app.labels); _aG(); };
+app.toggleLabels = function () { _gE(!app.labels); _aG(); };
 function _a0() {
 _aw(false);
 app.settleSoon();
@@ -4038,7 +4040,7 @@ a.raf = requestAnimationFrame(step);
 function goToView(id, ms, _cm) {
 var v = Views.BY[id], c = Views.canon(id); if (!c) return;
 if (app.frozen) unfreeze();
-if (v.window !== app.win) { app.win = v.window; windowButtons(); _ff(); if (phone.session) _d6(); }
+if (v.window !== app.win) { app.win = v.window; windowButtons(); _fh(); if (phone.session) _d7(); }
 app.imgDepth = v.scoreDepth;
 animateTo(c.state, ms || 1500, _cm);
 }
@@ -4048,15 +4050,15 @@ document.querySelectorAll('#winSeg button').forEach(function (b) { b.onclick = f
 document.querySelectorAll('#convSeg button').forEach(function (b) { b.onclick = function () { app.setConvention(b.getAttribute('data-conv')); }; });
 app.nudgeDepth = function (dv) {
 if (app.frozen) unfreeze();
-var _e2 = TTE.WINDOWS[app.win].depthRange || [80, 240];
-var d = Math.max(_e2[0], Math.min(_e2[1], app.imgDepth + dv));
+var _e4 = TTE.WINDOWS[app.win].depthRange || [80, 240];
+var d = Math.max(_e4[0], Math.min(_e4[1], app.imgDepth + dv));
 if (d === app.imgDepth) return;
 app.imgDepth = d; $('scrImgDepth').textContent = (d / 10).toFixed(0) + ' cm';
 _aw(true);
 };
 $('btnDepthMinus').onclick = function () { app.nudgeDepth(-10); };
 $('btnDepthPlus').onclick = function () { app.nudgeDepth(10); };
-$('btnFreezeAny').onclick = function () { _gL(); };
+$('btnFreezeAny').onclick = function () { _gN(); };
 $('btnSave').onclick = function () { saveImage(); };
 $('btnLabels').onclick = function () { app.toggleLabels(); };
 $('btnDetail').onclick = function () {
@@ -4065,19 +4067,19 @@ app.setDetail(next[app.detail] || 'auto');
 };
 app.setDetail(app.detail);  
 $('btnResetProbe').onclick = function () { app.resetProbe(); };
-function _gC(on) { app.labels = on; $('btnLabels').setAttribute('aria-pressed', on); }
-function _ff() { var s = _jm[app.win]; if (s && s !== app.kside) { app.kside = s; _cS(); } }
+function _gE(on) { app.labels = on; $('btnLabels').setAttribute('aria-pressed', on); }
+function _fh() { var s = _jn[app.win]; if (s && s !== app.kside) { app.kside = s; _cS(); } }
 app.setKidneySide = function (s) { if (s !== 'right' && s !== 'left') return; app.kside = s; _cS(); };
-function press(_bZ, _di, _a8) {
-document.querySelectorAll(_bZ + ' button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute(_di) === String(_a8)); });
+function press(_bZ, _dj, _a8) {
+document.querySelectorAll(_bZ + ' button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute(_dj) === String(_a8)); });
 }
 function _cS() {
 var c = R.getCase(), k = c[app.kside];
 press('#kSideSeg', 'data-kside', app.kside);
 $('kidneyHead').textContent = app.kside === 'right' ? 'Right kidney' : 'Left kidney';
 press('#hydroSeg', 'data-hydro', k.hydro);
-press('#sizeSeg', 'data-size', _in(k.length));
-press('#cortexSeg', 'data-cortex', _hz(k.cortex));
+press('#sizeSeg', 'data-size', _ip(k.length));
+press('#cortexSeg', 'data-cortex', _hB(k.cortex));
 press('#echoSeg', 'data-echo', k.echo);
 press('#extraSeg', 'data-extra', k.extra);
 press('#volSeg', 'data-vol', c.bladder.volume);
@@ -4097,7 +4099,7 @@ function setKidney(_b) { R.kidneyPreset(app.kside, _b); afterCase(); }
 function setBladder(_b) { R.setCase({ bladder: _b }); afterCase(); }
 app.setKidney = setKidney; app.setBladder = setBladder;
 app.setSex = function (s) { R.setCase({ sex: s }); afterCase(); };
-function _V(_bZ, _di, _G) { document.querySelectorAll(_bZ + ' button').forEach(function (b) { b.onclick = function () { _G(b.getAttribute(_di)); }; }); }
+function _V(_bZ, _dj, _G) { document.querySelectorAll(_bZ + ' button').forEach(function (b) { b.onclick = function () { _G(b.getAttribute(_dj)); }; }); }
 _V('#kSideSeg', 'data-kside', app.setKidneySide);
 _V('#hydroSeg', 'data-hydro', function (v) { setKidney({ hydro: v }); });
 _V('#sizeSeg', 'data-size', function (v) { setKidney({ length: v }); });
@@ -4126,17 +4128,17 @@ $('nearStars').textContent = stars;
 $('nearTeach').textContent = teach;
 $('scrNearest').innerHTML = v ? '<span class="nv">≈ ' + _N(v.short) + ' ' + stars + '</span>' : '<span class="nv none">no standard view</span>';
 if (v && app.mode === 'explore') Profile.update(function (d) { d.explored[v.id] = true; });
-_gB(v);
+_gD(v);
 }
-function _h7() {
+function _h9() {
 var r = last.settled || last.raster; if (!r) return;
 var _m = Echo.areas(r), W = TTE.WINDOWS[app.win], tot = 0, k;
 for (k in _m) tot += _m[k];
 var _F = tot ? Math.round(100 * (_m.SHADOW || 0) / tot) : 0, parts = [];
 if (W.side === 'right' || W.side === 'left') {
-var pre = W.side === 'right' ? 'RK' : 'LK', _fH = 0;
-for (k in _m) if ((k === pre + 'ID' || k.indexOf(pre + '_') === 0) && k !== pre + '_VEIN') _fH += _m[k];
-parts.push((W.side === 'right' ? 'right' : 'left') + ' kidney ' + _fH.toFixed(1) + ' cm²');
+var pre = W.side === 'right' ? 'RK' : 'LK', _fJ = 0;
+for (k in _m) if ((k === pre + 'ID' || k.indexOf(pre + '_') === 0) && k !== pre + '_VEIN') _fJ += _m[k];
+parts.push((W.side === 'right' ? 'right' : 'left') + ' kidney ' + _fJ.toFixed(1) + ' cm²');
 if (_m[pre + '_CAV']) parts.push('collecting system ' + _m[pre + '_CAV'].toFixed(1) + ' cm²');
 } else {
 var bl = (_m.BLADDER || 0) + (_m.BL_NECK || 0);
@@ -4158,29 +4160,29 @@ var v = Views.forCase($('gotoSelect').value);
 if (v) goToView(v.id, 1500);
 };
 function caption(t) { $('sweepCaption').textContent = t; }
-function _eT(ids, _ie, _iK, gap) {
-caption(_ie);
+function _eW(ids, _ig, _iM, gap) {
+caption(_ig);
 (function next(i) {
-if (i >= ids.length) { caption(_iK); return; }
+if (i >= ids.length) { caption(_iM); return; }
 goToView(ids[i], i ? (gap || 2200) : 900, function () { setTimeout(function () { next(i + 1); }, 550); });
 })(0);
 }
-function _ip(id, st) {
+function _ir(id, st) {
 var v = Views.BY[id], key = v.caudal || 'rock', best = null, d;
 for (d = -4; d >= -44; d -= 4) {  
-var _ek = Object.assign({}, st); _ek[key] += d;
-if (Views.score(id, _ek).pass) best = { state: _ek, moved: d };
+var _el = Object.assign({}, st); _el[key] += d;
+if (Views.score(id, _el).pass) best = { state: _el, moved: d };
 }
 return best;
 }
-var _jx = {
-exam: function () { _eT(Views.PLANES.slice(), 'The six views, in order: each kidney in long and short axis, then the bladder in two planes…', 'That is the exam: right kidney, left kidney, then the bladder in two planes.'); },
-turn: function () { _eT(['rk-long', 'rk-short'], 'Right kidney, long axis — now rotating a quarter turn to the short axis…', 'From the long axis a quarter turn gives the short axis through the hilum.', 2600); },
+var _jy = {
+exam: function () { _eW(Views.PLANES.slice(), 'The six views, in order: each kidney in long and short axis, then the bladder in two planes…', 'That is the exam: right kidney, left kidney, then the bladder in two planes.'); },
+turn: function () { _eW(['rk-long', 'rk-short'], 'Right kidney, long axis — now rotating a quarter turn to the short axis…', 'From the long axis a quarter turn gives the short axis through the hilum.', 2600); },
 balloon: function () {
 var foley = R.bladder().foley, st = Views.canon('bl-trans').state;
 caption(foley ? 'Bladder, transverse — now sweeping down through the bladder to its floor, where the balloon sits…' : 'Bladder, transverse — now sweeping down through the bladder to its floor. This case has no Foley, so there is no balloon to find.');
 goToView('bl-trans', 900, function () {
-var sw = foley ? Views.sweepFor('bl-trans', st, ['FOLEY']) : _ip('bl-trans', st);
+var sw = foley ? Views.sweepFor('bl-trans', st, ['FOLEY']) : _ir('bl-trans', st);
 if (!sw) { caption(foley ? 'No sweep from the transverse view reaches the balloon in this case.' : 'No sweep from the transverse view reaches the bladder floor in this case.'); return; }
 animateTo(Object.assign({}, app.state, sw.state), 2600, function () {
 caption(foley ? 'The balloon: the plane now catches it, at the bladder floor.' : 'The bladder floor and neck: the sweep ends here. With a Foley in place, the balloon would sit at this spot.');
@@ -4188,27 +4190,27 @@ caption(foley ? 'The balloon: the plane now catches it, at the bladder floor.' :
 });
 }
 };
-document.querySelectorAll('[data-sweep]').forEach(function (b) { b.onclick = function () { var f = _jx[b.getAttribute('data-sweep')]; if (f) f(); }; });
-app.keyFreeze = function () { _gL(); };
-function _gL() { if (app.frozen) unfreeze(); else freeze(); }
-function _je(a, b) {
+document.querySelectorAll('[data-sweep]').forEach(function (b) { b.onclick = function () { var f = _jy[b.getAttribute('data-sweep')]; if (f) f(); }; });
+app.keyFreeze = function () { _gN(); };
+function _gN() { if (app.frozen) unfreeze(); else freeze(); }
+function _jg(a, b) {
 return Math.abs(a.tip[0] - b.tip[0]) + Math.abs(a.tip[1] - b.tip[1]) + Math.abs(a.tip[2] - b.tip[2]) < 1e-6 &&
 Math.abs(a.n[0] - b.n[0]) + Math.abs(a.n[1] - b.n[1]) + Math.abs(a.n[2] - b.n[2]) +
 Math.abs(a.L[0] - b.L[0]) + Math.abs(a.L[1] - b.L[1]) + Math.abs(a.L[2] - b.L[2]) < 1e-9;
 }
-var _hQ = 0;  
+var _hS = 0;  
 function freeze() {
 if (!last.raster) return;
-cancelAnim(); _eP();
-var pose = TTE.pose(app.win, app.state), D = app.imgDepth, _gm = _eo(D), r, _t;
+cancelAnim(); _eS();
+var pose = TTE.pose(app.win, app.state), D = app.imgDepth, _go = _ep(D), r, _t;
 if (!pose) return;
-if (last.raster.px <= _gm + 1e-9 && last.raster.D === D && last.pose && _je(last.pose, pose)) {
+if (last.raster.px <= _go + 1e-9 && last.raster.D === D && last.pose && _jg(last.pose, pose)) {
 r = last.raster; _t = document.createElement('canvas'); _t.width = off.width; _t.height = off.height; _t.getContext('2d').drawImage(off, 0, 0);
 } else {
-r = Echo.raster(pose, D, _gm, { bins: 161, step: 1 });
+r = Echo.raster(pose, D, _go, { bins: 161, step: 1 });
 _t = document.createElement('canvas'); paint(_t, _t.getContext('2d'), r);
 }
-app.frozen = { id: ++_hQ, raster: r, canvas: _t, pose: pose, position: TTE.position(), state: Object.assign({}, app.state), depth: D, win: app.win, mode: app.mode };
+app.frozen = { id: ++_hS, raster: r, canvas: _t, pose: pose, position: TTE.position(), state: Object.assign({}, app.state), depth: D, win: app.win, mode: app.mode };
 app.locked = true;
 $('freezeTag').hidden = false;
 $('btnFreezeAny').textContent = 'Unfreeze'; $('btnFreezeAny').setAttribute('aria-pressed', 'true');
@@ -4229,14 +4231,14 @@ var ctx = _t.getContext('2d'); ctx.setTransform(S, 0, 0, S, 0, 0);
 ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, W, _P + top + bot);
 ctx.save(); ctx.translate(0, top);
 var keep = geo;
-_e3(ctx, app.frozen ? app.frozen.canvas : off, r, W, _P);
+_e5(ctx, app.frozen ? app.frozen.canvas : off, r, W, _P);
 geo = keep;  
 ctx.restore();
-var _fZ = '600 15px ui-monospace, Menlo, monospace';
-ctx.font = _fZ; ctx.textBaseline = 'middle';
+var _f1 = '600 15px ui-monospace, Menlo, monospace';
+ctx.font = _f1; ctx.textBaseline = 'middle';
 ctx.fillStyle = '#f2ae2e'; ctx.textAlign = 'left'; ctx.fillText($('scrPos').textContent, 14, 12);
 ctx.fillStyle = '#9aa3ad'; ctx.font = '13px ui-monospace, Menlo, monospace'; ctx.fillText($('scrCase').textContent, 14, 26);
-ctx.textAlign = 'right'; ctx.fillStyle = '#e6e8eb'; ctx.font = _fZ; ctx.fillText($('scrConv').textContent, W - 14, 12);
+ctx.textAlign = 'right'; ctx.fillStyle = '#e6e8eb'; ctx.font = _f1; ctx.fillText($('scrConv').textContent, W - 14, 12);
 ctx.font = '13px ui-monospace, Menlo, monospace'; ctx.fillStyle = '#9aa3ad';
 ctx.fillText('depth ' + $('scrImgDepth').textContent + (app.frozen ? ' · frozen' : ''), W - 14, 26);
 var y = _P + top + bot / 2, near = $('scrNearest').textContent.trim();
@@ -4255,32 +4257,32 @@ document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObje
 }
 app.saveImage = saveImage;
  
-var _bC = null, _fO = '';
-function _gB(v) { _bC = v; $('fbView').textContent = v ? v.short : 'this image'; }
-function _hB(st) {
-var W = TTE.WINDOWS[app.win], _y = [];
-_y.push(W.side && W.side !== 'front'
+var _bC = null, _fQ = '';
+function _gD(v) { _bC = v; $('fbView').textContent = v ? v.short : 'this image'; }
+function _hD(st) {
+var W = TTE.WINDOWS[app.win], _z = [];
+_z.push(W.side && W.side !== 'front'
 ? 'footprint ' + Math.round(st.u) + ' mm ' + (st.u >= 0 ? 'in front of' : 'behind') + ' the ' + WIN_LABEL[app.win].toLowerCase() + ' centre line, ' + Math.round(-st.v - 62) + ' mm below the xiphoid'
 : 'footprint ' + Math.round(st.u - Z$.Body.P.X0) + ' mm from the midline, ' + Math.round(-st.v - 62) + ' mm below the xiphoid');
-_y.push('rotated ' + Math.round(st.rot) + '°');
-_y.push(Math.abs(st.fan) < 3 ? 'no fan' : 'fanned ' + Math.round(st.fan) + '°');
-_y.push(Math.abs(st.rock) < 3 ? 'no rock' : 'rocked ' + Math.round(st.rock) + '° toward the ' + (st.rock > 0 ? 'head' : 'feet'));
-if (W.press) _y.push('pressed ' + Math.round(st.press || 0) + ' mm');
-return _y.join(', ');
+_z.push('rotated ' + Math.round(st.rot) + '°');
+_z.push(Math.abs(st.fan) < 3 ? 'no fan' : 'fanned ' + Math.round(st.fan) + '°');
+_z.push(Math.abs(st.rock) < 3 ? 'no rock' : 'rocked ' + Math.round(st.rock) + '° toward the ' + (st.rock > 0 ? 'head' : 'feet'));
+if (W.press) _z.push('pressed ' + Math.round(st.press || 0) + ' mm');
+return _z.join(', ');
 }
 $('btnFb').onclick = function () {
 var f = $('fbForm'), open = f.hidden; f.hidden = !open; this.setAttribute('aria-expanded', open);
 if (open) { $('fbStatus').hidden = true; $('btnFbCopy').hidden = true; $('fbText').focus(); }
 };
-function _fa() {
+function _fc() {
 return { viewId: _bC ? _bC.id : 'free-explore', viewName: _bC ? _bC.name : 'Free explore', mode: app.mode,
-probeState: TTE.position() + ', ' + WIN_LABEL[app.win] + ', ' + _hB(app.state) + ', image depth ' + app.imgDepth + ' mm, ' +
+probeState: TTE.position() + ', ' + WIN_LABEL[app.win] + ', ' + _hD(app.state) + ', image depth ' + app.imgDepth + ' mm, ' +
 TTE.convention() + ' orientation, case: ' + caseLong(),
-result: _fO, profile: Profile.isGuest() ? 'guest' : 'signed-in', comment: $('fbText').value.trim() };
+result: _fQ, profile: Profile.isGuest() ? 'guest' : 'signed-in', comment: $('fbText').value.trim() };
 }
 $('fbForm').onsubmit = function (e) {
 e.preventDefault();
-var p = _fa(), st = $('fbStatus');
+var p = _fc(), st = $('fbStatus');
 if (!p.comment) { st.textContent = 'Write something first.'; st.hidden = false; return; }
 $('btnFbSend').disabled = true; st.textContent = 'Sending…'; st.hidden = false;
 Feedback.submit(p).then(function () {
@@ -4291,7 +4293,7 @@ st.textContent = err.message + ' You can copy the comment instead.'; $('btnFbCop
 }).then(function () { $('btnFbSend').disabled = false; });
 };
 $('btnFbCopy').onclick = function () {
-Feedback.copy(Feedback.asText(_fa())).then(
+Feedback.copy(Feedback.asText(_fc())).then(
 function () { $('fbStatus').textContent = 'Copied to the clipboard with the view reference.'; },
 function () { $('fbStatus').textContent = 'Copy failed — select the text and copy it manually.'; });
 };
@@ -4303,14 +4305,14 @@ b.classList.toggle('signed', !Profile.isGuest());
 var seen = Views.LIST.filter(function (v) { return d.explored[v.id]; }).length;
 b.title = 'Seen ' + seen + ' of ' + Views.LIST.length + ' standard views';
 }
-function _dZ(id) { var m = $(id); m.hidden = false; var f = m.querySelector('input, button'); if (f) f.focus(); }
-function _dp() { document.querySelectorAll('.modal').forEach(function (m) { m.hidden = true; }); }
+function _d0(id) { var m = $(id); m.hidden = false; var f = m.querySelector('input, button'); if (f) f.focus(); }
+function _dq() { document.querySelectorAll('.modal').forEach(function (m) { m.hidden = true; }); }
 document.querySelectorAll('.modal').forEach(function (m) {
-m.addEventListener('click', function (e) { if (e.target === m || e.target.hasAttribute('data-close')) _dp(); });
+m.addEventListener('click', function (e) { if (e.target === m || e.target.hasAttribute('data-close')) _dq(); });
 });
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape') _dp(); });
-$('btnHelp').onclick = function () { _dZ('helpModal'); };
-$('btnUser').onclick = function () { _bX(); _dZ('userModal'); };
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') _dq(); });
+$('btnHelp').onclick = function () { _d0('helpModal'); };
+$('btnUser').onclick = function () { _bX(); _d0('userModal'); };
 function _bX() {
 $('eraseConfirm').hidden = true;
 $('signinMsg').textContent = Profile.isGuest() ? 'You are working as a guest.' : 'Signed in as ' + Profile.id() + '.';
@@ -4322,9 +4324,9 @@ var d = Profile.data(), rows = Views.LIST.map(function (v) {
 var a = d.acquire[v.id], _q = a && a.tries ? (a.best ? _c0(a.best) + ' · ' : 'not yet · ') + a.tries + (a.tries === 1 ? ' try' : ' tries') : '—';
 return '<tr><td>' + _N(v.name) + '</td><td>' + (d.explored[v.id] ? '✓ seen' : '—') + '</td><td>' + _N(_q) + '</td></tr>';
 }).join(''), m = d.measure || {}, mk = m.kidney || {}, mb = m.bladder || {};
-function _f2(label, _b) { return '<tr><td>' + label + '</td><td colspan="2">' + (_b && _b.n ? _b.passed + ' of ' + _b.n + ' within tolerance' + (_b.last != null ? ' · last error ' + (_b.last >= 0 ? '+' : '−') + Math.abs(_b.last).toFixed(0) + ' %' : '') : '—') + '</td></tr>'; }
+function _f4(label, _b) { return '<tr><td>' + label + '</td><td colspan="2">' + (_b && _b.n ? _b.passed + ' of ' + _b.n + ' within tolerance' + (_b.last != null ? ' · last error ' + (_b.last >= 0 ? '+' : '−') + Math.abs(_b.last).toFixed(0) + ' %' : '') : '—') + '</td></tr>'; }
 $('progressTable').innerHTML = '<table><thead><tr><th>Standard view</th><th>Explored</th><th>Acquire</th></tr></thead><tbody>' + rows + '</tbody>' +
-'<thead><tr><th colspan="3">Measure</th></tr></thead><tbody>' + _f2('Kidney length (±10 %)', mk) + _f2('Bladder volume (±20 %)', mb) + '</tbody></table>';
+'<thead><tr><th colspan="3">Measure</th></tr></thead><tbody>' + _f4('Kidney length (±10 %)', mk) + _f4('Bladder volume (±20 %)', mb) + '</tbody></table>';
 $('btnErase').disabled = false;
 }
 $('signinForm').onsubmit = function (e) {
@@ -4343,31 +4345,31 @@ $('btnErase').onclick = function () { $('eraseWho').textContent = Profile.isGues
 $('btnEraseNo').onclick = function () { $('eraseConfirm').hidden = true; };
 $('btnEraseYes').onclick = function () { Profile.erase(); _bX(); _b6(); };
 var phone = { session: null, base: null, unseen: true };
-function phoneRebase(_jr) {
+function phoneRebase(_js) {
 var st = app.state, W = TTE.WINDOWS[app.win];
 var _H = TTE.pose(app.win, { u: st.u, v: st.v, rot: 0, fan: 0, rock: 0, press: st.press || 0 });
-var _ej = 0;
+var _ek = 0;
 if (_H) {
 var flank = !!(W.side && W.side !== 'front');
 var X = flank ? [0, W.side === 'left' ? -1 : 1, 0] : [1, 0, 0], n = _H.n;
 var _T = V.sub(X, V.mul(n, V.dot(X, n)));  
 if (Math.hypot(_T[0], _T[1], _T[2]) > 0.15) {
 var T = V.norm(_T);
-_ej = Math.atan2(V.dot(V.cross(_H.i, T), n), V.dot(_H.i, T)) / V.DEG;
+_ek = Math.atan2(V.dot(V.cross(_H.i, T), n), V.dot(_H.i, T)) / V.DEG;
 }
 }
-phone.base = { rot: _ej, fan: 0, rock: 0 };
-if (_jr !== false) app.set({ rot: _ej, fan: 0, rock: 0 }, true);
+phone.base = { rot: _ek, fan: 0, rock: 0 };
+if (_js !== false) app.set({ rot: _ek, fan: 0, rock: 0 }, true);
 }
 app.phoneRebase = phoneRebase;  
 function phoneLinked() { return !!(phone.session && (phone.session.state === 'direct' || phone.session.state === 'relay')); }
 app.pointerLocked = function () { return !!app.locked || phoneLinked(); };
-function _iR(linked) {
+function _iT(linked) {
 document.body.classList.toggle('phone-drives', linked);
 var n = $('phoneDriveNote'); if (n) n.hidden = !linked;
 var n2 = $('phoneDriveNote2'); if (n2) n2.hidden = !linked;
 }
-function _d6() {
+function _d7() {
 if (!phone.session) return;
 phoneRebase();
 phone.session.send({ t: 'win', name: WIN_LABEL[app.win] || 'Right flank', press: !!TTE.WINDOWS[app.win].press });
@@ -4384,30 +4386,30 @@ $('phonePairing').hidden = linked;
 $('phoneLinked').hidden = !linked;
 $('phoneKind').textContent = s === 'direct' ? ' · direct' : s === 'relay' ? ' · via relay' : '';
 $('btnPhone').classList.toggle('phone-on', linked);
-_iR(linked);
+_iT(linked);
 }
-function _iS() {
+function _iU() {
 if (phone.session && phone.session.state !== 'failed' && phone.session.state !== 'closed') return;
 var brokers;
 try { var m = location.search.match(/[?&]relay=([^&]+)/); if (m) brokers = [decodeURIComponent(m[1])]; } catch (e) { }
 phone.unseen = true;  
 var s = phone.session = Z$.Link.host({ brokers: brokers });
 $('phoneCode').textContent = s.code;
-var _fC = /^https?:$/.test(location.protocol);
-$('phoneWhere').innerHTML = _fC
+var _fE = /^https?:$/.test(location.protocol);
+$('phoneWhere').innerHTML = _fE
 ? 'On the phone, scan the code or open <b>' + _N(location.host) + '/probe.html</b> and enter:'
 : 'This offline copy can still pair: on the phone, open the <b>online simulator</b>, add <b>/probe.html</b>, and enter:';
-var _ec = $('phoneQR');
-if (_fC && Z$.QR) {
+var _ed = $('phoneQR');
+if (_fE && Z$.QR) {
 var url = new URL('probe.html#' + s.code, location.href).toString();
-Z$.QR.draw(_ec, url, 4); _ec.hidden = false;
-} else _ec.hidden = true;
+Z$.QR.draw(_ed, url, 4); _ed.hidden = false;
+} else _ed.hidden = true;
 s.onstatus = function (st, d) {
 _cM(st, d);
  
  
  
-if (st === 'relay' || st === 'direct') { if (phone.unseen) { phone.unseen = false; _d6(); } }
+if (st === 'relay' || st === 'direct') { if (phone.unseen) { phone.unseen = false; _d7(); } }
 };
 s.onmessage = function (m) {
 if (m.t === 'z') { phoneRebase(); return; }
@@ -4427,23 +4429,23 @@ app.set(_b, true);
 _cM(s.state);
 }
 $('btnPhone').onclick = function () {
-_dZ('phoneModal');
+_d0('phoneModal');
 if (!Z$.Link) return;
 if (phoneLinked()) _cM(phone.session.state);
-else _iS();
+else _iU();
 };
 $('btnPhoneUnlink').onclick = function () {
 if (phone.session) { phone.session.close(); phone.session = null; }
 _cM('closed');
 $('phonePairing').hidden = false; $('phoneLinked').hidden = true;
-_dp();
+_dq();
 };
 app.hooks = {
 redraw: function () { _aG(); }, render: _aw, animateTo: animateTo, goToView: goToView,
 geo: function () { return geo; }, last: function () { return last; },
 applyCase: function (c) { R.setCase(c); afterCase(); },
 afterCase: afterCase, updateNearest: updateNearest, settleSoon: function () { app.settleSoon(); },
-setFeedbackView: function (v) { _gB(v); }, setResult: function (t) { _fO = t || ''; },
+setFeedbackView: function (v) { _gD(v); }, setResult: function (t) { _fQ = t || ''; },
 caseLong: caseLong, windowButtons: windowButtons, cancelAnim: cancelAnim
 };
  
@@ -4462,17 +4464,17 @@ try { var conv = localStorage.getItem('renalsim.convention'); if (conv) TTE.setC
 document.querySelectorAll('#convSeg button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-conv') === TTE.convention()); });
 _b6();
 TTE.setPosition('supine');
-_gC(true);
+_gE(true);
 _cS();
 windowButtons();
  
 app.states.ruq = TTE.clampState('ruq', Views.canon('rk-long').state);
 app.imgDepth = Views.BY['rk-long'].scoreDepth;
  
-(function _jK(i) {
+(function _jL(i) {
 if (i >= Views.LIST.length) return;
 Views.health(Views.LIST[i].id);
-setTimeout(function () { _jK(i + 1); }, 30);
+setTimeout(function () { _jL(i + 1); }, 30);
 })(0);
 _aw(true);
 app.settleSoon();  
@@ -4489,10 +4491,10 @@ function _c0(n) { return '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n); 
 function _k(x, d) { var m = Math.pow(10, d || 0); return Math.round(x * m) / m; }
 var _Q = $('echo');
 var saved = null;  
-var _fY = ['explore', 'acquire', 'measure'];
+var _f0 = ['explore', 'acquire', 'measure'];
  
 function setMode(m) {
-if (_fY.indexOf(m) < 0 || m === app.mode) return;
+if (_f0.indexOf(m) < 0 || m === app.mode) return;
 if (app.frozen) app.unfreeze();
 if (app.anim) H.cancelAnim();
 var from = app.mode;
@@ -4500,38 +4502,38 @@ if (from === 'explore') saved = R.getCase();
 if (from === 'measure') { app.hideCase = false; cal.active = null; _Q.style.cursor = ''; _Q.style.touchAction = ''; }
 app.mode = m;
 if (m === 'explore') { if (saved) { H.applyCase(saved); saved = null; } H.setFeedbackView(null); H.setResult(''); }
-_fY.forEach(function (k) {
+_f0.forEach(function (k) {
 var b = $(k + 'Body'); if (b) b.hidden = k !== m;
 document.body.classList.toggle('mode-' + k, k === m);
 });
 document.querySelectorAll('#modeTabs button').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-mode') === m); });
-if (m === 'acquire') _eq(_q.id || _f6());
-if (m === 'measure') _f5();
+if (m === 'acquire') _es(_q.id || _f8());
+if (m === 'measure') _f7();
 if (m === 'explore') { H.updateNearest(); H.redraw(); }
 }
 app.setMode = setMode;
 document.querySelectorAll('#modeTabs button').forEach(function (b) { b.onclick = function () { setMode(b.getAttribute('data-mode')); }; });
  
 var _q = { id: null, hints: 0, shown: false, last: null };
-function _eC(id) { var d = Profile.data(); return d.acquire[id] || { best: 0, tries: 0, passes: 0 }; }
-function _f6(_db) {
-var ids = Views.PLANES, i = _db ? ids.indexOf(_db) : -1, k;
+function _eF(id) { var d = Profile.data(); return d.acquire[id] || { best: 0, tries: 0, passes: 0 }; }
+function _f8(_dd) {
+var ids = Views.PLANES, i = _dd ? ids.indexOf(_dd) : -1, k;
 for (k = 1; k <= ids.length; k++) {  
-var id = ids[(i + k) % ids.length]; if (!_db || true) { if (!_eC(id).best) return id; }
+var id = ids[(i + k) % ids.length]; if (!_dd || true) { if (!_eF(id).best) return id; }
 }
 return ids[(i + 1) % ids.length];
 }
-function _eh() {
+function _ei() {
 var box = $('acqList'); box.innerHTML = '';
 Views.PLANES.forEach(function (id) {
-var v = Views.BY[id], a = _eC(id), b = document.createElement('button');
+var v = Views.BY[id], a = _eF(id), b = document.createElement('button');
 b.type = 'button'; b.className = 'tgt' + (id === _q.id ? ' on' : ''); b.setAttribute('data-target', id); b.setAttribute('aria-pressed', id === _q.id);
 b.innerHTML = '<span class="tn">' + _N(v.short) + '</span><span class="ts" title="' + (a.tries ? a.tries + ' tries, best ' + a.best + ' stars' : 'not tried') + '">' + (a.best ? _c0(a.best) : a.tries ? '☆☆☆' : '') + '</span>';
-b.onclick = function () { _eq(id); };
+b.onclick = function () { _es(id); };
 box.appendChild(b);
 });
 }
-function _eq(id) {
+function _es(id) {
 var v = Views.BY[id]; if (!v) return;
 _q.id = id; _q.hints = 0; _q.shown = false; _q.last = null;
 if (app.frozen) app.unfreeze();
@@ -4544,13 +4546,13 @@ $('acqHint').hidden = true; $('acqHint').textContent = '';
 $('acqResult').hidden = true; $('acqResult').innerHTML = '';
 $('btnAcqHint').textContent = 'Hint';
 H.setFeedbackView(v); H.setResult('');
-_eh();
+_ei();
 }
 function _cW(box, headline, lines, cls) {
 box.hidden = false; box.className = 'result-box ' + (cls || '');
 box.innerHTML = '<div class="rh">' + _N(headline) + '</div>' + lines.map(function (l) { return '<p class="rl ' + l.k + '">' + _N(l.t) + '</p>'; }).join('');
 }
-function _eB() {
+function _eE() {
 if (app.mode !== 'acquire' || !_q.id) return;
 var v = Views.BY[_q.id], st = Object.assign({}, app.state), _cv = _q.hints > 0;
 if (_q.shown) {
@@ -4565,7 +4567,7 @@ a.tries++; a.last = _g.stars; if (_g.pass) { a.passes++; a.best = Math.max(a.bes
 });
 _cW($('acqResult'), _g.headline, _g.lines.filter(function (l) { return l.k !== 'hint' || !_cv; }).map(function (l) { return l.k === 'hint' ? { k: 'ok', t: l.t } : l; }), _g.pass ? 'pass' : 'fail');
 H.setResult((_g.pass ? 'pass ' + _g.stars + ' stars' : 'not yet') + ' — ' + _g.headline + (_cv ? ' (hint used)' : ''));
-_eh();
+_ei();
 if (_g.pass) $('btnAcqNext').classList.add('primary'); else $('btnAcqNext').classList.remove('primary');
 }
 function acqHint() {
@@ -4577,22 +4579,22 @@ $('acqHint').hidden = false; $('acqHint').textContent = t;
 $('btnAcqHint').textContent = _q.hints > 1 ? 'Update the hint' : 'More specific hint';
 $('acqResult').hidden = true;
 }
-function _g5() {
+function _g7() {
 if (app.mode !== 'acquire') return;
 _q.shown = true; var v = Views.BY[_q.id];
 $('acqHint').hidden = false; $('acqHint').textContent = 'This is the standard view. A view you are shown does not count toward your score — press its name above to try it yourself.';
 $('acqResult').hidden = true;
 H.goToView(_q.id, 1600);
 }
-$('btnAcqCheck').onclick = _eB;
+$('btnAcqCheck').onclick = _eE;
 $('btnAcqHint').onclick = acqHint;
-$('btnAcqShow').onclick = _g5;
-$('btnAcqNext').onclick = function () { $('btnAcqNext').classList.remove('primary'); _eq(_f6(_q.id)); };
+$('btnAcqShow').onclick = _g7;
+$('btnAcqNext').onclick = function () { $('btnAcqNext').classList.remove('primary'); _es(_f8(_q.id)); };
 document.addEventListener('keydown', function (e) {
 if (e.key !== 'Enter' || app.mode !== 'acquire') return;
 var tag = e.target && e.target.tagName;
 if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'A') return;
-e.preventDefault(); _eB();
+e.preventDefault(); _eE();
 });
  
 var _p = { kind: 'kidney', side: 'right', shape: null, sub: {}, lr: {}, own: false };
@@ -4604,22 +4606,22 @@ lat: { label: 'Width, side to side', view: 'bl-trans', where: 'transverse bladde
 ap: { label: 'Depth, front to back', view: 'bl-trans', where: 'transverse bladder view', verb: 'walls' },
 cc: { label: 'Length, head to foot', view: 'bl-sag', where: 'sagittal bladder view', verb: 'ends' }
 };
-var _gG = ['kR', 'kL', 'lat', 'ap', 'cc'];
-function _gs() {
+var _gI = ['kR', 'kL', 'lat', 'ap', 'cc'];
+function _gu() {
 cal.slots = {}; cal.active = null; cal.hover = null; _p.sub = {}; _p.lr = {};
-_p.shape = null; _gr();
+_p.shape = null; _gt();
 $('msrResult').hidden = true; $('msrLR').hidden = true;
 H.setFeedbackView(null); H.setResult('');
 _1();
 H.updateNearest();
 }
-function _f5() { H.applyCase(C.randomCase()); app.hideCase = true; _p.own = false; _gs(); _eQ(); }
-function _iL() { if (!saved) return; H.applyCase(saved); app.hideCase = false; _p.own = true; _gs(); _eQ(); H.redraw(); }
-function _eQ() {
+function _f7() { H.applyCase(C.randomCase()); app.hideCase = true; _p.own = false; _gu(); _eT(); }
+function _iN() { if (!saved) return; H.applyCase(saved); app.hideCase = false; _p.own = true; _gu(); _eT(); H.redraw(); }
+function _eT() {
 $('msrCaseNote').textContent = _p.own ? 'You are measuring the case you built in Explore, so its summary is on the screen.' : 'The case is hidden.';
 $('btnMsrOwn').setAttribute('aria-pressed', !!_p.own);
 }
-function _jf(k) {
+function _jh(k) {
 _p.kind = k; cal.active = null;
 $('msrKidney').hidden = k !== 'kidney'; $('msrBladder').hidden = k !== 'bladder';
 document.querySelectorAll('#msrKind button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mk') === k); });
@@ -4627,17 +4629,17 @@ $('msrResult').hidden = true;
 if (!app.frozen) app.setWindow(k === 'bladder' ? 'pelvis' : (_p.side === 'right' ? 'ruq' : 'luq'));
 _1();
 }
-function _jg(s) {
+function _ji(s) {
 _p.side = s; cal.active = null; $('msrResult').hidden = true;
 document.querySelectorAll('#msrSide button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-ms') === s); });
 if (!app.frozen) app.setWindow(s === 'right' ? 'ruq' : 'luq');
 app.setKidneySide(s);
 _1();
 }
-document.querySelectorAll('#msrKind button').forEach(function (b) { b.onclick = function () { _jf(b.getAttribute('data-mk')); }; });
-document.querySelectorAll('#msrSide button').forEach(function (b) { b.onclick = function () { _jg(b.getAttribute('data-ms')); }; });
-$('btnMsrNew').onclick = _f5;
-$('btnMsrOwn').onclick = _iL;
+document.querySelectorAll('#msrKind button').forEach(function (b) { b.onclick = function () { _jh(b.getAttribute('data-mk')); }; });
+document.querySelectorAll('#msrSide button').forEach(function (b) { b.onclick = function () { _ji(b.getAttribute('data-ms')); }; });
+$('btnMsrNew').onclick = _f7;
+$('btnMsrOwn').onclick = _iN;
 document.querySelectorAll('[data-mgo]').forEach(function (b) { b.onclick = function () { if (app.frozen) app.unfreeze(); H.goToView(b.getAttribute('data-mgo'), 1500); }; });
  
 (function () {
@@ -4645,12 +4647,12 @@ var box = $('msrShape'); box.innerHTML = '';
 C.shapeList().forEach(function (s) {
 var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-shape', s.key); b.setAttribute('aria-pressed', 'false');
 b.innerHTML = _N(s.name.charAt(0).toUpperCase() + s.name.slice(1)) + '<br><small>' + s.f + '</small>';
-b.onclick = function () { _p.shape = s.key; _gr(); _1(); };
+b.onclick = function () { _p.shape = s.key; _gt(); _1(); };
 box.appendChild(b);
 });
 })();
-function _gr() { document.querySelectorAll('#msrShape button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-shape') === _p.shape); }); }
-function _hq() {
+function _gt() { document.querySelectorAll('#msrShape button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-shape') === _p.shape); }); }
+function _hs() {
 [['msrSlotsK', ['kR', 'kL']], ['msrSlotsB', ['lat', 'ap', 'cc']]].forEach(function (g) {
 var box = $(g[0]); box.innerHTML = '';
 g[1].forEach(function (name) {
@@ -4664,7 +4666,7 @@ $('msrClr-' + name).onclick = function () { delete cal.slots[name]; if (cal.acti
 });
 });
 }
-_hq();
+_hs();
 function arm(name) {
 cal.active = name; cal.hover = null; cal.drag = null;
 if (!app.frozen) app.freeze();
@@ -4680,7 +4682,7 @@ return 'Drag either end to adjust, or click away from the ends to start again.';
 }
 function _as(s) { return s && s.a && s.b ? C.dist(s.a, s.b) : null; }
 function _1() {
-_gG.forEach(function (name) {
+_gI.forEach(function (name) {
 var s = cal.slots[name], mm = _as(s), row = $('slot-' + name); if (!row) return;
 $('msrVal-' + name).textContent = mm != null ? _k(mm) + ' mm' : '—';
 row.classList.toggle('on', cal.active === name);
@@ -4701,49 +4703,49 @@ _Q.style.touchAction = cal.active && app.frozen && app.mode === 'measure' ? 'non
 }
 app.measureState = function () { return { kind: _p.kind, side: _p.side, shape: _p.shape, active: cal.active, slots: JSON.parse(JSON.stringify(cal.slots, function (k, v) { return k === 'fr' ? undefined : v; })) }; };
  
-function _gM(e) {
+function _gO(e) {
 var g = H.geo(), _cR = _Q.getBoundingClientRect(); if (!g) return null;
 return [(e.clientX - _cR.left - g.ax) / g.s, (e.clientY - _cR.top - g.ay) / g.s];
 }
 function _b4(p, g) { return [g.ax + p[0] * g.s, g.ay + p[1] * g.s]; }
 function near(p, q, g) { var a = _b4(p, g), b = _b4(q, g); return Math.hypot(a[0] - b[0], a[1] - b[1]); }
-function _fb(name) {
+function _fd(name) {
 var s = cal.slots[name]; if (!s || !s.a || !s.b) return;
 var nv = Views.nearestPose(app.frozen.pose); s.view = nv.view ? nv.view.id : null;
 s.fr = app.frozen; s.mm = C.dist(s.a, s.b);
 }
 _Q.addEventListener('pointerdown', function (e) {
 if (app.mode !== 'measure' || !app.frozen || !cal.active) return;
-var p = _gM(e), g = H.geo(); if (!p || !g) return;
+var p = _gO(e), g = H.geo(); if (!p || !g) return;
 var s = cal.slots[cal.active];
 if (s && s.img === app.frozen.id && s.a && s.b) {  
 var _ci = near(p, s.a, g), _cj = near(p, s.b, g);
 if (Math.min(_ci, _cj) <= 16) { cal.drag = _ci <= _cj ? 'a' : 'b'; _Q.setPointerCapture(e.pointerId); e.preventDefault(); return; }
 cal.slots[cal.active] = s = { img: app.frozen.id, a: p, b: null }; cal.hover = p;
-} else if (s && s.img === app.frozen.id && s.a && !s.b) { s.b = p; _fb(cal.active); cal.hover = null; }
+} else if (s && s.img === app.frozen.id && s.a && !s.b) { s.b = p; _fd(cal.active); cal.hover = null; }
 else { cal.slots[cal.active] = { img: app.frozen.id, a: p, b: null }; cal.hover = p; }
 e.preventDefault(); _1(); H.redraw();
 });
 _Q.addEventListener('pointermove', function (e) {
 if (app.mode !== 'measure' || !app.frozen || !cal.active) return;
-var s = cal.slots[cal.active], p = _gM(e); if (!p) return;
-if (cal.drag && s) { s[cal.drag] = p; _fb(cal.active); _1(); H.redraw(); }
+var s = cal.slots[cal.active], p = _gO(e); if (!p) return;
+if (cal.drag && s) { s[cal.drag] = p; _fd(cal.active); _1(); H.redraw(); }
 else if (s && s.img === app.frozen.id && s.a && !s.b) { cal.hover = p; H.redraw(); }
 });
-function _e7(e) { if (cal.drag) { cal.drag = null; try { _Q.releasePointerCapture(e.pointerId); } catch (x) {   } _1(); } }
-_Q.addEventListener('pointerup', _e7); _Q.addEventListener('pointercancel', _e7);
+function _e9(e) { if (cal.drag) { cal.drag = null; try { _Q.releasePointerCapture(e.pointerId); } catch (x) {   } _1(); } }
+_Q.addEventListener('pointerup', _e9); _Q.addEventListener('pointercancel', _e9);
 app.overlay = function (ctx, g) {
 if (app.mode !== 'measure' || !app.frozen || !g) return;
-_gG.forEach(function (name) {
+_gI.forEach(function (name) {
 var s = cal.slots[name]; if (!s || s.img !== app.frozen.id || !s.a) return;
 var on = name === cal.active, col = on ? '#f2ae2e' : '#7fe0ff', a = _b4(s.a, g), b = s.b ? _b4(s.b, g) : (on && cal.hover ? _b4(cal.hover, g) : null);
 ctx.save(); ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.fillStyle = col;
 if (b) {
 ctx.setLineDash(s.b ? [] : [5, 4]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.setLineDash([]);
 var mm = s.b ? C.dist(s.a, s.b) : C.dist(s.a, cal.hover), _aj = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
-var _4 = _aj + Math.sin(ang) * 12, _gR = my - Math.cos(ang) * 12;
+var _4 = _aj + Math.sin(ang) * 12, _gT = my - Math.cos(ang) * 12;
 ctx.font = '600 12px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(_k(mm) + ' mm', _4, _gR); ctx.fillStyle = col; ctx.fillText(_k(mm) + ' mm', _4, _gR);
+ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(_k(mm) + ' mm', _4, _gT); ctx.fillStyle = col; ctx.fillText(_k(mm) + ' mm', _4, _gT);
 }
 [a, s.b ? b : null].forEach(function (q) {
 if (!q) return;
@@ -4754,15 +4756,15 @@ ctx.restore();
 });
 };
  
-var _g3 = app.unfreeze;
-app.unfreeze = function () { _g3(); if (app.mode === 'measure') _1(); };
-var _g2 = app.freeze;
-app.freeze = function () { _g2(); if (app.mode === 'measure') _1(); };
+var _g5 = app.unfreeze;
+app.unfreeze = function () { _g5(); if (app.mode === 'measure') _1(); };
+var _g4 = app.freeze;
+app.freeze = function () { _g4(); if (app.mode === 'measure') _1(); };
  
-function _eO(key, passed, _hL) {
+function _eR(key, passed, _hN) {
 Profile.update(function (d) {
 var m = d.measure || (d.measure = { n: 0, passed: 0, best: null, last: null }), _b = m[key] || (m[key] = { n: 0, passed: 0, last: null });
-_b.n++; if (passed) _b.passed++; _b.last = _hL; m.n = (m.n || 0) + 1; if (passed) m.passed = (m.passed || 0) + 1;
+_b.n++; if (passed) _b.passed++; _b.last = _hN; m.n = (m.n || 0) + 1; if (passed) m.passed = (m.passed || 0) + 1;
 });
 }
 $('btnMsrSubmitK').onclick = function () {
@@ -4770,7 +4772,7 @@ var side = _p.side, name = side === 'right' ? 'kR' : 'kL', s = cal.slots[name], 
 var design = R.getCase()[side].length, img = C.kidneyImage(s.fr, side), _g = C.scoreKidney(side, design, mm, img);
 if (s.view !== _aT[name].view) _g.lines.push({ k: 'warn', t: 'You measured on a picture that is not the standard long-axis view of this kidney (' + (s.view ? 'it is closer to the ' + Views.BY[s.view].name.toLowerCase() : 'it is not a standard view') + '), which is why the length can be wrong.' });
 _p.sub[side] = { mm: mm, design: design };
-_eO('kidney', _g.pass, _g.err * 100);
+_eR('kidney', _g.pass, _g.err * 100);
 _cW($('msrResult'), (_g.pass ? 'Within ±10 %' : 'Outside ±10 %') + ' — ' + (side === 'right' ? 'right' : 'left') + ' kidney', _g.lines, _g.pass ? 'pass' : 'fail');
 H.setResult('kidney length ' + side + ': measured ' + _k(mm) + ' mm, truth ' + design + ' mm, ' + (_g.pass ? 'pass' : 'outside tolerance'));
 var both = _p.sub.right && _p.sub.left;
@@ -4784,13 +4786,13 @@ $('btnMsrSubmitB').onclick = function () {
 var D = { lat: _as(cal.slots.lat), ap: _as(cal.slots.ap), cc: _as(cal.slots.cc) }; if (D.lat == null || D.ap == null || D.cc == null || !_p.shape) return;
 var _g = C.scoreBladder(D, _p.shape, R.bladder());
 ['lat', 'ap', 'cc'].forEach(function (k) { var s = cal.slots[k]; if (s && s.view !== _aT[k].view) _g.lines.push({ k: 'warn', t: _aT[k].label + ' was measured on a picture that is not the ' + _aT[k].where + ' (' + (s.view ? 'it is closer to the ' + Views.BY[s.view].name.toLowerCase() : 'it is not a standard view') + ').' }); });
-_eO('bladder', _g.pass, _g.err * 100);
+_eR('bladder', _g.pass, _g.err * 100);
 _cW($('msrResult'), (_g.pass ? 'Within ±20 %' : 'Outside ±20 %') + ' — bladder volume', _g.lines, _g.pass ? 'pass' : 'fail');
 H.setResult('bladder volume: estimate ' + _k(_g.est) + ' mL, counted ' + _k(_g.truth) + ' mL, shape ' + _p.shape + ', ' + (_g.pass ? 'pass' : 'outside tolerance'));
 $('msrLR').hidden = true;
 };
  
-_eh();
+_ei();
 _1();
 })(typeof window !== 'undefined' ? window : globalThis);
 
