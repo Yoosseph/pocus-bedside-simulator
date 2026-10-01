@@ -1,8 +1,9 @@
 # Bedside Ultrasound (yoseph-renal)
 
-A 3D adult patient lying on a hospital bed in a light studio. Pick a region — right flank, left
-flank, suprapubic — and the camera flies in; later phases put a probe on the skin that drives
-Yuriy's renal-GU ultrasound engine (`js/`, loaded unchanged).
+A layered 3D adult patient (skin, muscles, vessels, nerves, organs, skeleton) on a hospital bed
+in a light studio. Pick a region — right flank, left flank, suprapubic — and the camera dives in,
+peels the layers over the window and puts a probe on the skin that drives Yuriy's
+renal-GU ultrasound engine (`js/`, loaded unchanged in a Web Worker).
 
 Start here: `handoff.md` (state and next steps), `CLAUDE.md` (rules), `SOURCES.md`, `SPEC.md`.
 
@@ -13,6 +14,9 @@ npm test             # unit tests (vitest)
 npm run build        # typecheck + production build into dist/
 npm run shots        # screenshots of fixed states of dist/ (Playwright; set CHROMIUM if needed)
 npm run engine:verify   # the ultrasound engine's own checks + the engine lock
+npm run assets:fetch && npm run assets:build   # rebuild public/models/male from BodyParts3D 4.0
 ```
 
-Keys: `1` `2` `3` regions · `0`/`Esc` bedside · `S` skin · `K` skeleton · `O` organs · `+`/`-` zoom.
+Keys: `1` `2` `3` regions · `0`/`Esc`/`B` bedside · `p`/`P` peel/restore · `i` isolate · `l` labels.
+In a region: arrows slide · `Q`/`E` rotate · `W`/`S` fan · `A`/`D` rock · `Z`/`X` press ·
+`[`/`]` depth · `F`/space freeze · `R` reset. Drag the probe on the skin; wheel over it rotates.
