@@ -237,7 +237,7 @@
       </div>
 
       <div id="measureBody" class="mode-body" hidden>
-        <div class="mode-head"><h3>Measure</h3><p class="caption">The case is hidden. Get the view, <b>Freeze</b> it, place two calipers on the picture, then <b>Submit</b>.</p></div>
+        <div class="mode-head"><h3>Measure</h3><p class="caption"><span id="msrCaseNote">The case is hidden.</span> Get the view, <b>Freeze</b> it, place two calipers on the picture, then <b>Submit</b>.</p></div>
         <div class="seg full" id="msrKind" role="group" aria-label="What to measure">
           <button type="button" data-mk="kidney" aria-pressed="true">Kidney length</button>
           <button type="button" data-mk="bladder" aria-pressed="false">Bladder volume</button>
@@ -264,7 +264,7 @@
         </div>
         <p class="caption" id="msrStatus" aria-live="polite"></p>
         <div class="result-box" id="msrResult" aria-live="polite" hidden></div>
-        <div class="row"><button class="btn" id="btnMsrNew" title="A new hidden case to measure">New random case</button></div>
+        <div class="row wrap"><button class="btn" id="btnMsrNew" title="A new hidden case to measure">New random case</button><button class="btn toggle" id="btnMsrOwn" aria-pressed="false" title="Measure the case you built in Explore — its summary stays on the screen">Measure my Explore case</button></div>
       </div>
 
       <div class="field">
@@ -283,7 +283,7 @@
 <footer class="foot">
   <p><strong>Teaching model only</strong> — not a diagnostic device or clinical decision tool. The anatomy is schematic and the images are computed, not recorded; tissue appearance, sizes and depths are approximations. The low-urine-output algorithm this app will teach is a heuristic, not a diagnosis.</p>
   <p class="credit">Created by Yuriy Bronshteyn, MD, FASE, with co-creators Ben Smith, MD; Ryan Martin; Yoseph Naoom; and Nitin Mehdiratta, MD.</p>
-  <p class="copyright">v0.7 · Last updated: October 2026 · © 2026 Yuriy Bronshteyn. All rights reserved.</p>
+  <p class="copyright">v0.7.1 · Last updated: October 2026 · © 2026 Yuriy Bronshteyn. All rights reserved.</p>
   <p>Proprietary software. No part of this application — source code, content, text, images or design — may be copied, reproduced, modified, redistributed or used to create derivative works without the prior written permission of the copyright holder.</p>
   <p>For teaching only; not medical advice and not a diagnostic device.</p>
 </footer>

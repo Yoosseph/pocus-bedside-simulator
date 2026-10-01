@@ -44,7 +44,7 @@
     });
     document.querySelectorAll('#modeTabs button').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-mode') === m); });
     if (m === 'acquire') startTarget(acq.id || nextTargetId());
-    if (m === 'measure') { app.hideCase = true; newMeasureCase(); }
+    if (m === 'measure') newMeasureCase();
     if (m === 'explore') { H.updateNearest(); H.redraw(); }
   }
   app.setMode = setMode;
@@ -135,7 +135,7 @@
   });
 
   /* ================= MEASURE ================= */
-  var msr = { kind: 'kidney', side: 'right', shape: null, sub: {}, lr: {} };
+  var msr = { kind: 'kidney', side: 'right', shape: null, sub: {}, lr: {}, own: false };
   var cal = { active: null, slots: {}, hover: null, drag: null };
   var SLOTS = {
     kR: { label: 'Right kidney, pole to pole', view: 'rk-long', where: 'long-axis view of the right kidney', verb: 'poles' },
@@ -146,14 +146,21 @@
   };
   var SLOT_ORDER = ['kR', 'kL', 'lat', 'ap', 'cc'];
 
-  function newMeasureCase() {
-    H.applyCase(C.randomCase());
+  function resetMeasure() {
     cal.slots = {}; cal.active = null; cal.hover = null; msr.sub = {}; msr.lr = {};
     msr.shape = null; renderShape();
     $('msrResult').hidden = true; $('msrLR').hidden = true;
     H.setFeedbackView(null); H.setResult('');
     renderMeasure();
     H.updateNearest();
+  }
+  function newMeasureCase() { H.applyCase(C.randomCase()); app.hideCase = true; msr.own = false; resetMeasure(); caseNote(); }
+  /* the case the learner built in Explore: the truth is then on the screen (they chose it), which is
+     the point — measure a case you know, and see how far a measurement is from what you built */
+  function ownCase() { if (!saved) return; H.applyCase(saved); app.hideCase = false; msr.own = true; resetMeasure(); caseNote(); H.redraw(); }
+  function caseNote() {
+    $('msrCaseNote').textContent = msr.own ? 'You are measuring the case you built in Explore, so its summary is on the screen.' : 'The case is hidden.';
+    $('btnMsrOwn').setAttribute('aria-pressed', !!msr.own);
   }
   function setKind(k) {
     msr.kind = k; cal.active = null;
@@ -173,6 +180,7 @@
   document.querySelectorAll('#msrKind button').forEach(function (b) { b.onclick = function () { setKind(b.getAttribute('data-mk')); }; });
   document.querySelectorAll('#msrSide button').forEach(function (b) { b.onclick = function () { setSide(b.getAttribute('data-ms')); }; });
   $('btnMsrNew').onclick = newMeasureCase;
+  $('btnMsrOwn').onclick = ownCase;
   document.querySelectorAll('[data-mgo]').forEach(function (b) { b.onclick = function () { if (app.frozen) app.unfreeze(); H.goToView(b.getAttribute('data-mgo'), 1500); }; });
 
   /* the shape factor buttons: the paper's four, in its order */

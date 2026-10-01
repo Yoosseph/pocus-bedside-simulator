@@ -214,6 +214,50 @@ function serve(dir) {
   await page.click('#btnMsrNew'); await settle(900);
   ok(!(await visible('#msrResult')) && (await page.$eval('#msrVal-lat', e => e.textContent)) === '—', 'New random case clears the calipers and the result');
 
+  console.log('— Measure on the Explore case (Yuriy, 1 Oct) —');
+  await page.click('#btnMsrOwn'); await settle(800);
+  ok((await caseJson()) === mine, 'the case built in Explore is the one being measured');
+  ok((await page.$eval('#scrCase', e => e.textContent)) !== '' && /Explore/.test(await page.$eval('#msrCaseNote', e => e.textContent)), 'its summary is shown on the screen, and the panel says so');
+  await page.click('#btnMsrNew'); await settle(800);
+  ok((await page.$eval('#scrCase', e => e.textContent)) === '' && (await caseJson()) !== mine, 'New random case hides the case again');
+  await page.click('#modeTabs button[data-mode="explore"]'); await settle(800);
+  ok((await caseJson()) === mine, 'and Explore still gets the learner\'s case back');
+  await page.click('#modeTabs button[data-mode="measure"]'); await settle(800);
+
+  console.log('— rotating the probe by mouse on the body drawing (Yuriy, 1 Oct: "rotation is insanely painful", flanks only) —');
+  await page.click('#modeTabs button[data-mode="explore"]'); await settle(700);
+  const rotDrag = async (win, st) => {
+    await ev(`window.RenalApp.setWindow('${win}'); window.RenalApp.set(${JSON.stringify(st)}, true)`); await settle(500);
+    const knob = () => page.$eval('.torso-svg .knob', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    const c = await page.$eval('.torso-svg .ring', e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    const footAng = () => page.$eval('.torso-svg .foot', e => parseFloat(/rotate\((-?[\d.]+)\)/.exec(e.parentNode.getAttribute('transform'))[1]));
+    const k0 = await knob(), R = Math.hypot(k0[0] - c[0], k0[1] - c[1]), a0 = Math.atan2(k0[1] - c[1], k0[0] - c[0]), r0 = (await state()).rot;
+    let worstKnob = 0, worstFoot = 0, rotErr = 0, f0 = await footAng(), prev = f0;
+    await page.mouse.move(k0[0], k0[1]); await page.mouse.down();
+    for (const deg of [1.5, 3, 4.5, 6, 8, 10]) {                 // a few degrees of pointer travel, in small steps
+      const a = a0 + deg * Math.PI / 180, px = c[0] + R * Math.cos(a), py = c[1] + R * Math.sin(a);
+      await page.mouse.move(px, py, { steps: 2 }); await settle(70);
+      const k = await knob(), f = await footAng();
+      worstKnob = Math.max(worstKnob, Math.hypot(k[0] - px, k[1] - py));
+      worstFoot = Math.max(worstFoot, Math.abs(((f - prev + 540) % 360) - 180)); prev = f;
+      rotErr = Math.max(rotErr, Math.abs(((((await state()).rot - r0) + deg) + 540) % 360 - 180));   // the screen's clockwise is the app's negative
+    }
+    await page.mouse.up(); await settle(200);
+    return { worstKnob, worstFoot, rotErr };
+  };
+  for (const [win, st, label] of [
+    ['ruq', { u: 0, v: -200, rot: 13, fan: -24, rock: 15 }, 'right kidney long axis'], ['ruq', { u: 0, v: -200, rot: -90, fan: 10, rock: -31 }, 'right kidney short axis'],
+    ['ruq', { u: 0, v: -200, rot: -90, fan: 0, rock: 0 }, 'the flat phone start (transverse)'], ['luq', { u: 0, v: -185, rot: 89, fan: -9, rock: -30 }, 'left kidney short axis'],
+    ['luq', { u: 0, v: -185, rot: 0, fan: 0, rock: 0 }, 'left flank home'], ['pelvis', { u: -12, v: -362, rot: 0, fan: 0, rock: 0, press: 4 }, 'suprapubic home']]) {
+    const r = await rotDrag(win, st);
+    ok(r.worstKnob < 8 && r.worstFoot < 25 && r.rotErr < 1.5, `${win} ${label}: a 10° drag keeps the knob under the pointer (${r.worstKnob.toFixed(1)} px), turns the probe one-for-one (error ${r.rotErr.toFixed(2)}°) and the footprint never jumps (${r.worstFoot.toFixed(0)}° at most)`);
+  }
+  // the footprint shortens as the indicator tips toward the viewer: the transverse position is visible on the body view
+  const len = async (rot) => { await ev(`window.RenalApp.setWindow('ruq'); window.RenalApp.set({ u: 0, v: -200, rot: ${rot}, fan: 0, rock: 0 }, true)`); await settle(400); return page.$eval('.torso-svg .foot', e => parseFloat(/scale\(([\d.]+)/.exec(e.parentNode.getAttribute('transform'))[1])); };
+  const lg = await len(0), tr = await len(-90), lg2 = await len(-180);
+  ok(lg > 0.95 && tr < 0.4 && lg2 > 0.95, `right flank: the footprint is full length along the body at rot 0 (${lg}), a short block with the ⊙ at the transverse position (${tr}), full length again at 180° (${lg2})`);
+  await page.click('#modeTabs button[data-mode="measure"]'); await settle(500); await page.click('#modeTabs button[data-mode="explore"]'); await settle(500);
+
   console.log('— 390 px, both modes, light and dark —');
   for (const theme of ['light', 'dark']) {
     await page.evaluate(`document.documentElement.setAttribute('data-theme','${theme}')`);

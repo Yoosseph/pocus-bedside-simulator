@@ -2,7 +2,7 @@
 (function (_d) {
 'use strict';
 var Z$ = _d.Z$ || (_d.Z$ = {});
-var _ch = Math.PI / 180, _ee = 180 / Math.PI;
+var _ch = Math.PI / 180, _ef = 180 / Math.PI;
  
 function quatFromEuler(alpha, beta, gamma) {
 var a = (alpha || 0) * _ch / 2, b = (beta || 0) * _ch / 2, g = (gamma || 0) * _ch / 2;
@@ -15,8 +15,8 @@ cb * _aF * _ce - _E * _aS * _cU
 ];
 }
  
-function adjustForScreen(q, _ek) {
-var h = -(_ek || 0) * _ch / 2, c = Math.cos(h), s = Math.sin(h);
+function adjustForScreen(q, _el) {
+var h = -(_el || 0) * _ch / 2, c = Math.cos(h), s = Math.sin(h);
 return [  
 q[0] * c + q[1] * s,
 q[1] * c - q[0] * s,
@@ -39,7 +39,7 @@ for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++)
 _b[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
 return _b;
 }
-function _ht(x) { return x < -1 ? -1 : x > 1 ? 1 : x; }
+function _hw(x) { return x < -1 ? -1 : x > 1 ? 1 : x; }
  
 function decompose(M) {
  
@@ -47,20 +47,20 @@ var n = [-M[1], -M[4], -M[7]], i = [M[0], M[3], M[6]];
  
 var _bl = [n[0], n[2], -n[1]], _Y = [i[0], i[2], -i[1]];
 var _dy = [_bl[1] * _Y[2] - _bl[2] * _Y[1], _bl[2] * _Y[0] - _bl[0] * _Y[2], _bl[0] * _Y[1] - _bl[1] * _Y[0]];
-var fan = Math.asin(_ht(_dy[2]));
+var fan = Math.asin(_hw(_dy[2]));
 var rot = Math.atan2(-_dy[0], _dy[1]);
-var _bd = Math.cos(rot), sr = Math.sin(rot), _L = Math.sin(fan), _hr = Math.cos(fan);
-var _bh = [_bd, sr, 0], n2 = [sr * _L, -_bd * _L, _hr];
+var _bd = Math.cos(rot), sr = Math.sin(rot), _L = Math.sin(fan), _hu = Math.cos(fan);
+var _bh = [_bd, sr, 0], n2 = [sr * _L, -_bd * _L, _hu];
 var rock = Math.atan2(-(_Y[0] * n2[0] + _Y[1] * n2[1] + _Y[2] * n2[2]),
 _Y[0] * _bh[0] + _Y[1] * _bh[1] + _Y[2] * _bh[2]);
-return { rot: rot * _ee, fan: fan * _ee, rock: rock * _ee };
+return { rot: rot * _ef, fan: fan * _ef, rock: rock * _ef };
 }
 function Tracker() {
 this.q = null; this.M0T = null;
 }
-Tracker.prototype.feed = function (alpha, beta, gamma, _ek) {
+Tracker.prototype.feed = function (alpha, beta, gamma, _el) {
 if (alpha == null && beta == null && gamma == null) return;
-this.q = adjustForScreen(quatFromEuler(alpha, beta, gamma), _ek);
+this.q = adjustForScreen(quatFromEuler(alpha, beta, gamma), _el);
 if (!this.M0T) this.zero();  
 };
 Tracker.prototype.zero = function () {
@@ -78,7 +78,7 @@ matT: matT, matMul: matMul, decompose: decompose, Tracker: Tracker };
 (function (_d) {
 'use strict';
 var Z$ = _d.Z$ || (_d.Z$ = {});
-var _hl = [
+var _ho = [
 'wss://broker.emqx.io:8084/mqtt',
 'wss://broker.hivemq.com:8884/mqtt',
 'wss://test.mosquitto.org:8081/mqtt'
@@ -93,7 +93,7 @@ for (i = 0; i < n; i++) s += _dd[b[i] % A];
 return s;
 }
  
-function _gP(s) {
+function _gS(s) {
 var out = [], i, c;
 for (i = 0; i < s.length; i++) {
 c = s.charCodeAt(i);
@@ -103,10 +103,10 @@ else out.push(224 | c >> 12, 128 | (c >> 6) & 63, 128 | c & 63);
 }
 return out;
 }
-function _c1(s) { var b = _gP(s); return [b.length >> 8, b.length & 255].concat(b); }
-function _i2(n) { var out = []; do { var d = n % 128; n = Math.floor(n / 128); out.push(n ? d | 128 : d); } while (n); return out; }
-function _bQ(type, body) { return new Uint8Array([type].concat(_i2(body.length)).concat(body)); }
-function _cF(url, _iG, _cJ, _iF) {
+function _c1(s) { var b = _gS(s); return [b.length >> 8, b.length & 255].concat(b); }
+function _i6(n) { var out = []; do { var d = n % 128; n = Math.floor(n / 128); out.push(n ? d | 128 : d); } while (n); return out; }
+function _bQ(type, body) { return new Uint8Array([type].concat(_i6(body.length)).concat(body)); }
+function _cF(url, _iJ, _cJ, _iI) {
 var self = this;
 this.ok = false; this.closed = false; this.pid = 1;
 var ws;
@@ -114,35 +114,35 @@ try { ws = new WebSocket(url, 'mqtt'); } catch (e) { setTimeout(_cJ, 0); return;
 this.ws = ws;
 ws.binaryType = 'arraybuffer';
 var _X = new Uint8Array(0);
-var _eV = setTimeout(function () { self.close(); _cJ(); }, 6000);
+var _eX = setTimeout(function () { self.close(); _cJ(); }, 6000);
 ws.onopen = function () {
 var body = _c1('MQTT').concat([4, 2, 0, 60]).concat(_c1('pcs-' + makeCode(8).toLowerCase()));
 ws.send(_bQ(0x10, body));
 };
-ws.onclose = ws.onerror = function () { if (self.closed) return; self.closed = true; clearTimeout(_eV); clearInterval(self.ping); _cJ(); };
+ws.onclose = ws.onerror = function () { if (self.closed) return; self.closed = true; clearTimeout(_eX); clearInterval(self.ping); _cJ(); };
 ws.onmessage = function (_w) {
-var _dX = new Uint8Array(_X.length + _w.data.byteLength);
-_dX.set(_X); _dX.set(new Uint8Array(_w.data), _X.length); _X = _dX;
+var _dY = new Uint8Array(_X.length + _w.data.byteLength);
+_dY.set(_X); _dY.set(new Uint8Array(_w.data), _X.length); _X = _dY;
 for (; ;) {  
 if (_X.length < 2) return;
-var _f1 = 1, len = 0, pos = 1, d;
+var _f3 = 1, len = 0, pos = 1, d;
 do {
 if (pos >= _X.length) return;
-d = _X[pos++]; len += (d & 127) * _f1; _f1 *= 128;
+d = _X[pos++]; len += (d & 127) * _f3; _f3 *= 128;
 } while (d & 128);
 if (_X.length < pos + len) return;
 var type = _X[0] >> 4, body = _X.subarray(pos, pos + len);
 _X = _X.slice(pos + len);
 if (type === 2) {  
-clearTimeout(_eV);
-if (body[1] === 0) { self.ok = true; self.ping = setInterval(function () { try { ws.send(_bQ(0xC0, [])); } catch (e) { } }, 25000); _iG(); }
+clearTimeout(_eX);
+if (body[1] === 0) { self.ok = true; self.ping = setInterval(function () { try { ws.send(_bQ(0xC0, [])); } catch (e) { } }, 25000); _iJ(); }
 else { self.close(); _cJ(); }
 } else if (type === 3) {  
 var tl = body[0] << 8 | body[1], _a7 = '', i;
 for (i = 0; i < tl; i++) _a7 += String.fromCharCode(body[2 + i]);
-var _ge = body.subarray(2 + tl), _ax = '';
-try { _ax = decodeURIComponent(escape(String.fromCharCode.apply(null, _ge))); } catch (e) { _ax = String.fromCharCode.apply(null, _ge); }
-_iF(_a7, _ax);
+var _gg = body.subarray(2 + tl), _ax = '';
+try { _ax = decodeURIComponent(escape(String.fromCharCode.apply(null, _gg))); } catch (e) { _ax = String.fromCharCode.apply(null, _gg); }
+_iI(_a7, _ax);
 }
 }
 };
@@ -152,7 +152,7 @@ var body = [this.pid >> 8, this.pid & 255].concat(_c1(_a7)).concat([0]); this.pi
 try { this.ws.send(_bQ(0x82, body)); } catch (e) { }
 };
 _cF.prototype.pub = function (_a7, text) {
-var body = _c1(_a7).concat(_gP(text));
+var body = _c1(_a7).concat(_gS(text));
 try { this.ws.send(_bQ(0x30, body)); } catch (e) { }
 };
 _cF.prototype.close = function () {
@@ -161,7 +161,7 @@ try { this.ws.send(_bQ(0xE0, [])); } catch (e) { }
 try { this.ws.close(); } catch (e) { }
 };
  
-var _gt = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
+var _gw = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
 function _U(role, code, _at) {
 var self = this;
 _at = _at || {};
@@ -174,26 +174,26 @@ this._base = 'renal1/' + code;
 this._role = role;
 this._peerSeen = 0; this._dc = null; this._pc = null; this._mq = null;
 this._closed = false;
-var brokers = (_at.brokers || _hl).slice(), _s = 0;
-function _gL() {
+var brokers = (_at.brokers || _ho).slice(), _s = 0;
+function _gO() {
 if (self._closed) return;
 if (_s >= brokers.length) { self._set('failed', 'No pairing server reachable — check the internet connection.'); return; }
 var url = brokers[_s++];
-var _dT = new _cF(url,
+var _dU = new _cF(url,
 function () {  
-self._mq = _dT;
-_dT.sub(self._base + self._mine);
+self._mq = _dU;
+_dU.sub(self._base + self._mine);
 self._set(role === 'host' ? 'waiting' : 'searching');
 if (role === 'join') self._hello();
 },
 function () {  
 if (self._closed) return;
-if (self._mq === _dT) { self._mq = null; if (self.state !== 'direct') self._set('connecting'); }
-_gL();
+if (self._mq === _dU) { self._mq = null; if (self.state !== 'direct') self._set('connecting'); }
+_gO();
 },
 function (_a7, _ax) { self._recv(_ax); });
 }
-_gL();
+_gO();
 this._hb = setInterval(function () {
 if (self._closed) return;
 self._raw({ t: 'hb' });
@@ -244,7 +244,7 @@ return;
 }
 if (this.onmessage) try { this.onmessage(m); } catch (e) { }
 };
-function _fd(_x) {  
+function _fg(_x) {  
 return new Promise(function (_g) {
 if (_x.iceGatheringState === 'complete') return _g();
 var t = setTimeout(_g, 2500);
@@ -267,10 +267,10 @@ _U.prototype._offer = function () {
 var self = this;
 if (!_d.RTCPeerConnection) return;  
 try {
-var _x = this._pc = new RTCPeerConnection(_gt);
+var _x = this._pc = new RTCPeerConnection(_gw);
 this._wireDc(_x.createDataChannel('probe'));
 _x.createOffer().then(function (_b) { return _x.setLocalDescription(_b); })
-.then(function () { return _fd(_x); })
+.then(function () { return _fg(_x); })
 .then(function () { self._raw({ t: 'offer', sdp: _x.localDescription.sdp }); })
 .catch(function () { });
 } catch (e) { this._pc = null; }
@@ -280,12 +280,12 @@ var self = this;
 if (!_d.RTCPeerConnection) return;
 this._teardownRtc();
 try {
-var _x = this._pc = new RTCPeerConnection(_gt);
+var _x = this._pc = new RTCPeerConnection(_gw);
 _x.ondatachannel = function (_w) { self._wireDc(_w.channel); };
 _x.setRemoteDescription({ type: 'offer', sdp: sdp })
 .then(function () { return _x.createAnswer(); })
 .then(function (a) { return _x.setLocalDescription(a); })
-.then(function () { return _fd(_x); })
+.then(function () { return _fg(_x); })
 .then(function () { self._raw({ t: 'answer', sdp: _x.localDescription.sdp }); })
 .catch(function () { });
 } catch (e) { this._pc = null; }
@@ -315,38 +315,38 @@ if (!_d.document) return;
 var Z$ = _d.Z$, Motion = Z$.Motion, Link = Z$.Link;
 function $(id) { return document.getElementById(id); }
 var _b5 = new Motion.Tracker();
-var session = null, _fY = false, du = 0, dv = 0, _fN = null;
-var _gC = 0.35;
+var session = null, _f0 = false, du = 0, dv = 0, _fP = null;
+var _gF = 0.35;
  
-var _ie = { direct: 'direct link', relay: 'via relay' };
+var _ih = { direct: 'direct link', relay: 'via relay' };
 function status(state, detail) {
 var dot = $('statusDot'), _ax = $('statusTxt');
 dot.className = state === 'direct' ? 'direct' : state === 'relay' ? 'relay' : (state === 'failed' ? 'bad' : '');
 _ax.textContent = state === 'direct' || state === 'relay' ? 'linked' :
 state === 'searching' ? 'searching…' : state === 'connecting' ? 'connecting…' :
 state === 'failed' ? 'failed' : 'not linked';
-$('linkKind').textContent = _ie[state] || '';
+$('linkKind').textContent = _ih[state] || '';
 var linked = state === 'direct' || state === 'relay';
 $('probeUI').className = linked ? 'on' : '';
 $('connectCard').style.display = linked ? 'none' : '';
 if (detail) $('connectMsg').textContent = detail;
 }
  
-function _js(then) {
-function _fP() {
+function _jw(then) {
+function _fR() {
 _d.addEventListener('deviceorientation', function (_w) {
 var ang = (_d.screen && _d.screen.orientation && _d.screen.orientation.angle) || _d.orientation || 0;
 _b5.feed(_w.alpha, _w.beta, _w.gamma, ang);
-_fY = true;
+_f0 = true;
 });
 then();
 }
 if (_d.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
 DeviceOrientationEvent.requestPermission().then(function (r) {
-if (r === 'granted') _fP();
+if (r === 'granted') _fR();
 else { $('connectMsg').textContent = 'Motion access was declined — allow it to steer the probe by tilting.'; then(); }
 }).catch(function () { $('connectMsg').textContent = 'Motion sensors need the online (https) version of this page.'; then(); });
-} else if (_d.DeviceOrientationEvent) _fP();
+} else if (_d.DeviceOrientationEvent) _fR();
 else { $('connectMsg').textContent = 'No motion sensor on this device — the drag pad still slides the probe.'; then(); }
 if (navigator.wakeLock && navigator.wakeLock.request) {  
 navigator.wakeLock.request('screen').catch(function () { });
@@ -356,20 +356,20 @@ if (!document.hidden) navigator.wakeLock.request('screen').catch(function () { }
 }
 }
  
-function _eU() {
+function _eW() {
 var code = $('codeIn').value.toUpperCase().replace(/[^A-Z2-9]/g, '');
 if (code.length !== 5) { $('connectMsg').textContent = 'The code has 5 characters.'; return; }
 $('btnConnect').disabled = true;
 $('connectMsg').textContent = '';
-_js(function () {
+_jw(function () {
 if (session) session.close();
-session = Link.join(code, { brokers: _hm() });
-var _gU = false;
+session = Link.join(code, { brokers: _hp() });
+var _gX = false;
 session.onstatus = function (s, d) {
 status(s, d); $('btnConnect').disabled = false;
  
  
-if ((s === 'relay' || s === 'direct') && !_gU) { _gU = true; _b5.zero(); du = dv = 0; }
+if ((s === 'relay' || s === 'direct') && !_gX) { _gX = true; _b5.zero(); du = dv = 0; }
 };
 session.onmessage = function (m) {
 if (m.t === 'win') {
@@ -381,7 +381,7 @@ _b5.zero(); du = dv = 0;
 };
 });
 }
-function _hm() {  
+function _hp() {  
 try {
 var m = location.search.match(/[?&]relay=([^&]+)/);
 return m ? [decodeURIComponent(m[1])] : undefined;
@@ -392,15 +392,15 @@ var pad = $('pad'), touch = null;
 pad.addEventListener('pointerdown', function (_w) { touch = { x: _w.clientX, y: _w.clientY }; pad.classList.add('touching'); pad.setPointerCapture(_w.pointerId); _w.preventDefault(); });
 pad.addEventListener('pointermove', function (_w) {
 if (!touch) return;
-du += (_w.clientX - touch.x) * _gC;  
-dv -= (_w.clientY - touch.y) * _gC;  
+du += (_w.clientX - touch.x) * _gF;  
+dv -= (_w.clientY - touch.y) * _gF;  
 touch = { x: _w.clientX, y: _w.clientY };
 });
-function _e5() { touch = null; pad.classList.remove('touching'); }
-pad.addEventListener('pointerup', _e5); pad.addEventListener('pointercancel', _e5);
+function _e8() { touch = null; pad.classList.remove('touching'); }
+pad.addEventListener('pointerup', _e8); pad.addEventListener('pointercancel', _e8);
  
-$('btnConnect').onclick = _eU;
-$('codeIn').addEventListener('keydown', function (_w) { if (_w.key === 'Enter') _eU(); });
+$('btnConnect').onclick = _eW;
+$('codeIn').addEventListener('keydown', function (_w) { if (_w.key === 'Enter') _eW(); });
 $('btnZero').onclick = function () { _b5.zero(); du = dv = 0; if (session) session.send({ t: 'z' }); };
 $('btnUnlink').onclick = function () { if (session) { session.close(); session = null; } status('idle'); };
 if (navigator.vibrate) $('btnZero').addEventListener('click', function () { navigator.vibrate(30); });
@@ -410,7 +410,7 @@ if (h) { $('codeIn').value = h.toUpperCase(); }
  
 setInterval(function () {
 if (!session || (session.state !== 'direct' && session.state !== 'relay')) return;
-var a = _fY ? _b5.read() : null;
+var a = _f0 ? _b5.read() : null;
  
  
  
@@ -426,8 +426,8 @@ m: !!a
 };
 du = dv = 0;
 var key = JSON.stringify([_ai.rot, _ai.fan, _ai.rock, _ai.press]);
-if (!_ai.du && !_ai.dv && key === _fN) return;  
-_fN = key;
+if (!_ai.du && !_ai.dv && key === _fP) return;  
+_fP = key;
 session.send(_ai);
 $('aRot').textContent = Math.round(_ai.rot) + '°';
 $('aFan').textContent = Math.round(_ai.fan) + '°';
