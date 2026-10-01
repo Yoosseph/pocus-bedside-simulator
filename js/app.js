@@ -180,6 +180,7 @@
     ctx.setTransform(c.dpr, 0, 0, c.dpr, 0, 0);
     ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, c.w, c.h);
     drawSector(ctx, img, r, c.w, c.h);
+    if (app.overlay) app.overlay(ctx, geo, r);              // Measure's calipers (js/modes.js)
   }
 
   function fmtRot(f) { return Math.abs(f) < 0.5 ? '0°' : (f > 0 ? '↺ ' : '↻ ') + Math.abs(f).toFixed(0) + '°'; }
@@ -206,7 +207,7 @@
     $('scrPos').textContent = POS_LABEL[TTE.position()] + ' · ' + WIN_LABEL[app.win];
     $('scrImgDepth').textContent = (app.imgDepth / 10).toFixed(0) + ' cm';
     $('scrConv').textContent = TTE.convention() === 'cardiac' ? 'indicator right ▶' : '◀ indicator left';
-    $('scrCase').textContent = caseShort();
+    $('scrCase').textContent = app.hideCase ? '' : caseShort();   // Measure hides the case: the truth is what the learner is measuring
     torso.update(pose);
   }
 
@@ -432,7 +433,7 @@
     $('nearStars').textContent = stars;
     $('nearTeach').textContent = teach;
     $('scrNearest').innerHTML = v ? '<span class="nv">≈ ' + esc(v.short) + ' ' + stars + '</span>' : '<span class="nv none">no standard view</span>';
-    if (v) Profile.update(function (d) { d.explored[v.id] = true; });
+    if (v && app.mode === 'explore') Profile.update(function (d) { d.explored[v.id] = true; });
     setFb(v);
   }
   /* what is actually in THIS image — measured on the settled raster, never assumed from the
@@ -478,17 +479,28 @@
       goToView(ids[i], i ? (gap || 2200) : 900, function () { setTimeout(function () { next(i + 1); }, 550); });
     })(0);
   }
+  function lowestSweep(id, st) {
+    var v = Views.BY[id], key = v.caudal || 'rock', best = null, d;
+    for (d = -4; d >= -44; d -= 4) {                      // aim further and further toward the feet, as sweepFor does
+      var s2 = Object.assign({}, st); s2[key] += d;
+      if (Views.score(id, s2).pass) best = { state: s2, moved: d };
+    }
+    return best;
+  }
   var SWEEPS = {
     exam: function () { chain(Views.PLANES.slice(), 'The six views, in order: each kidney in long and short axis, then the bladder in two planes…', 'That is the exam: right kidney, left kidney, then the bladder in two planes.'); },
     turn: function () { chain(['rk-long', 'rk-short'], 'Right kidney, long axis — now rotating a quarter turn to the short axis…', 'From the long axis a quarter turn gives the short axis through the hilum.', 2600); },
     balloon: function () {
       var foley = R.bladder().foley, st = Views.canon('bl-trans').state;
-      caption(foley ? 'Bladder, transverse — now sweeping down toward the bladder floor, where the balloon sits…' : 'This case has no Foley. Sweeping down toward the bladder floor anyway…');
+      caption(foley ? 'Bladder, transverse — now sweeping down through the bladder to its floor, where the balloon sits…' : 'Bladder, transverse — now sweeping down through the bladder to its floor. This case has no Foley, so there is no balloon to find.');
       goToView('bl-trans', 900, function () {
-        var sw = Views.sweepFor('bl-trans', st, foley ? ['FOLEY'] : []);
-        if (!sw) { caption('No sweep from the transverse view reaches the balloon in this case.'); return; }
+        /* with a balloon the sweep stops where the plane catches it. Without one there is nothing to stop
+           for, and sweepFor would stop at once, so the sweep goes on to the lowest plane that is still a
+           bladder view: down through the bladder to its floor and neck */
+        var sw = foley ? Views.sweepFor('bl-trans', st, ['FOLEY']) : lowestSweep('bl-trans', st);
+        if (!sw) { caption(foley ? 'No sweep from the transverse view reaches the balloon in this case.' : 'No sweep from the transverse view reaches the bladder floor in this case.'); return; }
         animateTo(Object.assign({}, app.state, sw.state), 2600, function () {
-          caption(foley ? 'The balloon: the plane now catches it, at the bladder floor.' : 'The bladder floor — with a Foley in place, the balloon would sit here.');
+          caption(foley ? 'The balloon: the plane now catches it, at the bladder floor.' : 'The bladder floor and neck: the sweep ends here. With a Foley in place, the balloon would sit at this spot.');
         });
       });
     }
@@ -507,6 +519,7 @@
       Math.abs(a.n[0] - b.n[0]) + Math.abs(a.n[1] - b.n[1]) + Math.abs(a.n[2] - b.n[2]) +
       Math.abs(a.L[0] - b.L[0]) + Math.abs(a.L[1] - b.L[1]) + Math.abs(a.L[2] - b.L[2]) < 1e-9;
   }
+  var frozenId = 0;                                  // which frozen picture a caliper belongs to (js/modes.js)
   function freeze() {
     if (!last.raster) return;
     cancelAnim(); cancelHD();
@@ -518,7 +531,7 @@
       r = Echo.raster(pose, D, px1, { bins: 161, step: 1 });
       cv = document.createElement('canvas'); paint(cv, cv.getContext('2d'), r);
     }
-    app.frozen = { raster: r, canvas: cv, pose: pose, position: TTE.position(), state: Object.assign({}, app.state), depth: D, win: app.win, mode: app.mode };
+    app.frozen = { id: ++frozenId, raster: r, canvas: cv, pose: pose, position: TTE.position(), state: Object.assign({}, app.state), depth: D, win: app.win, mode: app.mode };
     app.locked = true;
     $('freezeTag').hidden = false;
     $('btnFreezeAny').textContent = 'Unfreeze'; $('btnFreezeAny').setAttribute('aria-pressed', 'true');
@@ -636,9 +649,12 @@
     $('profileList').innerHTML = h;
     $('profileList').querySelectorAll('button').forEach(function (b) { b.onclick = function () { Profile.signIn(b.getAttribute('data-p')); renderUser(); userChip(); }; });
     var d = Profile.data(), rows = Views.LIST.map(function (v) {
-      return '<tr><td>' + esc(v.name) + '</td><td>' + (d.explored[v.id] ? '✓ seen' : '—') + '</td></tr>';
-    }).join('');
-    $('progressTable').innerHTML = '<table><thead><tr><th>Standard view</th><th>Explored</th></tr></thead><tbody>' + rows + '</tbody></table>';
+      var a = d.acquire[v.id], acq = a && a.tries ? (a.best ? starStr(a.best) + ' · ' : 'not yet · ') + a.tries + (a.tries === 1 ? ' try' : ' tries') : '—';
+      return '<tr><td>' + esc(v.name) + '</td><td>' + (d.explored[v.id] ? '✓ seen' : '—') + '</td><td>' + esc(acq) + '</td></tr>';
+    }).join(''), m = d.measure || {}, mk = m.kidney || {}, mb = m.bladder || {};
+    function mrow(label, o) { return '<tr><td>' + label + '</td><td colspan="2">' + (o && o.n ? o.passed + ' of ' + o.n + ' within tolerance' + (o.last != null ? ' · last error ' + (o.last >= 0 ? '+' : '−') + Math.abs(o.last).toFixed(0) + ' %' : '') : '—') + '</td></tr>'; }
+    $('progressTable').innerHTML = '<table><thead><tr><th>Standard view</th><th>Explored</th><th>Acquire</th></tr></thead><tbody>' + rows + '</tbody>' +
+      '<thead><tr><th colspan="3">Measure</th></tr></thead><tbody>' + mrow('Kidney length (±10 %)', mk) + mrow('Bladder volume (±20 %)', mb) + '</tbody></table>';
     $('btnErase').disabled = false;
   }
   $('signinForm').onsubmit = function (e) {
@@ -805,6 +821,18 @@
     phoneStatusText('closed');
     $('phonePairing').hidden = false; $('phoneLinked').hidden = true;
     closeModals();
+  };
+
+  /* ================= hooks for the Acquire and Measure modes (js/modes.js) =================
+     modes.js owns those two panels; everything it needs from this file comes through here, so it
+     drives the probe, the case and the picture by the same paths a hand does. */
+  app.hooks = {
+    redraw: function () { drawScreen(); }, render: requestRender, animateTo: animateTo, goToView: goToView,
+    geo: function () { return geo; }, last: function () { return last; },
+    applyCase: function (c) { R.setCase(c); afterCase(); },
+    afterCase: afterCase, updateNearest: updateNearest, settleSoon: function () { app.settleSoon(); },
+    setFeedbackView: function (v) { setFb(v); }, setResult: function (t) { lastResult = t || ''; },
+    caseLong: caseLong, windowButtons: windowButtons, cancelAnim: cancelAnim
   };
 
   /* ================= theme ================= */

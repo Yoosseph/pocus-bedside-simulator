@@ -28,6 +28,11 @@
       <p class="sub">Drive the probe. Find both kidneys and the bladder. Build the case you want to see.</p>
     </div>
   </div>
+  <nav class="modes" id="modeTabs" role="tablist" aria-label="Mode">
+    <button type="button" role="tab" data-mode="explore" aria-selected="true" title="Free probe on any case you build">Explore</button>
+    <button type="button" role="tab" data-mode="acquire" aria-selected="false" title="Find each standard view and be scored on it">Acquire</button>
+    <button type="button" role="tab" data-mode="measure" aria-selected="false" title="Measure a kidney's length or a bladder's volume with calipers">Measure</button>
+  </nav>
   <div class="top-right">
     <button class="chip-btn" id="btnUser" title="Sign in, switch user, export or erase progress"><span class="dot" aria-hidden="true"></span><span id="userLabel">Guest</span></button>
     <button class="icon-btn" id="btnTheme" title="Light / dark" aria-label="Toggle light or dark mode">◐</button>
@@ -110,6 +115,7 @@
 
   <section class="side">
     <div class="panel task-panel">
+      <div id="exploreBody" class="mode-body">
       <div class="nearest-card" id="nearCard"><div class="nc-k">Nearest standard view</div><div class="nc-v" id="nearName">—</div><div class="nc-s" id="nearStars"></div><p class="nc-t" id="nearTeach"></p></div>
 
       <p class="img-line" id="imgLine" aria-live="polite"></p>
@@ -205,9 +211,60 @@
         <div class="sweeps">
           <button class="btn" data-sweep="exam">The whole exam: the six views in order</button>
           <button class="btn" data-sweep="turn">Right kidney: long axis to short axis</button>
-          <button class="btn" data-sweep="balloon">Bladder: sweep down to the Foley balloon</button>
+          <button class="btn" data-sweep="balloon" title="From the transverse view, tilt down through the bladder to its floor — where a Foley balloon would sit, if the case has one">Bladder: sweep down through the bladder</button>
         </div>
         <p class="caption" id="sweepCaption" aria-live="polite"></p>
+      </div>
+
+      </div>
+
+      <div id="acquireBody" class="mode-body" hidden>
+        <div class="mode-head"><h3>Acquire</h3><p class="caption">Find each standard view with the probe. The patient is a normal one and the probe starts at the window's home position. Press <b>Check</b> (Enter) when you think you have it.</p></div>
+        <div class="tgt-list" id="acqList" role="group" aria-label="Views to find"></div>
+        <div class="task-card">
+          <div class="tc-k">Find</div>
+          <div class="tc-v" id="acqName">—</div>
+          <p class="nc-t" id="acqReq"></p>
+        </div>
+        <div class="row wrap">
+          <button class="btn primary" id="btnAcqCheck" title="Score the probe position you have now (Enter)">Check my view</button>
+          <button class="btn" id="btnAcqHint" title="Describe the view; a hint caps the score at two stars">Hint</button>
+          <button class="btn" id="btnAcqShow" title="Move the probe to the standard view; a view you are shown does not count">Show me</button>
+          <button class="btn" id="btnAcqNext" title="The next view not yet passed">Next →</button>
+        </div>
+        <p class="hint-box" id="acqHint" hidden></p>
+        <div class="result-box" id="acqResult" aria-live="polite" hidden></div>
+      </div>
+
+      <div id="measureBody" class="mode-body" hidden>
+        <div class="mode-head"><h3>Measure</h3><p class="caption">The case is hidden. Get the view, <b>Freeze</b> it, place two calipers on the picture, then <b>Submit</b>.</p></div>
+        <div class="seg full" id="msrKind" role="group" aria-label="What to measure">
+          <button type="button" data-mk="kidney" aria-pressed="true">Kidney length</button>
+          <button type="button" data-mk="bladder" aria-pressed="false">Bladder volume</button>
+        </div>
+        <div id="msrKidney">
+          <div class="seg full" id="msrSide" role="group" aria-label="Which kidney">
+            <button type="button" data-ms="right" aria-pressed="true">Right kidney</button>
+            <button type="button" data-ms="left" aria-pressed="false">Left kidney</button>
+          </div>
+          <p class="caption">Long axis, pole to pole. Put the calipers on the outer edge of each pole.</p>
+          <div class="row wrap"><button class="btn" data-mgo="rk-long">Take me to the right long axis</button><button class="btn" data-mgo="lk-long">…left long axis</button></div>
+          <div id="msrSlotsK" class="slots"></div>
+          <div class="row end"><button class="btn primary" id="btnMsrSubmitK" disabled>Submit length</button></div>
+          <div class="result-box" id="msrLR" hidden></div>
+        </div>
+        <div id="msrBladder" hidden>
+          <p class="caption">Three diameters, inner wall to inner wall: width and depth on the transverse view, length on the sagittal view. Then choose the shape. <b>Part of the bladder hides behind the pubic bone</b> — on the sagittal view press in and rock the beam down until both the dome and the neck show.</p>
+          <div class="row wrap"><button class="btn" data-mgo="bl-trans">Take me to the transverse view</button><button class="btn" data-mgo="bl-sag">…sagittal view</button></div>
+          <div id="msrSlotsB" class="slots"></div>
+          <div class="sub-lbl">Shape factor (the paper's four)</div>
+          <div class="seg full shapes" id="msrShape" role="group" aria-label="Bladder shape"></div>
+          <p class="est" id="msrEst" aria-live="polite"></p>
+          <div class="row end"><button class="btn primary" id="btnMsrSubmitB" disabled>Submit volume</button></div>
+        </div>
+        <p class="caption" id="msrStatus" aria-live="polite"></p>
+        <div class="result-box" id="msrResult" aria-live="polite" hidden></div>
+        <div class="row"><button class="btn" id="btnMsrNew" title="A new hidden case to measure">New random case</button></div>
       </div>
 
       <div class="field">
@@ -225,8 +282,8 @@
 
 <footer class="foot">
   <p><strong>Teaching model only</strong> — not a diagnostic device or clinical decision tool. The anatomy is schematic and the images are computed, not recorded; tissue appearance, sizes and depths are approximations. The low-urine-output algorithm this app will teach is a heuristic, not a diagnosis.</p>
-  <p class="credit">Created by Yuriy Bronshteyn, MD, FASE, with co-creators Ben Smith, MD; Ryan Martin; and Yoseph Naoom.</p>
-  <p class="copyright">v0.6 · Last updated: October 2026 · © 2026 Yuriy Bronshteyn. All rights reserved.</p>
+  <p class="credit">Created by Yuriy Bronshteyn, MD, FASE, with co-creators Ben Smith, MD; Ryan Martin; Yoseph Naoom; and Nitin Mehdiratta, MD.</p>
+  <p class="copyright">v0.7 · Last updated: October 2026 · © 2026 Yuriy Bronshteyn. All rights reserved.</p>
   <p>Proprietary software. No part of this application — source code, content, text, images or design — may be copied, reproduced, modified, redistributed or used to create derivative works without the prior written permission of the copyright holder.</p>
   <p>For teaching only; not medical advice and not a diagnostic device.</p>
 </footer>
@@ -316,7 +373,10 @@
         </ul></div>
       <div><h3>What this version does</h3>
         <ul>
-          <li><b>Explore</b> — drive the probe, build the case, and the card names the nearest standard view and what it is for. Acquire scoring, Measure (kidney length, bladder volume with the shape factor) and the Read rounds are the next versions; the scoring rules are already built and checked.</li>
+          <li><b>Explore</b> — drive the probe, build the case, and the card names the nearest standard view and what it is for.</li>
+          <li><b>Acquire</b> (tab at the top) — one of the six standard views to find on a normal patient, starting from the window's home position. <b>Check</b> (or Enter) scores it: the plane you are scanning in against the standard plane, with rib and gas shadow counted against you, for one to three stars. The feedback tells a wrong plane from a mirror image, from the right plane behind a rib, from a footprint on a rib. <b>Hint</b> describes the view and caps the score at two stars; <b>Show me</b> moves the probe to it and does not count.</li>
+          <li><b>Measure</b> (tab at the top) — the case is hidden. <b>Kidney length:</b> get the long axis, Freeze, press Measure and click the two poles (drag an end to adjust); the answer is held against the kidney's true length, within ±10 %, and a left–right difference over 15 mm is flagged. <b>Bladder volume:</b> width and depth on the transverse view, length on the sagittal view, then pick the shape factor; the estimate is held against the counted volume, within ±20 %. A new random case is one button away. Your own Explore case comes back when you return to Explore.</li>
+          <li>The Read rounds and the low-urine-output algorithm are the next version.</li>
           <li><b>The six views</b> — each kidney in long and short axis from its flank, and the bladder in transverse and sagittal from above the pubis.</li>
           <li><b>The case, in the right-hand column</b> — the kidney buttons change the kidney named in their heading, which follows the window (right flank → right kidney, left flank → left kidney) and can be switched by hand; each kidney keeps its own settings, so both sides can be abnormal. The bladder's volume, the paper's four shapes, a Foley balloon, an echodensity in the lumen and a thick wall; and the sex, which changes what lies behind the bladder.</li>
         </ul></div>
@@ -337,6 +397,7 @@
 <script src="js/views.js"></script>
 <script src="js/canonical.js"></script>
 <script src="js/fluid.js"></script>
+<script src="js/coach.js"></script>
 <script src="js/torsoui.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/feedback.js"></script>
@@ -344,5 +405,6 @@
 <script src="js/link.js"></script>
 <script src="js/qr.js"></script>
 <script src="js/app.js"></script>
+<script src="js/modes.js"></script>
 </body>
 </html>

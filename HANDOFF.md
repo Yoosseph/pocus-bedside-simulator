@@ -26,6 +26,8 @@ kidneys and bladder), the right column of grouped case controls, the indicator i
 view, the bezel (depth, labels, Detail, convention, Freeze, Save image), sign-in, feedback, help.
 The ultrasound image did not change by one pixel (STATUS.md, Checks).
 
+## After v0.7 (1 Oct 2026): Acquire and Measure are built — what is next is Read and the algorithm (v0.8). See STATUS.md. The text below is the older plan; its items 1 and 2 are done.
+
 ## What the next session builds (proposed — ask Yuriy to lock the staging)
 
 SPEC §1 decision 13 had v0.3 = Explore + Acquire + Measure. This session built Explore only, so:

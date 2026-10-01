@@ -19,9 +19,12 @@
 //   8  node tools/test-phone.js                    pairing, flat start, HD, freeze/save/depth on dist/
 //   9  node tools/shot-body.js                     the indicator words agree across both body
 //                                                  drawings and the readout, and every label fits
+//   6b/6c node tools/test-coach.js                 Acquire's sentences and Measure's arithmetic, on the source
+//                                                  and on the published bundle (v0.7)
+//   10 node tools/test-modes.js                    Acquire and Measure on the built page, in a browser (v0.7)
 //
 // Screenshots land in .checks/ — look at them. That folder is gitignored and never published.
-// --fast skips the two browser runs.
+// --fast skips the browser runs.
 const { spawnSync } = require('child_process');
 const path = require('path'), fs = require('fs');
 const ROOT = path.join(__dirname, '..');
@@ -55,6 +58,9 @@ else { process.stdout.write('\nSKIPPED 3: no FAST folder beside this one\n'); re
 results.push(run('4. test-motion.js — phone motion maths and the flat-phone start', ['tools/test-motion.js']));
 results.push(run('5. test-link.js — pairing end to end, offline', ['tools/test-link.js']));
 results.push(run('6. test-qr.js — QR round-trip through a real decoder', ['tools/test-qr.js', '.checks/qr']));
+/* v0.7: Acquire's sentences and Measure's arithmetic, headless, on the source AND on the published bundle */
+results.push(run('6b. test-coach.js — Acquire feedback and Measure scoring, source', ['tools/test-coach.js']));
+results.push(run('6c. test-coach.js — the same against the PUBLISHED bundle', ['tools/test-coach.js'], { RENAL_BUNDLE: 'dist/js/sim.js' }));
 if (!fast) {
   results.push(run('7. compare.js — source vs dist in a browser', ['tools/compare.js', '.checks/compare']));
   /* the v0.7 fault in FAST was a picture that passed every assertion and still told Yuriy the
@@ -62,6 +68,7 @@ if (!fast) {
      there to be LOOKED AT. */
   results.push(run('8. test-phone.js — pairing, flat start, HD, freeze, save and depth on the BUILT pages', ['tools/test-phone.js', '.checks/phone']));
   results.push(run('9. shot-body.js — the indicator words agree across both body drawings', ['tools/shot-body.js', '.checks/body']));
+  results.push(run('10. test-modes.js — Acquire and Measure in a browser, on the BUILT page', ['tools/test-modes.js', '.checks/modes']));
 } else process.stdout.write('\n(--fast: skipped compare.js, test-phone.js and shot-body.js, the browser runs)\n');
 
 process.stdout.write('\n' + '='.repeat(78) + '\nSUMMARY\n' + '='.repeat(78) + '\n');

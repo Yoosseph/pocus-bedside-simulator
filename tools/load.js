@@ -13,7 +13,7 @@
 // therefore the engine's own, with no DOM stub to go wrong. (v0.2 needed a no-op DOM proxy because
 // preview.js wired itself up unconditionally; preview.js is gone.)
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const DEFAULT = ['vec', 'anatomy', 'body', 'gastric', 'abdomen', 'echo', 'tte', 'windows', 'renal', 'bladder', 'views', 'canonical', 'fluid'];
+const DEFAULT = ['vec', 'anatomy', 'body', 'gastric', 'abdomen', 'echo', 'tte', 'windows', 'renal', 'bladder', 'views', 'canonical', 'fluid', 'coach'];
 
 module.exports = function load(files, dir) {
   /* v0.4: the pairing layer (link.js) and its offline test need real timers, a WebSocket client
