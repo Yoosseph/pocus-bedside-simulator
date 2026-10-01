@@ -39,13 +39,15 @@ function fabricTexture(): THREE.CanvasTexture {
   return t;
 }
 
+// warm off-white plastics and linen: the studio backdrop is a cool light grey, so the bed reads
+// against it by hue as well as by shading
 const MAT = (() => {
   const bump = typeof document !== 'undefined' ? fabricTexture() : null;
   return {
     mattress: new THREE.MeshStandardMaterial({ color: '#c9d6e1', roughness: 0.88, bumpMap: bump, bumpScale: 0.6 }),
-    sheet: new THREE.MeshStandardMaterial({ color: '#f6f8fa', roughness: 0.92, bumpMap: bump, bumpScale: 0.4 }),
+    sheet: new THREE.MeshStandardMaterial({ color: '#d8ccb8', roughness: 0.92, bumpMap: bump, bumpScale: 0.4 }),
     alu: new THREE.MeshStandardMaterial({ color: '#c4cad1', roughness: 0.32, metalness: 0.75 }),
-    shell: new THREE.MeshPhysicalMaterial({ color: '#eceff2', roughness: 0.38, clearcoat: 0.35, clearcoatRoughness: 0.35 }),
+    shell: new THREE.MeshPhysicalMaterial({ color: '#c9bda9', roughness: 0.36, clearcoat: 0.45, clearcoatRoughness: 0.35 }),
     trim: new THREE.MeshStandardMaterial({ color: '#8d99a6', roughness: 0.45 }),
     accent: new THREE.MeshStandardMaterial({ color: '#4b74c9', roughness: 0.45 }),
     dark: new THREE.MeshStandardMaterial({ color: '#2f343b', roughness: 0.6 }),
