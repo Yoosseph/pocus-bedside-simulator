@@ -5,6 +5,7 @@ import { EngineContext } from './context';
 import { LayersPanel } from './LayersPanel';
 import { RegionDock } from './RegionDock';
 import { UltrasoundPanel } from './UltrasoundPanel';
+import { Icon } from './icons';
 
 declare global {
   interface Window {
@@ -39,6 +40,7 @@ export function App() {
         <TopBar />
         <LayersPanel />
         <RegionDock />
+        <ResetView />
         {region && <UltrasoundPanel key={region} />}
         <StatusToast />
       </div>
@@ -65,6 +67,15 @@ function TopBar() {
         <button type="button" disabled title="The female body arrives in a later phase">Female</button>
       </div>
     </header>
+  );
+}
+
+/** Bottom left: back to the opening view from anywhere (key H / Home). */
+function ResetView() {
+  return (
+    <button type="button" className="reset-view" onClick={() => actions.resetView()} title="Back to the start: bedside view, default layers (H)">
+      <Icon name="home" /> <span>Reset view</span> <kbd>H</kbd>
+    </button>
   );
 }
 

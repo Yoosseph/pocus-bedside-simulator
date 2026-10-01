@@ -49,6 +49,8 @@ export interface AppState {
   targetView: string | null;
   /** where the probe's indicator points, in words */
   indicator: string;
+  /** bumped by "Reset view": the 3D engine reframes the bedside even if nothing else changed */
+  resetSeq: number;
 }
 
 export const initialState: AppState = {
@@ -75,6 +77,7 @@ export const initialState: AppState = {
   inImage: '',
   targetView: null,
   indicator: '',
+  resetSeq: 0,
 };
 
 export const store = createStore<AppState>()(() => ({ ...initialState }));
@@ -88,6 +91,13 @@ export function useApp<T>(select: (s: AppState) => T): T {
 export const actions = {
   selectRegion(id: RegionId) {
     setState({ region: id, layersOpen: false, isolate: false });
+  },
+  /** back to the opening state from anywhere: bedside camera, default layers, nothing selected */
+  resetView() {
+    setState({
+      region: null, hoverRegion: null, isolate: false, frozen: false, selected: null, layersOpen: false,
+      layers: defaultLayers(), peelDepth: initialState.peelDepth, resetSeq: getState().resetSeq + 1,
+    });
   },
   bedside() {
     setState({ region: null, isolate: false, frozen: false });
