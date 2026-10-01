@@ -55,6 +55,10 @@ const STATES = [
   { name: 'left-flank-desktop', viewport: DESKTOP, act: (a) => a.selectRegion('left-flank'), us: true },
   { name: 'suprapubic-desktop', viewport: DESKTOP, act: (a) => a.selectRegion('suprapubic'), us: true },
   { name: 'right-flank-isolate-desktop', viewport: DESKTOP, act: (a) => { a.selectRegion('right-flank'); a.toggleIsolate(); }, us: true },
+  // "Reset view" from an inspected region with the camera moved: must equal the opening view
+  { name: 'reset-desktop', viewport: DESKTOP, act: (a) => { a.selectRegion('left-flank'); a.setLayer('skin', true); a.resetView(); } },
+  // last in its group: the case keeps the Foley for the rest of the page
+  { name: 'suprapubic-foley-desktop', viewport: DESKTOP, act: (a) => { window.__bedside.engine.us.setCase({ bladder: { foley: 'balloon' } }); a.selectRegion('suprapubic'); }, us: true },
   { name: 'bedside-tablet', viewport: TABLET, touch: true },
   { name: 'left-flank-tablet', viewport: TABLET, touch: true, act: (a) => a.selectRegion('left-flank'), us: true },
   { name: 'bedside-phone', viewport: PHONE, touch: true },
