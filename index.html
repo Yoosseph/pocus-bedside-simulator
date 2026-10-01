@@ -48,6 +48,7 @@
       </div>
       <p class="caption" id="winHint"></p>
     </div>
+    <p class="caption phone-note" id="phoneDriveNote" hidden>📱 <b>The phone is driving the probe.</b> Dragging on the body drawings is off so the two cannot fight — <b>unlink the phone</b> (Phone probe → Unlink) to use the mouse again. Clicking a window still switches to it.</p>
 
     <div class="torso-pair">
       <div class="torso-col">
@@ -87,6 +88,7 @@
     </div>
     <!-- v0.4 (Yuriy): the tilt pad, the press gauge and the readouts sit under the image, so the
          pad can be used while the image and both body drawings stay in view -->
+    <p class="caption phone-note" id="phoneDriveNote2" hidden>📱 <b>The phone is driving the probe</b> — the tilt pad and press gauge are off until you unlink it.</p>
     <div class="probe-row" aria-label="Tilt, press and the probe readouts">
       <div class="pad-wrap">
         <div class="ctl-lbl">Tilt <span class="muted">— drag the dot</span></div>
@@ -223,7 +225,8 @@
 
 <footer class="foot">
   <p><strong>Teaching model only</strong> — not a diagnostic device or clinical decision tool. The anatomy is schematic and the images are computed, not recorded; tissue appearance, sizes and depths are approximations. The low-urine-output algorithm this app will teach is a heuristic, not a diagnosis.</p>
-  <p class="copyright">v0.5 · Last updated: September 2026 · © 2026 Yuriy Bronshteyn. All rights reserved.</p>
+  <p class="credit">Created by Yuriy Bronshteyn, MD, FASE, with co-creators Ben Smith, MD; Ryan Martin; and Yoseph Naoom.</p>
+  <p class="copyright">v0.6 · Last updated: October 2026 · © 2026 Yuriy Bronshteyn. All rights reserved.</p>
   <p>Proprietary software. No part of this application — source code, content, text, images or design — may be copied, reproduced, modified, redistributed or used to create derivative works without the prior written permission of the copyright holder.</p>
   <p>For teaching only; not medical advice and not a diagnostic device.</p>
 </footer>
@@ -266,7 +269,7 @@
     </div>
     <div id="phoneLinked" hidden>
       <p class="big-ok">📱 Phone linked<span id="phoneKind" class="muted small"></span></p>
-      <p class="muted small">The probe starts lying <b>flat on the skin of the window you are in</b>, with its indicator where the phone's amber edge points. In every window that is a <b>transverse cut</b>: over the pubis the indicator points to the patient's left, on the <b>right flank</b> toward the patient's front, and on the <b>left flank</b> toward the patient's back. From there <b>one quarter turn, the same way round in every window</b> (counter-clockwise for a right-handed operator) brings the indicator to the head and the transverse cut to the coronal one — that turn is the exercise. Tap <b>Zero</b> on the phone (lying flat, top edge toward this screen) whenever you want to re-centre. Changing window re-zeroes the phone, because the probe has moved to a new place on the body; changing the case or rolling the patient does not. The keyboard and on-screen controls still work.</p>
+      <p class="muted small">The probe starts lying <b>flat on the skin of the window you are in</b>, with its indicator where the phone's amber edge points. In every window that is a <b>transverse cut</b>: over the pubis the indicator points to the patient's left, on the <b>right flank</b> toward the patient's front, and on the <b>left flank</b> toward the patient's back. From there <b>one quarter turn, the same way round in every window</b> (counter-clockwise for a right-handed operator) brings the indicator to the head and the transverse cut to the coronal one — that turn is the exercise. Tap <b>Zero</b> on the phone (lying flat, top edge toward this screen) whenever you want to re-centre. Changing window re-zeroes the phone, because the probe has moved to a new place on the body; changing the case or rolling the patient does not. <b>While the phone is linked the mouse does not move the probe</b> — dragging on the body drawings, the tilt pad and the press gauge is switched off so the two inputs cannot fight; unlink the phone to get the mouse back. Clicking a window still switches to it, and the keyboard shortcuts still work.</p>
       <div class="row end"><button class="btn" id="btnPhoneUnlink">Unlink phone</button></div>
     </div>
   </div>
