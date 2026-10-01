@@ -24,7 +24,9 @@ import { Probe } from './probe';
 import { ContactShadow, Pipeline, buildStage } from './stage';
 import { UltrasoundController } from '../ultrasound/controller';
 import { engineDirToRAS, engineToRAS, fitSimilarity, rasToEngine, engineAxesToRAS, type Similarity } from '../ultrasound/alignment';
-import type { FrameResult } from '../ultrasound/types';
+import { fitToSkin, skinGrid, type FitResult } from '../ultrasound/fit';
+import { bladderMove, kidneyMove, organShape, type OrganMove } from '../ultrasound/organs';
+import type { EngineGeometry, EngineKidney, FrameResult } from '../ultrasound/types';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
@@ -61,8 +63,6 @@ export class Engine {
   private pointer = new THREE.Vector2();
   private down: { x: number; y: number; t: number } | null = null;
   private drag: { pointerId: number } | null = null;
-  private locating = false;
-  private pendingLocate: THREE.Vector3 | null = null;
   private needsRender = true;
   private aoDue = false;
   private lastMotion = 0;
@@ -71,6 +71,7 @@ export class Engine {
   private unsub: (() => void)[] = [];
   private resizeObs?: ResizeObserver;
   private size = { w: 1, h: 1 };
+  private dpr = { full: 1, moving: 1, now: 1 };
   private disposed = false;
   private tooltip: HTMLDivElement;
   private hoverT = 0;
@@ -88,7 +89,12 @@ export class Engine {
     const params = new URLSearchParams(location.search);
     const low = params.get('quality') === 'low';
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: low });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2));
+    // dynamic resolution: full pixel ratio when still, about 60 % of it while anything moves
+    // (a high-DPI screen otherwise shades 2.5× the pixels in every frame of a drag)
+    this.dpr.full = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2);
+    this.dpr.moving = Math.max(1, Math.round(this.dpr.full * 0.6 * 4) / 4);
+    this.dpr.now = this.dpr.full;
+    this.renderer.setPixelRatio(this.dpr.full);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
@@ -118,6 +124,7 @@ export class Engine {
 
     this.us = new UltrasoundController();
     this.us.onFrame = (f, img) => this.onFrame(f, img);
+    this.us.onDrag = (clamped) => { this.dragClamped = clamped; };
 
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', this.onPointerDown);
@@ -153,19 +160,8 @@ export class Engine {
       this.unsub.push(store.subscribe((st, prev) => this.onState(st, prev)));
       this.applyVisibility(getState());
       this.loop();
-      // the alignment needs both the body's and the engine's landmarks
-      this.us.client.ready.then((info) => {
-        if (this.disposed || !this.manifest) return;
-        const lm = this.manifest.landmarks, el = info.landmarks;
-        const keys = ['kidneyRight', 'kidneyLeft', 'xiphoidTip', 'symphysisTop'] as const;
-        this.sim = fitSimilarity(
-          Object.fromEntries(keys.map((k) => [k, engineAxesToRAS(el[k])])) as Record<string, Vec3>,
-          Object.fromEntries(keys.map((k) => [k, lm[k]])) as Record<string, Vec3>,
-        );
-        console.info('engine → body alignment (rough): scale', this.sim.s.toFixed(3), 'residuals mm', this.sim.residualMm);
-        const last = this.us.lastFrame;
-        if (last && getState().region) this.onFrame(last, this.us.screen?.image ?? document.createElement('canvas'));
-      });
+      // the alignment needs the engine, the skin (fit) and the organs (moves); see align()
+      this.us.client.ready.then(() => this.align());
       // layers in order: what the opening view shows first
       let done = 0;
       for (const id of LOAD_ORDER) {
@@ -177,7 +173,8 @@ export class Engine {
         this.applyVisibility(getState());
         this.shadow.dirty = true;
         this.needsRender = true;
-        if (id === 'skin') anatomy.prepareRaycast('skin');
+        if (id === 'skin') { anatomy.prepareRaycast('skin'); this.align(); }
+        if (id === 'organs') this.moveOrgans();
       }
       setState({ loading: null });
       this.scheduleBVH();
@@ -195,6 +192,76 @@ export class Engine {
       (window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 50)))(next);
     };
     setTimeout(next, 400);
+  }
+
+  // ------------------------------------------------------------------ alignment (phase 3)
+  /** the fit report (window skin, landmarks, organ moves) — tests and the handoff read it */
+  alignment: { fit: FitResult; organs: Record<string, OrganMove> } | null = null;
+  private geometry: EngineGeometry | null = null;
+  private aligning = false;
+
+  /**
+   * Fit the engine body to the windows' skin (fit.ts), once both the engine and the skin are in.
+   * Until then a landmark fit stands in, so a region opened early still has a probe.
+   */
+  private async align() {
+    const info = this.us.info, m = this.manifest, skin = this.anatomy?.layers.get('skin');
+    if (!info || !m) return;
+    const lm = m.landmarks, el = info.landmarks;
+    if (!this.sim) {
+      const keys = ['kidneyRight', 'kidneyLeft', 'xiphoidTip', 'symphysisTop'] as const;
+      this.sim = fitSimilarity(
+        Object.fromEntries(keys.map((k) => [k, engineAxesToRAS(el[k])])) as Record<string, Vec3>,
+        Object.fromEntries(keys.map((k) => [k, lm[k]])) as Record<string, Vec3>,
+      );
+    }
+    if (!skin?.bvh || this.alignment || this.aligning) return;
+    this.aligning = true;
+    const rough = this.sim;
+    this.geometry = await this.us.client.geometry(skinGrid(info.windows, ['ruq', 'luq', 'pelvis']));
+    if (this.disposed) return;
+    const cast = (o: Vec3, d: Vec3, far: number): Vec3 | null => {
+      const h = this.castSkin(this.toWorld(o), this.dirToWorld(d).normalize(), far);
+      return h ? this.toRAS(h.point) : null;
+    };
+    const fit = fitToSkin(rough, this.geometry.skin, [
+      { key: 'xiphoidTip', engine: el.xiphoidTip, body: lm.xiphoidTip, w: 0.25 },
+      { key: 'symphysisTop', engine: el.symphysisTop, body: lm.symphysisTop, w: 0.25 },
+    ], cast);
+    this.sim = fit.sim;
+    this.alignment = { fit, organs: {} };
+    this.aligning = false;
+    console.info('engine → body alignment: scale', fit.sim.s.toFixed(3), 'skin', JSON.stringify(Object.fromEntries(Object.entries(fit.skin).map(([w, f]) => [w, { meanMm: f.meanMm, sdMm: f.sdMm }]))), 'landmarks mm', fit.landmarksMm);
+    this.moveOrgans();
+    const last = this.us.lastFrame;
+    if (last && getState().region) this.onFrame(last, this.us.screen?.image ?? document.createElement('canvas'));
+  }
+
+  /** move the kidneys and the bladder to where the engine images them (organs.ts) */
+  private moveOrgans() {
+    const a = this.anatomy, m = this.manifest, al = this.alignment, g = this.geometry;
+    if (!a || !m || !al || !g || !a.layers.get('organs')) return;
+    const sim = al.fit.sim, key = (name: string) => m.parts.find((p) => p.name === name)?.key;
+    const shift = (p: Vec3, win: string): Vec3 => { const d = al.fit.skin[win]?.shift ?? [0, 0, 0]; return [p[0] + d[0], p[1] + d[1], p[2] + d[2]]; };
+    const shapeOf = (k: string) => { const v = a.partVertices(k)!; return organShape(v, Array.from({ length: v.length / 3 }, (_, i) => i)); };
+    const kidney = (k: EngineKidney, win: string) => ({
+      c: shift(engineToRAS(sim, k.c), win), L: engineDirToRAS(sim, k.eL), M: engineDirToRAS(sim, k.eM), A: engineDirToRAS(sim, k.eA),
+      length: (2 * k.r[0] * sim.s) / 1000,
+    });
+    const jobs: [string, string | undefined, () => OrganMove][] = [
+      ['kidneyRight', key('Right kidney'), () => kidneyMove(shapeOf(key('Right kidney')!), kidney(g.kidneyRight, 'ruq'))],
+      ['kidneyLeft', key('Left kidney'), () => kidneyMove(shapeOf(key('Left kidney')!), kidney(g.kidneyLeft, 'luq'))],
+      ['bladder', key('Urinary bladder'), () => bladderMove(shapeOf(key('Urinary bladder')!), { c: shift(engineToRAS(sim, g.bladder.c), 'pelvis'), volume: g.bladder.mL * 1e-6 * sim.s ** 3 })],
+    ];
+    for (const [name, k, job] of jobs) {
+      if (!k) continue;
+      const mv = job();
+      a.movePart(k, mv.moved ? new THREE.Matrix4().fromArray(mv.matrix) : null);
+      al.organs[name] = mv;
+    }
+    console.info('organ moves (offset mm before, angle °, scale):', JSON.stringify(Object.fromEntries(Object.entries(al.organs).map(([k, v]) => [k, [v.offsetMm, v.angleDeg, v.scale]]))));
+    this.shadow.dirty = true;
+    this.needsRender = true;
   }
 
   private placeBody(m: Manifest) {
@@ -265,6 +332,18 @@ export class Engine {
   }
 
   // ------------------------------------------------------------------ the probe follows the engine
+  /**
+   * A frame's pose, in world: where the engine put the probe (snapped onto the mesh skin), the
+   * skin normal there, and the scan plane's matrix. While the probe is dragged, this pose is
+   * carried rigidly to the newest point under the pointer (see placeProbe), so the probe stays
+   * under the hand at the display's frame rate while the image catches up.
+   */
+  private framePose: { contact: THREE.Vector3; normal: THREE.Vector3; beam: THREE.Vector3; ind: THREE.Vector3; scan: THREE.Matrix4 } | null = null;
+  /** the newest skin point and normal under the dragging pointer (world) */
+  private dragHit: { point: THREE.Vector3; normal: THREE.Vector3 } | null = null;
+  /** the pointer is past the window's edge: the probe waits at the edge instead of following */
+  private dragClamped = false;
+
   private onFrame(f: FrameResult, image: HTMLCanvasElement) {
     if (!this.sim || !getState().region) return;
     const p = f.pose;
@@ -273,25 +352,72 @@ export class Engine {
     const ind = this.dirToWorld(engineDirToRAS(this.sim, p.i)).normalize();
     // sit the probe on the mesh skin: cast along the beam from outside
     let snapped = contact.clone();
-    const skin = this.anatomy?.layers.get('skin')?.mesh;
-    if (skin) {
-      this.raycaster.set(contact.clone().addScaledVector(beam, -0.12), beam);
-      this.raycaster.far = 0.3;
-      (this.raycaster as THREE.Raycaster & { firstHitOnly?: boolean }).firstHitOnly = true;
-      const hit = this.raycaster.intersectObject(skin, false)[0];
-      if (hit) snapped = hit.point.clone();
-      this.raycaster.far = Infinity;
-      (this.raycaster as THREE.Raycaster & { firstHitOnly?: boolean }).firstHitOnly = false;
-    }
+    const normal = beam.clone().negate();
+    const hit = this.castSkin(contact.clone().addScaledVector(beam, -0.12), beam, 0.3);
+    if (hit) { snapped = hit.point; normal.copy(hit.normal); }
+    const toWorld = new THREE.Matrix4().makeTranslation(snapped.x - contact.x, snapped.y - contact.y, snapped.z - contact.z).multiply(this.engineToWorldMatrix());
+    // setFrame composes the image's own pose (apex, beam, lateral axis) with the engine → world map
+    this.probe.setFrame(f, image, toWorld);
+    this.framePose = { contact: snapped, normal, beam, ind, scan: this.probe.scan.matrix.clone() };
+    this.placeProbe();
+  }
+
+  /** place the probe and the scan plane: the frame's pose, carried to the dragging point if any */
+  private placeProbe() {
+    const fp = this.framePose;
+    if (!fp) return;
     const press = (getState().probe.press || 0) / 1000;
-    this.contact.copy(snapped);
+    let contact = fp.contact, beam = fp.beam, ind = fp.ind, scan = fp.scan;
+    const d = this.drag && !this.dragClamped ? this.dragHit : null;
+    if (d) {
+      // the rigid motion that takes the frame's contact and skin normal to the pointer's
+      const q = new THREE.Quaternion().setFromUnitVectors(fp.normal, d.normal);
+      const m = new THREE.Matrix4().makeTranslation(d.point.x, d.point.y, d.point.z)
+        .multiply(new THREE.Matrix4().makeRotationFromQuaternion(q))
+        .multiply(new THREE.Matrix4().makeTranslation(-fp.contact.x, -fp.contact.y, -fp.contact.z));
+      contact = d.point;
+      beam = fp.beam.clone().applyQuaternion(q);
+      ind = fp.ind.clone().applyQuaternion(q);
+      scan = m.multiply(fp.scan);
+    }
+    this.contact.copy(contact);
     this.beam.copy(beam);
-    this.probe.place(snapped.clone().addScaledVector(beam, press * 0.5), beam, ind);
-    const m = new THREE.Matrix4().makeTranslation(snapped.x - contact.x, snapped.y - contact.y, snapped.z - contact.z).multiply(this.engineToWorldMatrix());
-    this.probe.setFrame(f, image, m);
+    this.probe.place(contact.clone().addScaledVector(beam, press * 0.5), beam, ind);
+    this.probe.scan.matrix.copy(scan);
+    this.probe.scan.matrixWorldNeedsUpdate = true;
     this.updateCut();
     this.needsRender = true;
     this.motion();
+  }
+
+  /** first hit on the skin along a ray (world), with the world normal there */
+  private castSkin(origin: THREE.Vector3, dir: THREE.Vector3, far = Infinity) {
+    const rc = this.skinRay;
+    rc.set(origin, dir);
+    rc.far = far;
+    return this.firstSkinHit(rc);
+  }
+  private skinRay = new THREE.Raycaster();
+  private trunkIdx = -1;
+  private trunkSkinIndex() {
+    if (this.trunkIdx < 0 && this.anatomy && this.manifest) {
+      const key = this.manifest.parts.find((p) => p.name === 'Skin')?.key;
+      this.trunkIdx = key ? this.anatomy.index.get(key) ?? -1 : -1;
+    }
+    return this.trunkIdx;
+  }
+  private firstSkinHit(rc: THREE.Raycaster): { point: THREE.Vector3; normal: THREE.Vector3 } | null {
+    const skin = this.anatomy?.layers.get('skin');
+    if (!skin?.bvh) return null;
+    // the trunk's skin only: the arms' skin (separate parts) lies against the flanks
+    const trunk = this.trunkSkinIndex();
+    const attr = skin.mesh.geometry.getAttribute('partIndex');
+    const h = rc.intersectObject(skin.mesh, false).find((x) => x.face && attr.getX(x.face.a) === trunk);
+    if (!h || !h.face) return null;
+    const n = h.face.normal.clone().transformDirection(skin.mesh.matrixWorld);
+    // the ray comes from outside: the outward normal faces back along it
+    if (n.dot(rc.ray.direction) > 0) n.negate();
+    return { point: h.point.clone(), normal: n };
   }
 
   // ------------------------------------------------------------------ camera
@@ -330,14 +456,7 @@ export class Engine {
     if (!this.probe.group.visible) return false;
     return this.raycaster.intersectObjects(this.probe.grab, false).length > 0;
   }
-  private hitSkin(): THREE.Vector3 | null {
-    const skin = this.anatomy?.layers.get('skin');
-    if (!skin?.bvh) return null;
-    (this.raycaster as THREE.Raycaster & { firstHitOnly?: boolean }).firstHitOnly = true;
-    const h = this.raycaster.intersectObject(skin.mesh, false)[0];
-    (this.raycaster as THREE.Raycaster & { firstHitOnly?: boolean }).firstHitOnly = false;
-    return h ? h.point : null;
-  }
+  private hitSkin() { return this.firstSkinHit(this.raycaster); }
   private pickHotspot(): RegionId | null {
     const hits = this.raycaster.intersectObjects(this.hotspots.hitMeshes, false);
     return hits.length ? (hits[0].object.userData.region as RegionId) : null;
@@ -351,7 +470,7 @@ export class Engine {
     let grab = this.hitProbe();
     if (!grab) {
       const s = this.hitSkin();
-      grab = !!s && s.distanceTo(this.contact) < 0.07;
+      grab = !!s && s.point.distanceTo(this.contact) < 0.07;
     }
     if (grab) {
       this.drag = { pointerId: e.pointerId };
@@ -367,7 +486,12 @@ export class Engine {
     this.setPointer(e);
     if (this.drag) {
       const s = this.hitSkin();
-      if (s) this.locate(s);
+      if (s) {
+        // the probe goes under the pointer now; the engine images it there as fast as it can
+        this.dragHit = s;
+        this.placeProbe();
+        if (this.sim) this.us.dragTo(rasToEngine(this.sim, this.toRAS(s.point)));
+      }
       return;
     }
     if (e.pointerType !== 'mouse' || this.down) return;
@@ -392,6 +516,8 @@ export class Engine {
     this.down = null;
     if (this.drag) {
       this.drag = null;
+      this.dragHit = null;
+      this.dragClamped = false;
       this.rig.controls.enabled = true;
       this.renderer.domElement.style.cursor = '';
       return;
@@ -413,23 +539,6 @@ export class Engine {
     e.stopImmediatePropagation();
     this.us.nudge('rot', e.deltaY > 0 ? 3 : -3);
   };
-
-  /** skin point (world) → the window's (u, v), asked of the engine; latest wins */
-  private locate(world: THREE.Vector3) {
-    if (!this.sim) return;
-    if (this.locating) { this.pendingLocate = world.clone(); return; }
-    this.locating = true;
-    const s = getState();
-    const p = rasToEngine(this.sim, this.toRAS(world));
-    this.us.client.locate(s.win, p, s.probe.v).then(({ u, v }) => {
-      this.us.set({ u, v });
-    }).finally(() => {
-      this.locating = false;
-      const next = this.pendingLocate;
-      this.pendingLocate = null;
-      if (next) this.locate(next);
-    });
-  }
 
   private setTooltip(t: { name: string; system: string; x: number; y: number; key: string } | null) {
     const el = this.tooltip;
@@ -496,7 +605,7 @@ export class Engine {
     const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
     this.size = { w, h };
     this.renderer.setSize(w, h, false);
-    this.pipeline.setSize(w, h);
+    this.pipeline.setSize(w, h, this.dpr.full);
     this.rig.camera.aspect = w / h;
     this.rig.camera.updateProjectionMatrix();
     this.needsRender = true;
@@ -523,7 +632,14 @@ export class Engine {
     if (animating || moved || spots) this.motion();
     const still = t - this.lastMotion > 260;
     const aoNow = still && this.aoDue && this.pipeline.aoEnabled;
-    if (!(this.needsRender || animating || moved || spots || aoNow)) return;
+    const wantDpr = still ? this.dpr.full : this.dpr.moving;
+    const resNow = wantDpr !== this.dpr.now;
+    if (!(this.needsRender || animating || moved || spots || aoNow || (resNow && still))) return;
+    if (resNow) {
+      this.dpr.now = wantDpr;
+      this.renderer.setPixelRatio(wantDpr);
+      this.renderer.setSize(this.size.w, this.size.h, false);
+    }
     this.needsRender = false;
     this.shadow.update(this.renderer, this.scene, [...this.ground, this.probe.scan, this.hotspots.group]);
     this.pipeline.render(this.scene, this.rig.camera, aoNow);
