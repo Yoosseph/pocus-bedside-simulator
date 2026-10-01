@@ -37,6 +37,8 @@ export interface Manifest {
     meatus?: Vec3; meatusDir?: Vec3;
   };
   regions: Record<RegionId, { targets: string[]; isolate: string[] }>;
+  /** parts that move together in the alignment (a kidney with its internal parts, the bladder's pieces) */
+  groups?: { kidneyRight: string[]; kidneyLeft: string[]; bladder: string[] };
 }
 
 export async function loadManifest(sex: 'male' | 'female'): Promise<Manifest> {

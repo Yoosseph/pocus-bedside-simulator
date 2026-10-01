@@ -20,6 +20,8 @@ export interface OrganMove {
   offsetMm: number;
   angleDeg: number;
   scale: number;
+  /** how far it was pushed back inside the body after the move (mm; see insideShift) */
+  insideMm?: number;
 }
 
 const sub = (a: number[], b: number[]): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -109,4 +111,65 @@ export function bladderMove(mesh: OrganShape, target: { c: Vec3; volume: number 
   const moved = offsetMm > TOL.mm || Math.abs(k - 1) > TOL.size;
   const I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   return { matrix: moved ? toMatrix(I, k, mesh.c, target.c) : IDENTITY, moved, offsetMm: Math.round(offsetMm), angleDeg: 0, scale: +k.toFixed(2) };
+}
+
+/** the skin's nearest point and outward normal to a point (body RAS), or null if none near */
+export type ClosestSkin = (p: Vec3) => { point: Vec3; normal: Vec3 } | null;
+
+/**
+ * A moved organ must stay inside the body: the engine's bladder (or kidney) is placed by the
+ * engine's own body, which is not her or his skin everywhere. Returns the translation (m) that
+ * keeps every sampled vertex at least `margin` under the skin (zero if it already is).
+ */
+export function insideShift(points: ArrayLike<number>, closest: ClosestSkin, margin = 0.008, iterations = 6): Vec3 {
+  let t: Vec3 = [0, 0, 0];
+  for (let it = 0; it < iterations; it++) {
+    let worst = 0;
+    let dir: Vec3 = [0, 0, 0];
+    // at most ~800 samples (each costs five ray casts)
+    const step = 3 * Math.max(1, Math.floor(points.length / 3 / 800));
+    for (let i = 0; i < points.length; i += step) {
+      const p: Vec3 = [points[i] + t[0], points[i + 1] + t[1], points[i + 2] + t[2]];
+      const c = closest(p);
+      if (!c) continue;
+      const depth = -dot(sub(p, c.point), c.normal);           // > 0: under the skin
+      const need = margin - depth;
+      if (need > worst) { worst = need; dir = c.normal; }
+    }
+    if (worst <= 0.0005) break;
+    t = [t[0] - dir[0] * worst, t[1] - dir[1] * worst, t[2] - dir[2] * worst];
+  }
+  return t;
+}
+
+/**
+ * A closest-skin function: the nearest skin point, and the outward direction there taken from
+ * whether the query point is inside the body (ray parity, majority of five rays through the
+ * whole skin; a shell's two surfaces count once). Face winding and vertex normals are not used: the source skins have neither
+ * consistently outward, and the male skin has doubled patches.
+ */
+export function closestSkinFrom(
+  closestPointToPoint: (p: Vec3) => Vec3 | null,
+  hitDistances: (origin: Vec3, dir: Vec3) => number[],
+): ClosestSkin {
+  // the male source skin is a thin shell (outer and inner surface ~2 mm apart): crossings
+  // closer than 6 mm count as one
+  const crossings = (o: Vec3, d: Vec3) => {
+    const ds = hitDistances(o, d).sort((a, b) => a - b);
+    let n = 0, last = -1;
+    for (const x of ds) { if (last < 0 || x - last > 0.006) n++; last = x; }
+    return n;
+  };
+  const DIRS: Vec3[] = [norm([1, 0.13, 0.07]), norm([-1, 0.11, -0.05]), norm([0.09, 1, 0.12]), norm([-0.07, -1, 0.1]), norm([0.1, -0.08, 1])];
+  return (p) => {
+    const c = closestPointToPoint(p);
+    if (!c) return null;
+    let odd = 0;
+    for (const d of DIRS) if (crossings(p, d) % 2 === 1) odd++;
+    const inside = odd >= 3;
+    const v = sub(c, p), l = Math.hypot(v[0], v[1], v[2]) || 1e-9;
+    // inside: the nearest skin lies outward of the point; outside: inward of it
+    const n: Vec3 = inside ? [v[0] / l, v[1] / l, v[2] / l] : [-v[0] / l, -v[1] / l, -v[2] / l];
+    return { point: c, normal: n };
+  };
 }
