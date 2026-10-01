@@ -31,6 +31,10 @@ low-urine-output algorithm). Abdominal screen convention: indicator marker on sc
 
 ## Working rules
 - Branch per phase, small commits, LF line endings (`.gitattributes`).
+- `tools/package.json` keeps the engine tools CommonJS under the ES-module app; don't remove it.
+- Never `npm install` from the Linux VM into this Windows folder: native packages (rolldown,
+  esbuild) would be the Linux builds. Build, test and screenshot in a separate Linux workspace
+  (or on Windows), then bring the source files back.
 - Never claim something works without running or seeing it: Playwright screenshots, the
   alignment test (organ offsets in mm, fail over 10 mm), verify.js when the engine is touched.
 - Desktop and tablet first; nothing breaks at 390 px; touch input tested.
