@@ -1,0 +1,40 @@
+# yoseph-renal — rules for agents
+
+A 3D bedside ultrasound trainer: an adult body supine on a hospital bed in a light studio; the
+learner picks a region (right flank, left flank, suprapubic), the camera dives in, and a probe on
+the skin drives Yuriy's renal-GU ultrasound engine. Private fork; Yuriy knows and agrees.
+
+Read first: `handoff.md` (current state, what to do next), then this file, `SOURCES.md`, `SPEC.md`.
+
+## The engine is sacred
+- `js/*.js` (14 files: vec, anatomy, body, gastric, abdomen, echo, tte, windows, renal, bladder,
+  views, canonical, fluid, coach) is Yuriy's engine. Load it unchanged; never edit, re-tune or
+  re-render it differently. `node tools/engine-lock.js` must pass. If a feature truly needs an
+  engine change, stop and ask Yoseph first, with what and why.
+- After an agreed engine change: `node tools/case.js px=1`, `node tools/calibrate.js`,
+  `node tools/verify.js` (report its output), then `node tools/engine-lock.js --write`.
+- The engine runs only in a Web Worker (classic worker, `importScripts`, same order as
+  `tools/load.js` DEFAULT). The Three.js thread never waits on it. Coarse while moving, settled
+  when still, then 2x/4x detail. One thin typed adapter talks to `TEE.*`.
+- The probe's truth is the engine window state `{window, u, v, rot, fan, rock, press}`; the 3D
+  probe is drawn from it. Scoring stays in the engine (physical plane `Nc`, route-independent).
+- What the 3D scene shows inside the body must agree with the image. Where meshes cannot agree
+  (ribs, case-dependent bladder/balloon/kidney size), show geometry generated from the engine.
+
+## Stack
+Vite, React, strict TypeScript, Zustand, Three.js engine class that owns the scene (Dental Scope
+architecture). React only for panels; nothing re-renders React per frame.
+
+## Clinical rules
+`SPEC.md` is the clinical reference (views, screen convention, case parameters, the
+low-urine-output algorithm). Abdominal screen convention: indicator marker on screen left.
+
+## Working rules
+- Branch per phase, small commits, LF line endings (`.gitattributes`).
+- Never claim something works without running or seeing it: Playwright screenshots, the
+  alignment test (organ offsets in mm, fail over 10 mm), verify.js when the engine is touched.
+- Desktop and tablet first; nothing breaks at 390 px; touch input tested.
+- Log every external repo, asset and snippet in `SOURCES.md`.
+- Keep `handoff.md` current at the end of every phase and before any long pause; rewrite stale
+  sections rather than appending. Record anything removed so it can be restored.
+- Old repo docs are in `docs/legacy/` for reference only; their rules do not bind this fork.
