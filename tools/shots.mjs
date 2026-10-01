@@ -49,15 +49,17 @@ const PHONE = { width: 390, height: 844 };
 /** state name → viewport, touch, and what to do in the page before the shot */
 const STATES = [
   { name: 'bedside-desktop', viewport: DESKTOP },
-  { name: 'right-flank-desktop', viewport: DESKTOP, act: (a) => a.selectRegion('right-flank') },
-  { name: 'left-flank-desktop', viewport: DESKTOP, act: (a) => a.selectRegion('left-flank') },
-  { name: 'suprapubic-desktop', viewport: DESKTOP, act: (a) => a.selectRegion('suprapubic') },
-  { name: 'right-flank-noskin-desktop', viewport: DESKTOP, act: (a) => { a.selectRegion('right-flank'); a.setLayer('skin', false); a.setLayer('skeleton', true); a.setLayer('organs', true); } },
-  { name: 'bedside-noskin-desktop', viewport: DESKTOP, act: (a) => { a.setLayer('skin', false); a.setLayer('skeleton', true); a.setLayer('organs', true); } },
+  { name: 'bedside-skin-desktop', viewport: DESKTOP, act: (a) => a.setLayer('skin', true) },
+  { name: 'bedside-peeled-desktop', viewport: DESKTOP, act: (a) => { a.peel(); a.peel(); } },
+  { name: 'right-flank-desktop', viewport: DESKTOP, act: (a) => a.selectRegion('right-flank'), us: true },
+  { name: 'left-flank-desktop', viewport: DESKTOP, act: (a) => a.selectRegion('left-flank'), us: true },
+  { name: 'suprapubic-desktop', viewport: DESKTOP, act: (a) => a.selectRegion('suprapubic'), us: true },
+  { name: 'right-flank-isolate-desktop', viewport: DESKTOP, act: (a) => { a.selectRegion('right-flank'); a.toggleIsolate(); }, us: true },
   { name: 'bedside-tablet', viewport: TABLET, touch: true },
-  { name: 'left-flank-tablet', viewport: TABLET, touch: true, act: (a) => a.selectRegion('left-flank') },
+  { name: 'left-flank-tablet', viewport: TABLET, touch: true, act: (a) => a.selectRegion('left-flank'), us: true },
   { name: 'bedside-phone', viewport: PHONE, touch: true },
-  { name: 'suprapubic-phone', viewport: PHONE, touch: true, act: (a) => a.selectRegion('suprapubic') },
+  { name: 'suprapubic-phone', viewport: PHONE, touch: true, act: (a) => a.selectRegion('suprapubic'), us: true },
+  { name: 'bedside-ao-desktop', viewport: DESKTOP, ao: true },
 ];
 
 const browser = await chromium.launch({
@@ -66,32 +68,55 @@ const browser = await chromium.launch({
 });
 await mkdir(outDir, { recursive: true });
 let failed = 0;
+// one page per viewport (loading the whole body takes a while on a software renderer); the
+// states of a group run one after another on that page, from a reset
+const groups = new Map();
 for (const s of STATES) {
   if (only && !only.has(s.name)) continue;
-  const ctx = await browser.newContext({ viewport: s.viewport, deviceScaleFactor: 1, hasTouch: !!s.touch, isMobile: s.viewport.width < 500, reducedMotion: 'reduce' });
+  const key = `${s.viewport.width}x${s.viewport.height}|${!!s.touch}|${!!s.ao}`;
+  if (!groups.has(key)) groups.set(key, []);
+  groups.get(key).push(s);
+}
+for (const list of groups.values()) {
+  const g = list[0];
+  const ctx = await browser.newContext({ viewport: g.viewport, deviceScaleFactor: 1, hasTouch: !!g.touch, isMobile: g.viewport.width < 500, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
-  const errors = [];
+  let errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
-  const t0 = Date.now();
-  await page.goto(url);
-  await page.waitForFunction(() => window.__bedside?.getState().ready, null, { timeout: 120_000 });
-  if (s.act) await page.evaluate(`(${s.act.toString()})(window.__bedside.actions)`);
-  // let the camera land and the region's groups load
-  await page.waitForTimeout(150);
-  await page.waitForFunction(() => window.__bedside.engine.idle, null, { timeout: 120_000 });
-  await page.waitForTimeout(400);
-  const file = join(outDir, `${s.name}.png`);
-  await page.screenshot({ path: file });
-  const info = await page.evaluate(() => {
-    const e = window.__bedside.engine, c = e.rig.camera, st = window.__bedside.getState();
-    const scroll = document.documentElement.scrollWidth > window.innerWidth;
-    return { frames: e.frames, region: st.region, loaded: Object.keys(st.loaded), cam: c.position.toArray().map((v) => +v.toFixed(3)), hScroll: scroll };
-  });
-  const ok = errors.length === 0 && !info.hScroll;
-  if (!ok) failed++;
-  console.log(`${ok ? 'ok  ' : 'FAIL'} ${s.name.padEnd(28)} ${((Date.now() - t0) / 1000).toFixed(1)}s  region=${info.region} loaded=${info.loaded.join('+')} cam=${info.cam.join(',')}${info.hScroll ? ' HORIZONTAL SCROLL' : ''}`);
-  for (const e of errors) console.log('     ', e);
+  const tLoad = Date.now();
+  await page.goto(g.ao ? `${url}${process.env.SHOT_QUERY ?? ''}` : `${url}?quality=low`);
+  await page.waitForFunction(() => window.__bedside?.getState().ready && !window.__bedside.getState().loading, null, { timeout: 300_000 });
+  console.log(`     ${g.viewport.width}×${g.viewport.height}: body loaded in ${((Date.now() - tLoad) / 1000).toFixed(0)} s`);
+  for (const s of list) {
+    const t0 = Date.now();
+    await page.evaluate(() => {
+      const b = window.__bedside;
+      b.actions.bedside(); b.actions.resetLayers(); b.actions.select(null);
+      b.store.setState({ isolate: false, nearest: null, peelDepth: 4 });
+    });
+    if (s.act) await page.evaluate(`(${s.act.toString()})(window.__bedside.actions)`);
+    await page.waitForTimeout(200);
+    await page.waitForFunction(() => window.__bedside.engine.idle, null, { timeout: 120_000 });
+    // an inspected region: wait for the engine's settled image and its nearest-view reading
+    if (s.us) await page.waitForFunction(() => { const st = window.__bedside.getState(); return st.usReady && st.nearest && window.__bedside.engine.us.lastFrame; }, null, { timeout: 180_000 });
+    // the scene has stopped redrawing (detail passes and AO done)
+    await page.waitForFunction(() => performance.now() - window.__bedside.engine.lastRender > 1500, null, { timeout: 300_000, polling: 500 });
+    const file = join(outDir, `${s.name}.png`);
+    await page.screenshot({ path: file, timeout: 180_000 });
+    const info = await page.evaluate(() => {
+      const e = window.__bedside.engine, c = e.rig.camera, st = window.__bedside.getState();
+      const scroll = document.documentElement.scrollWidth > window.innerWidth;
+      return { region: st.region, cam: c.position.toArray().map((v) => +v.toFixed(3)), hScroll: scroll,
+        nearest: st.nearest?.view ? `${st.nearest.view.id} ${st.nearest.stars}*` : st.nearest ? 'none' : '', sim: e.sim ? `s=${e.sim.s.toFixed(3)} res=${JSON.stringify(e.sim.residualMm)}` : '' };
+    });
+    const ok = errors.length === 0 && !info.hScroll;
+    if (!ok) failed++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${s.name.padEnd(30)} ${((Date.now() - t0) / 1000).toFixed(1)}s  region=${info.region} cam=${info.cam.join(',')}${info.nearest ? ' view=' + info.nearest : ''}${info.hScroll ? ' HORIZONTAL SCROLL' : ''}`);
+    if (info.sim && s.us) console.log('      alignment', info.sim);
+    for (const e of errors) console.log('     ', e);
+    errors = [];
+  }
   await ctx.close();
 }
 await browser.close();
