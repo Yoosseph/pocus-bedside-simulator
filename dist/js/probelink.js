@@ -1,22 +1,22 @@
 /* Renal-GU POCUS Simulator — © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
-(function (_e) {
+(function (_d) {
 'use strict';
-var Z$ = _e.Z$ || (_e.Z$ = {});
-var _b9 = Math.PI / 180, _dZ = 180 / Math.PI;
+var Z$ = _d.Z$ || (_d.Z$ = {});
+var _ch = Math.PI / 180, _ee = 180 / Math.PI;
  
 function quatFromEuler(alpha, beta, gamma) {
-var a = (alpha || 0) * _b9 / 2, b = (beta || 0) * _b9 / 2, g = (gamma || 0) * _b9 / 2;
-var _au = Math.cos(a), _aJ = Math.sin(a), cb = Math.cos(b), _A = Math.sin(b), _b6 = Math.cos(g), _cG = Math.sin(g);
+var a = (alpha || 0) * _ch / 2, b = (beta || 0) * _ch / 2, g = (gamma || 0) * _ch / 2;
+var _aF = Math.cos(a), _aS = Math.sin(a), cb = Math.cos(b), _E = Math.sin(b), _ce = Math.cos(g), _cU = Math.sin(g);
 return [  
-_A * _au * _b6 - cb * _aJ * _cG,
-cb * _au * _cG + _A * _aJ * _b6,
-cb * _aJ * _b6 + _A * _au * _cG,
-cb * _au * _b6 - _A * _aJ * _cG
+_E * _aF * _ce - cb * _aS * _cU,
+cb * _aF * _cU + _E * _aS * _ce,
+cb * _aS * _ce + _E * _aF * _cU,
+cb * _aF * _ce - _E * _aS * _cU
 ];
 }
  
-function adjustForScreen(q, _d3) {
-var h = -(_d3 || 0) * _b9 / 2, c = Math.cos(h), s = Math.sin(h);
+function adjustForScreen(q, _ek) {
+var h = -(_ek || 0) * _ch / 2, c = Math.cos(h), s = Math.sin(h);
 return [  
 q[0] * c + q[1] * s,
 q[1] * c - q[0] * s,
@@ -39,28 +39,28 @@ for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++)
 _b[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
 return _b;
 }
-function _gY(x) { return x < -1 ? -1 : x > 1 ? 1 : x; }
+function _ht(x) { return x < -1 ? -1 : x > 1 ? 1 : x; }
  
 function decompose(M) {
  
 var n = [-M[1], -M[4], -M[7]], i = [M[0], M[3], M[6]];
  
-var _bf = [n[0], n[2], -n[1]], _S = [i[0], i[2], -i[1]];
-var _di = [_bf[1] * _S[2] - _bf[2] * _S[1], _bf[2] * _S[0] - _bf[0] * _S[2], _bf[0] * _S[1] - _bf[1] * _S[0]];
-var fan = Math.asin(_gY(_di[2]));
-var rot = Math.atan2(-_di[0], _di[1]);
-var _a6 = Math.cos(rot), sr = Math.sin(rot), _I = Math.sin(fan), _gW = Math.cos(fan);
-var _bb = [_a6, sr, 0], n2 = [sr * _I, -_a6 * _I, _gW];
-var rock = Math.atan2(-(_S[0] * n2[0] + _S[1] * n2[1] + _S[2] * n2[2]),
-_S[0] * _bb[0] + _S[1] * _bb[1] + _S[2] * _bb[2]);
-return { rot: rot * _dZ, fan: fan * _dZ, rock: rock * _dZ };
+var _bl = [n[0], n[2], -n[1]], _Y = [i[0], i[2], -i[1]];
+var _dy = [_bl[1] * _Y[2] - _bl[2] * _Y[1], _bl[2] * _Y[0] - _bl[0] * _Y[2], _bl[0] * _Y[1] - _bl[1] * _Y[0]];
+var fan = Math.asin(_ht(_dy[2]));
+var rot = Math.atan2(-_dy[0], _dy[1]);
+var _bd = Math.cos(rot), sr = Math.sin(rot), _L = Math.sin(fan), _hr = Math.cos(fan);
+var _bh = [_bd, sr, 0], n2 = [sr * _L, -_bd * _L, _hr];
+var rock = Math.atan2(-(_Y[0] * n2[0] + _Y[1] * n2[1] + _Y[2] * n2[2]),
+_Y[0] * _bh[0] + _Y[1] * _bh[1] + _Y[2] * _bh[2]);
+return { rot: rot * _ee, fan: fan * _ee, rock: rock * _ee };
 }
 function Tracker() {
 this.q = null; this.M0T = null;
 }
-Tracker.prototype.feed = function (alpha, beta, gamma, _d3) {
+Tracker.prototype.feed = function (alpha, beta, gamma, _ek) {
 if (alpha == null && beta == null && gamma == null) return;
-this.q = adjustForScreen(quatFromEuler(alpha, beta, gamma), _d3);
+this.q = adjustForScreen(quatFromEuler(alpha, beta, gamma), _ek);
 if (!this.M0T) this.zero();  
 };
 Tracker.prototype.zero = function () {
@@ -75,25 +75,25 @@ matT: matT, matMul: matMul, decompose: decompose, Tracker: Tracker };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_e) {
+(function (_d) {
 'use strict';
-var Z$ = _e.Z$ || (_e.Z$ = {});
-var _gR = [
+var Z$ = _d.Z$ || (_d.Z$ = {});
+var _hl = [
 'wss://broker.emqx.io:8084/mqtt',
 'wss://broker.hivemq.com:8884/mqtt',
 'wss://test.mosquitto.org:8081/mqtt'
 ];
-var _cV = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';  
+var _dd = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';  
 function makeCode(n) {
-var s = '', i, A = _cV.length;
-if (_e.crypto && _e.crypto.getRandomValues) {
-var b = new Uint8Array(n); _e.crypto.getRandomValues(b);
-for (i = 0; i < n; i++) s += _cV[b[i] % A];
-} else for (i = 0; i < n; i++) s += _cV[Math.floor(Math.random() * A)];
+var s = '', i, A = _dd.length;
+if (_d.crypto && _d.crypto.getRandomValues) {
+var b = new Uint8Array(n); _d.crypto.getRandomValues(b);
+for (i = 0; i < n; i++) s += _dd[b[i] % A];
+} else for (i = 0; i < n; i++) s += _dd[Math.floor(Math.random() * A)];
 return s;
 }
  
-function _gp(s) {
+function _gP(s) {
 var out = [], i, c;
 for (i = 0; i < s.length; i++) {
 c = s.charCodeAt(i);
@@ -103,68 +103,68 @@ else out.push(224 | c >> 12, 128 | (c >> 6) & 63, 128 | c & 63);
 }
 return out;
 }
-function _cL(s) { var b = _gp(s); return [b.length >> 8, b.length & 255].concat(b); }
-function _iC(n) { var out = []; do { var d = n % 128; n = Math.floor(n / 128); out.push(n ? d | 128 : d); } while (n); return out; }
-function _bJ(type, body) { return new Uint8Array([type].concat(_iC(body.length)).concat(body)); }
-function _cs(url, _ie, _cw, _id) {
+function _c1(s) { var b = _gP(s); return [b.length >> 8, b.length & 255].concat(b); }
+function _i2(n) { var out = []; do { var d = n % 128; n = Math.floor(n / 128); out.push(n ? d | 128 : d); } while (n); return out; }
+function _bQ(type, body) { return new Uint8Array([type].concat(_i2(body.length)).concat(body)); }
+function _cF(url, _iG, _cJ, _iF) {
 var self = this;
 this.ok = false; this.closed = false; this.pid = 1;
 var ws;
-try { ws = new WebSocket(url, 'mqtt'); } catch (e) { setTimeout(_cw, 0); return; }
+try { ws = new WebSocket(url, 'mqtt'); } catch (e) { setTimeout(_cJ, 0); return; }
 this.ws = ws;
 ws.binaryType = 'arraybuffer';
-var _R = new Uint8Array(0);
-var _eD = setTimeout(function () { self.close(); _cw(); }, 6000);
+var _X = new Uint8Array(0);
+var _eV = setTimeout(function () { self.close(); _cJ(); }, 6000);
 ws.onopen = function () {
-var body = _cL('MQTT').concat([4, 2, 0, 60]).concat(_cL('pcs-' + makeCode(8).toLowerCase()));
-ws.send(_bJ(0x10, body));
+var body = _c1('MQTT').concat([4, 2, 0, 60]).concat(_c1('pcs-' + makeCode(8).toLowerCase()));
+ws.send(_bQ(0x10, body));
 };
-ws.onclose = ws.onerror = function () { if (self.closed) return; self.closed = true; clearTimeout(_eD); clearInterval(self.ping); _cw(); };
-ws.onmessage = function (_t) {
-var _dI = new Uint8Array(_R.length + _t.data.byteLength);
-_dI.set(_R); _dI.set(new Uint8Array(_t.data), _R.length); _R = _dI;
+ws.onclose = ws.onerror = function () { if (self.closed) return; self.closed = true; clearTimeout(_eV); clearInterval(self.ping); _cJ(); };
+ws.onmessage = function (_w) {
+var _dX = new Uint8Array(_X.length + _w.data.byteLength);
+_dX.set(_X); _dX.set(new Uint8Array(_w.data), _X.length); _X = _dX;
 for (; ;) {  
-if (_R.length < 2) return;
-var _fF = 1, len = 0, pos = 1, d;
+if (_X.length < 2) return;
+var _f1 = 1, len = 0, pos = 1, d;
 do {
-if (pos >= _R.length) return;
-d = _R[pos++]; len += (d & 127) * _fF; _fF *= 128;
+if (pos >= _X.length) return;
+d = _X[pos++]; len += (d & 127) * _f1; _f1 *= 128;
 } while (d & 128);
-if (_R.length < pos + len) return;
-var type = _R[0] >> 4, body = _R.subarray(pos, pos + len);
-_R = _R.slice(pos + len);
+if (_X.length < pos + len) return;
+var type = _X[0] >> 4, body = _X.subarray(pos, pos + len);
+_X = _X.slice(pos + len);
 if (type === 2) {  
-clearTimeout(_eD);
-if (body[1] === 0) { self.ok = true; self.ping = setInterval(function () { try { ws.send(_bJ(0xC0, [])); } catch (e) { } }, 25000); _ie(); }
-else { self.close(); _cw(); }
+clearTimeout(_eV);
+if (body[1] === 0) { self.ok = true; self.ping = setInterval(function () { try { ws.send(_bQ(0xC0, [])); } catch (e) { } }, 25000); _iG(); }
+else { self.close(); _cJ(); }
 } else if (type === 3) {  
-var tl = body[0] << 8 | body[1], _aZ = '', i;
-for (i = 0; i < tl; i++) _aZ += String.fromCharCode(body[2 + i]);
-var _fQ = body.subarray(2 + tl), _an = '';
-try { _an = decodeURIComponent(escape(String.fromCharCode.apply(null, _fQ))); } catch (e) { _an = String.fromCharCode.apply(null, _fQ); }
-_id(_aZ, _an);
+var tl = body[0] << 8 | body[1], _a7 = '', i;
+for (i = 0; i < tl; i++) _a7 += String.fromCharCode(body[2 + i]);
+var _ge = body.subarray(2 + tl), _ax = '';
+try { _ax = decodeURIComponent(escape(String.fromCharCode.apply(null, _ge))); } catch (e) { _ax = String.fromCharCode.apply(null, _ge); }
+_iF(_a7, _ax);
 }
 }
 };
 }
-_cs.prototype.sub = function (_aZ) {
-var body = [this.pid >> 8, this.pid & 255].concat(_cL(_aZ)).concat([0]); this.pid++;
-try { this.ws.send(_bJ(0x82, body)); } catch (e) { }
+_cF.prototype.sub = function (_a7) {
+var body = [this.pid >> 8, this.pid & 255].concat(_c1(_a7)).concat([0]); this.pid++;
+try { this.ws.send(_bQ(0x82, body)); } catch (e) { }
 };
-_cs.prototype.pub = function (_aZ, text) {
-var body = _cL(_aZ).concat(_gp(text));
-try { this.ws.send(_bJ(0x30, body)); } catch (e) { }
+_cF.prototype.pub = function (_a7, text) {
+var body = _c1(_a7).concat(_gP(text));
+try { this.ws.send(_bQ(0x30, body)); } catch (e) { }
 };
-_cs.prototype.close = function () {
+_cF.prototype.close = function () {
 this.closed = true; clearInterval(this.ping);
-try { this.ws.send(_bJ(0xE0, [])); } catch (e) { }
+try { this.ws.send(_bQ(0xE0, [])); } catch (e) { }
 try { this.ws.close(); } catch (e) { }
 };
  
-var _f5 = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
-function _P(role, code, _ak) {
+var _gt = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
+function _U(role, code, _at) {
 var self = this;
-_ak = _ak || {};
+_at = _at || {};
 this.code = code;
 this.state = 'connecting';
 this.onstatus = null; this.onmessage = null;
@@ -174,26 +174,26 @@ this._base = 'renal1/' + code;
 this._role = role;
 this._peerSeen = 0; this._dc = null; this._pc = null; this._mq = null;
 this._closed = false;
-var brokers = (_ak.brokers || _gR).slice(), _p = 0;
-function _gl() {
+var brokers = (_at.brokers || _hl).slice(), _s = 0;
+function _gL() {
 if (self._closed) return;
-if (_p >= brokers.length) { self._set('failed', 'No pairing server reachable — check the internet connection.'); return; }
-var url = brokers[_p++];
-var _dE = new _cs(url,
+if (_s >= brokers.length) { self._set('failed', 'No pairing server reachable — check the internet connection.'); return; }
+var url = brokers[_s++];
+var _dT = new _cF(url,
 function () {  
-self._mq = _dE;
-_dE.sub(self._base + self._mine);
+self._mq = _dT;
+_dT.sub(self._base + self._mine);
 self._set(role === 'host' ? 'waiting' : 'searching');
 if (role === 'join') self._hello();
 },
 function () {  
 if (self._closed) return;
-if (self._mq === _dE) { self._mq = null; if (self.state !== 'direct') self._set('connecting'); }
-_gl();
+if (self._mq === _dT) { self._mq = null; if (self.state !== 'direct') self._set('connecting'); }
+_gL();
 },
-function (_aZ, _an) { self._recv(_an); });
+function (_a7, _ax) { self._recv(_ax); });
 }
-_gl();
+_gL();
 this._hb = setInterval(function () {
 if (self._closed) return;
 self._raw({ t: 'hb' });
@@ -205,8 +205,8 @@ if (role === 'join') self._hello();
 }
 }, 5000);
 }
-_P.prototype._set = function (s, d) { this.state = s; if (this.onstatus) try { this.onstatus(s, d); } catch (e) { } };
-_P.prototype._hello = function () {
+_U.prototype._set = function (s, d) { this.state = s; if (this.onstatus) try { this.onstatus(s, d); } catch (e) { } };
+_U.prototype._hello = function () {
 var self = this;
 self._raw({ t: 'hello' });
 clearInterval(self._helloT);
@@ -215,14 +215,14 @@ if (self._closed || self.state === 'relay' || self.state === 'direct') { clearIn
 self._raw({ t: 'hello' });
 }, 2000);
 };
-_P.prototype._raw = function (_cv) {  
-if (this._mq && this._mq.ok) this._mq.pub(this._base + this._theirs, JSON.stringify(_cv));
+_U.prototype._raw = function (_cI) {  
+if (this._mq && this._mq.ok) this._mq.pub(this._base + this._theirs, JSON.stringify(_cI));
 };
-_P.prototype.send = function (_cv) {  
-if (this._dc && this._dc.readyState === 'open') { try { this._dc.send(JSON.stringify(_cv)); return; } catch (e) { } }
-this._raw(_cv);
+_U.prototype.send = function (_cI) {  
+if (this._dc && this._dc.readyState === 'open') { try { this._dc.send(JSON.stringify(_cI)); return; } catch (e) { } }
+this._raw(_cI);
 };
-_P.prototype._alive = function () {
+_U.prototype._alive = function () {
 var first = !this._peerSeen;
 this._peerSeen = Date.now();
 if (first || (this.state !== 'relay' && this.state !== 'direct')) {
@@ -230,8 +230,8 @@ this._set('relay');
 if (this._role === 'host' && !this._pc) this._offer();
 }
 };
-_P.prototype._recv = function (_an) {
-var m; try { m = JSON.parse(_an); } catch (e) { return; }
+_U.prototype._recv = function (_ax) {
+var m; try { m = JSON.parse(_ax); } catch (e) { return; }
 if (!m || !m.t) return;
 var self = this;
 this._alive();
@@ -244,57 +244,57 @@ return;
 }
 if (this.onmessage) try { this.onmessage(m); } catch (e) { }
 };
-function _eU(_u) {  
-return new Promise(function (_m) {
-if (_u.iceGatheringState === 'complete') return _m();
-var t = setTimeout(_m, 2500);
-_u.addEventListener('icegatheringstatechange', function () {
-if (_u.iceGatheringState === 'complete') { clearTimeout(t); _m(); }
+function _fd(_x) {  
+return new Promise(function (_g) {
+if (_x.iceGatheringState === 'complete') return _g();
+var t = setTimeout(_g, 2500);
+_x.addEventListener('icegatheringstatechange', function () {
+if (_x.iceGatheringState === 'complete') { clearTimeout(t); _g(); }
 });
 });
 }
-_P.prototype._wireDc = function (_a7) {
+_U.prototype._wireDc = function (_be) {
 var self = this;
-this._dc = _a7;
-_a7.onopen = function () { self._set('direct'); };
-_a7.onmessage = function (_t) { self._recv(_t.data); };
-_a7.onclose = _a7.onerror = function () {
+this._dc = _be;
+_be.onopen = function () { self._set('direct'); };
+_be.onmessage = function (_w) { self._recv(_w.data); };
+_be.onclose = _be.onerror = function () {
 if (self._closed) return;
-if (self._dc === _a7) { self._dc = null; if (self.state === 'direct') self._set(self._peerSeen ? 'relay' : (self._role === 'host' ? 'waiting' : 'searching')); }
+if (self._dc === _be) { self._dc = null; if (self.state === 'direct') self._set(self._peerSeen ? 'relay' : (self._role === 'host' ? 'waiting' : 'searching')); }
 };
 };
-_P.prototype._offer = function () {
+_U.prototype._offer = function () {
 var self = this;
-if (!_e.RTCPeerConnection) return;  
+if (!_d.RTCPeerConnection) return;  
 try {
-var _u = this._pc = new RTCPeerConnection(_f5);
-this._wireDc(_u.createDataChannel('probe'));
-_u.createOffer().then(function (_b) { return _u.setLocalDescription(_b); })
-.then(function () { return _eU(_u); })
-.then(function () { self._raw({ t: 'offer', sdp: _u.localDescription.sdp }); })
+var _x = this._pc = new RTCPeerConnection(_gt);
+this._wireDc(_x.createDataChannel('probe'));
+_x.createOffer().then(function (_b) { return _x.setLocalDescription(_b); })
+.then(function () { return _fd(_x); })
+.then(function () { self._raw({ t: 'offer', sdp: _x.localDescription.sdp }); })
 .catch(function () { });
 } catch (e) { this._pc = null; }
 };
-_P.prototype._answer = function (sdp) {
+_U.prototype._answer = function (sdp) {
 var self = this;
-if (!_e.RTCPeerConnection) return;
+if (!_d.RTCPeerConnection) return;
 this._teardownRtc();
 try {
-var _u = this._pc = new RTCPeerConnection(_f5);
-_u.ondatachannel = function (_t) { self._wireDc(_t.channel); };
-_u.setRemoteDescription({ type: 'offer', sdp: sdp })
-.then(function () { return _u.createAnswer(); })
-.then(function (a) { return _u.setLocalDescription(a); })
-.then(function () { return _eU(_u); })
-.then(function () { self._raw({ t: 'answer', sdp: _u.localDescription.sdp }); })
+var _x = this._pc = new RTCPeerConnection(_gt);
+_x.ondatachannel = function (_w) { self._wireDc(_w.channel); };
+_x.setRemoteDescription({ type: 'offer', sdp: sdp })
+.then(function () { return _x.createAnswer(); })
+.then(function (a) { return _x.setLocalDescription(a); })
+.then(function () { return _fd(_x); })
+.then(function () { self._raw({ t: 'answer', sdp: _x.localDescription.sdp }); })
 .catch(function () { });
 } catch (e) { this._pc = null; }
 };
-_P.prototype._teardownRtc = function () {
+_U.prototype._teardownRtc = function () {
 if (this._dc) { try { this._dc.close(); } catch (e) { } this._dc = null; }
 if (this._pc) { try { this._pc.close(); } catch (e) { } this._pc = null; }
 };
-_P.prototype.close = function () {
+_U.prototype.close = function () {
 this._closed = true;
 clearInterval(this._hb); clearInterval(this._helloT);
 this._teardownRtc();
@@ -302,51 +302,51 @@ if (this._mq) this._mq.close();
 this._set('closed');
 };
 Z$.Link = {
-host: function (_ak) { return new _P('host', (_ak && _ak.code) || makeCode(5), _ak); },
-join: function (code, _ak) { return new _P('join', String(code || '').toUpperCase().replace(/[^A-Z2-9]/g, ''), _ak); },
+host: function (_at) { return new _U('host', (_at && _at.code) || makeCode(5), _at); },
+join: function (code, _at) { return new _U('join', String(code || '').toUpperCase().replace(/[^A-Z2-9]/g, ''), _at); },
 makeCode: makeCode
 };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 ;
-(function (_e) {
+(function (_d) {
 'use strict';
-if (!_e.document) return;  
-var Z$ = _e.Z$, Motion = Z$.Motion, Link = Z$.Link;
+if (!_d.document) return;  
+var Z$ = _d.Z$, Motion = Z$.Motion, Link = Z$.Link;
 function $(id) { return document.getElementById(id); }
-var _bW = new Motion.Tracker();
-var session = null, _fD = false, du = 0, dv = 0, _ft = null;
-var _ge = 0.35;
+var _b5 = new Motion.Tracker();
+var session = null, _fY = false, du = 0, dv = 0, _fN = null;
+var _gC = 0.35;
  
-var _hL = { direct: 'direct link', relay: 'via relay' };
+var _ie = { direct: 'direct link', relay: 'via relay' };
 function status(state, detail) {
-var dot = $('statusDot'), _an = $('statusTxt');
+var dot = $('statusDot'), _ax = $('statusTxt');
 dot.className = state === 'direct' ? 'direct' : state === 'relay' ? 'relay' : (state === 'failed' ? 'bad' : '');
-_an.textContent = state === 'direct' || state === 'relay' ? 'linked' :
+_ax.textContent = state === 'direct' || state === 'relay' ? 'linked' :
 state === 'searching' ? 'searching…' : state === 'connecting' ? 'connecting…' :
 state === 'failed' ? 'failed' : 'not linked';
-$('linkKind').textContent = _hL[state] || '';
+$('linkKind').textContent = _ie[state] || '';
 var linked = state === 'direct' || state === 'relay';
 $('probeUI').className = linked ? 'on' : '';
 $('connectCard').style.display = linked ? 'none' : '';
 if (detail) $('connectMsg').textContent = detail;
 }
  
-function _i2(then) {
-function _fv() {
-_e.addEventListener('deviceorientation', function (_t) {
-var ang = (_e.screen && _e.screen.orientation && _e.screen.orientation.angle) || _e.orientation || 0;
-_bW.feed(_t.alpha, _t.beta, _t.gamma, ang);
-_fD = true;
+function _js(then) {
+function _fP() {
+_d.addEventListener('deviceorientation', function (_w) {
+var ang = (_d.screen && _d.screen.orientation && _d.screen.orientation.angle) || _d.orientation || 0;
+_b5.feed(_w.alpha, _w.beta, _w.gamma, ang);
+_fY = true;
 });
 then();
 }
-if (_e.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+if (_d.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
 DeviceOrientationEvent.requestPermission().then(function (r) {
-if (r === 'granted') _fv();
+if (r === 'granted') _fP();
 else { $('connectMsg').textContent = 'Motion access was declined — allow it to steer the probe by tilting.'; then(); }
 }).catch(function () { $('connectMsg').textContent = 'Motion sensors need the online (https) version of this page.'; then(); });
-} else if (_e.DeviceOrientationEvent) _fv();
+} else if (_d.DeviceOrientationEvent) _fP();
 else { $('connectMsg').textContent = 'No motion sensor on this device — the drag pad still slides the probe.'; then(); }
 if (navigator.wakeLock && navigator.wakeLock.request) {  
 navigator.wakeLock.request('screen').catch(function () { });
@@ -356,32 +356,32 @@ if (!document.hidden) navigator.wakeLock.request('screen').catch(function () { }
 }
 }
  
-function _eC() {
+function _eU() {
 var code = $('codeIn').value.toUpperCase().replace(/[^A-Z2-9]/g, '');
 if (code.length !== 5) { $('connectMsg').textContent = 'The code has 5 characters.'; return; }
 $('btnConnect').disabled = true;
 $('connectMsg').textContent = '';
-_i2(function () {
+_js(function () {
 if (session) session.close();
-session = Link.join(code, { brokers: _gS() });
-var _gu = false;
+session = Link.join(code, { brokers: _hm() });
+var _gU = false;
 session.onstatus = function (s, d) {
 status(s, d); $('btnConnect').disabled = false;
  
  
-if ((s === 'relay' || s === 'direct') && !_gu) { _gu = true; _bW.zero(); du = dv = 0; }
+if ((s === 'relay' || s === 'direct') && !_gU) { _gU = true; _b5.zero(); du = dv = 0; }
 };
 session.onmessage = function (m) {
 if (m.t === 'win') {
 $('winName').textContent = m.name || '—';
 $('pressWrap').classList.toggle('on', !!m.press);
 if (!m.press) $('press').value = 0;
-_bW.zero(); du = dv = 0;  
+_b5.zero(); du = dv = 0;  
 }
 };
 });
 }
-function _gS() {  
+function _hm() {  
 try {
 var m = location.search.match(/[?&]relay=([^&]+)/);
 return m ? [decodeURIComponent(m[1])] : undefined;
@@ -389,19 +389,19 @@ return m ? [decodeURIComponent(m[1])] : undefined;
 }
  
 var pad = $('pad'), touch = null;
-pad.addEventListener('pointerdown', function (_t) { touch = { x: _t.clientX, y: _t.clientY }; pad.classList.add('touching'); pad.setPointerCapture(_t.pointerId); _t.preventDefault(); });
-pad.addEventListener('pointermove', function (_t) {
+pad.addEventListener('pointerdown', function (_w) { touch = { x: _w.clientX, y: _w.clientY }; pad.classList.add('touching'); pad.setPointerCapture(_w.pointerId); _w.preventDefault(); });
+pad.addEventListener('pointermove', function (_w) {
 if (!touch) return;
-du += (_t.clientX - touch.x) * _ge;  
-dv -= (_t.clientY - touch.y) * _ge;  
-touch = { x: _t.clientX, y: _t.clientY };
+du += (_w.clientX - touch.x) * _gC;  
+dv -= (_w.clientY - touch.y) * _gC;  
+touch = { x: _w.clientX, y: _w.clientY };
 });
-function _eN() { touch = null; pad.classList.remove('touching'); }
-pad.addEventListener('pointerup', _eN); pad.addEventListener('pointercancel', _eN);
+function _e5() { touch = null; pad.classList.remove('touching'); }
+pad.addEventListener('pointerup', _e5); pad.addEventListener('pointercancel', _e5);
  
-$('btnConnect').onclick = _eC;
-$('codeIn').addEventListener('keydown', function (_t) { if (_t.key === 'Enter') _eC(); });
-$('btnZero').onclick = function () { _bW.zero(); du = dv = 0; if (session) session.send({ t: 'z' }); };
+$('btnConnect').onclick = _eU;
+$('codeIn').addEventListener('keydown', function (_w) { if (_w.key === 'Enter') _eU(); });
+$('btnZero').onclick = function () { _b5.zero(); du = dv = 0; if (session) session.send({ t: 'z' }); };
 $('btnUnlink').onclick = function () { if (session) { session.close(); session = null; } status('idle'); };
 if (navigator.vibrate) $('btnZero').addEventListener('click', function () { navigator.vibrate(30); });
  
@@ -410,12 +410,12 @@ if (h) { $('codeIn').value = h.toUpperCase(); }
  
 setInterval(function () {
 if (!session || (session.state !== 'direct' && session.state !== 'relay')) return;
-var a = _fD ? _bW.read() : null;
+var a = _fY ? _b5.read() : null;
  
  
  
  
-var _ab = {
+var _ai = {
 t: 'p',
 rot: a ? Math.round(a.rot * 10) / 10 : 0,
 fan: a ? -Math.round(a.fan * 10) / 10 : 0,
@@ -425,13 +425,13 @@ press: $('pressWrap').classList.contains('on') ? (+$('press').value) / 100 : nul
 m: !!a
 };
 du = dv = 0;
-var key = JSON.stringify([_ab.rot, _ab.fan, _ab.rock, _ab.press]);
-if (!_ab.du && !_ab.dv && key === _ft) return;  
-_ft = key;
-session.send(_ab);
-$('aRot').textContent = Math.round(_ab.rot) + '°';
-$('aFan').textContent = Math.round(_ab.fan) + '°';
-$('aRock').textContent = Math.round(_ab.rock) + '°';
+var key = JSON.stringify([_ai.rot, _ai.fan, _ai.rock, _ai.press]);
+if (!_ai.du && !_ai.dv && key === _fN) return;  
+_fN = key;
+session.send(_ai);
+$('aRot').textContent = Math.round(_ai.rot) + '°';
+$('aFan').textContent = Math.round(_ai.fan) + '°';
+$('aRock').textContent = Math.round(_ai.rock) + '°';
 }, 40);
 })(typeof window !== 'undefined' ? window : globalThis);
 

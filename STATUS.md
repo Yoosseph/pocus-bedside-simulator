@@ -1,9 +1,32 @@
+# Status — 1 Oct 2026 (v0.7: Acquire and Measure)
+
+Yuriy asked for Acquire and Measure together. Both are built, tested and merged; Read and the algorithm are next (v0.8).
+
+**Acquire** (tab at the top). The six views to find, one at a time, on the view's own normal case (`ref`), starting from the window's home position; the nearest-view name on the screen is hidden (it would give the answer away). **Check** (or Enter) runs `Views.score` unchanged — the learner's physical plane against the calibrated one, shadow never counting — and `coach.js` words the result so the four faults stay apart: *wrong plane* (names the other view it is, e.g. "this is the short axis"), *mirror image*, *right plane, blocked window* (re-position, not re-aim), *footprint on a rib or gas*. **Hint** gives the protocol's description, a second press adds the move from the probe's position to the calibrated state; any hint caps the score at ★★ (SPEC decision 15) and says so. **Show me** animates to the view and is not scored. **Next** goes to the next view not yet passed. Tries, best stars and passes are kept per learner (`profile.acquire`), shown in the sign-in progress table.
+
+**Measure** (tab at the top). The case is hidden (random: kidney lengths 82–128 mm, one case in three with a left–right difference over 15 mm, bladder 80–520 mL in any of the four shapes, a Foley one time in four). Calipers are placed by two clicks on the frozen picture and read in the picture's own millimetres (`app.frozen`: pose and depth — never the resolution); either end can be dragged; the picture the caliper was placed on is checked and a warning shown if it is not the standard view. *Kidney length:* truth = the designed length, pass ±10 %; the feedback says when a pole is lost in rib shadow (the same chord with the shadow lifted is compared) or the plane is not the long axis; both kidneys measured → the right-vs-left comparison, flagged over 15 mm, with the case's true difference. *Bladder volume:* width and depth on the transverse view, length on the sagittal view, then one of the paper's four shape buttons; estimate = D1×D2×D3×factor; truth = the counted volume, pass ±20 %; the feedback separates a wrong shape (and gives the volume the right factor would have given) from wrong diameters, names a Foley's 10 mL, and gives the reference points (capacity 400–600 mL, urge ~150, fullness ~300). Results are kept in `profile.measure.kidney` and `.bladder`.
+
+**A finding about fairness, measured (`tools/test-coach.js`).** On the calibrated sagittal view the bladder's head-to-foot length reads 10–30 % short, more for a small bladder, because part of it lies behind the pubic bone (a 100 mL bladder: 41 of 53 mm). Pressing the probe in and rocking the beam down recovers 90–100 % (49 of 53 mm). So a careful learner can pass at every volume, but must use that technique; the Measure panel says so and the feedback tells a short length to press and rock. Without it the ±20 % tolerance would fail every small bladder.
+
+**Also in v0.7**
+- Nitin Mehdiratta, MD added to the footer credit (now: Ben Smith, MD; Ryan Martin; Yoseph; and Nitin Mehdiratta, MD).
+- Nitin's feedback: the guided move is now "Bladder: sweep down through the bladder" (it promised a balloon most cases do not have). With no Foley it used to stop where it started; it now sweeps on to the lowest plane that is still a bladder view and says there is no balloon to find.
+- Files: `js/coach.js` (pure, headless-testable; in `tools/load.js` DEFAULT), `js/modes.js` (the two panels, the calipers), hooks in `app.js` (`app.hooks`, `app.overlay`, `frozen.id`), the mode tabs and the two panels in `index.html`, the styles at the end of `styles.css`. 22 scripts now.
+- Tests: `tools/test-coach.js` (73 checks, source and bundle, steps 6b/6c) and `tools/test-modes.js` (54 checks in Chromium on the built page, step 10: the tabs, a three-star Check, hint cap, wrong plane, Show me not scored, Enter, real mouse clicks placing calipers on the model's own poles and bladder edges, a 35 % overshoot failing, the drag, the left–right box, the bladder estimate, the profile, no horizontal scroll at 390 px, no console errors). Screenshots in `.checks/modes` — looked at: Acquire and Measure at 1400 px, Measure at 390 px dark.
+- Not changed: engine files, `views.js`, `renal.js`, canonical states; verify.js output is identical.
+
+**Limits, stated.** On a phone the Measure and Acquire panels sit below the probe panel, so a learner scrolls between the picture and the panel (as Explore's controls already do). The caliper has no zoom. Read is not built. The Measure random case uses the model's own lengths 82–128 mm only (the range verified).
+
+**Ask Yuriy:** (1) the pass tolerances ±10 % and ±20 % are the SPEC's ⟨tune⟩ numbers — keep? (2) should a learner also be able to practise Measure on the case built in Explore (the truth then being on screen)? (3) Read and the algorithm next, as v0.8?
+
+---
+
 # Status — 1 Oct 2026 (v0.6)
 
 v0.6: FAST v0.9–v0.11 ported (v0.12's physical paint, phased probe and password gate were NOT taken; they change the image and were not asked for).
 - **Flex tilt row** (FAST v0.9): `.probe-row` is flex, so the hidden Press gauge no longer leaves an empty track on the flank windows. Looked at on the right flank at 1400 px: no gap.
 - **Mouse steps back while the phone is linked** (FAST v0.11): `app.pointerLocked`, `phone-drives` class, two amber notices; dragging the footprint, ring, tilt pad and press gauge is ignored, window clicks still work, keyboard untouched. Seven browser checks added to `tools/test-phone.js` (all pass, same as FAST's).
-- **Credit line** in the `index.html` footer (not `probe.html`, as in FAST): "Created by Yuriy, MD, FASE, with co-creators Ben Smith, MD; Ryan Martin; and Yoseph."
+- **Credit line** in the `index.html` footer (not `probe.html`, as in FAST): "Created by Yuriy, MD, FASE, with co-creators Ben Smith, MD; Ryan Martin; Yoseph; and Nitin Mehdiratta, MD."
 - Footer v0.6 · October 2026. No simulator numbers moved; engine untouched.
 - Checks: `check.js --fast-app` against FAST's current main (v0.13 tree): all ten steps pass, including regress (FAST's default paint is unchanged, so FAST images still match). Note the baseline in the old handoff (2.49 %) was against FAST v0.8.
 
@@ -88,7 +111,7 @@ three-column Explore page:
   kidney** (hydronephrosis, length, cortex, echogenicity, extra finding), **Bladder** (volume,
   shape, Foley, contents, wall), **Patient** (sex) with a one-sentence case summary and a "Normal
   case" link; "Go to a view"; three guided moves (the six views in order, right kidney long → short
-  axis, sweep down to the Foley balloon); per-view feedback.
+  axis, sweep down through the bladder); per-view feedback.
 
 The body drawings are drawn **from this app's model**: the kidneys' front outline is the exact
 silhouette of renal.js's own kidney ellipsoid (centre, eL/eM/eA, semi-axes — the surface
