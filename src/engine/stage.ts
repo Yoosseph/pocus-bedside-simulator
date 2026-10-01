@@ -1,49 +1,192 @@
 /**
- * The studio: a light, calm stage — pale floor fading into a pale background, soft key light
- * with soft shadows, a cool fill and an image-based ambient from RoomEnvironment.
+ * The studio, after Human Atlas: a pale seamless backdrop, a matte floor with a turned platform
+ * and fine rings under the bed, image-based light from RoomEnvironment plus a warm key, a cool
+ * rim and a soft hemisphere fill (Human Atlas' scene numbers as a starting point). Soft contact
+ * shadows are rendered once into a blurred texture (three.js' contact-shadows technique) and
+ * refreshed only when the scene changes. Ambient occlusion (GTAO) is applied once the camera is
+ * still, so moving stays fast.
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurShader.js';
+import { VerticalBlurShader } from 'three/examples/jsm/shaders/VerticalBlurShader.js';
 
-export const STAGE = {
-  background: '#eef0f3',
-  floor: '#e6e9ed',
-};
+export const BACKDROP = '#eef0f1';
 
-export function buildStage(scene: THREE.Scene, renderer: THREE.WebGLRenderer): { key: THREE.DirectionalLight } {
-  scene.background = new THREE.Color(STAGE.background);
-  scene.fog = new THREE.Fog(STAGE.background, 7, 16);
+/** darken a ground material by the contact-shadow texture (world x/z → texture u/v) */
+export function receiveContactShadow(mat: THREE.MeshStandardMaterial, shadow: ContactShadow) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uShadowMap = { value: shadow.texture };
+    shader.uniforms.uShadowSize = { value: new THREE.Vector2(shadow.w, shadow.h) };
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'varying vec3 vShWorld;\nvoid main() {')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vShWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform sampler2D uShadowMap; uniform vec2 uShadowSize; varying vec3 vShWorld;\nvoid main() {')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  // the shadow camera looks up from the floor: its image is mirrored in z
+  vec2 shUv = vec2(vShWorld.x / uShadowSize.x + 0.5, 0.5 - vShWorld.z / uShadowSize.y);
+  if (shUv.x > 0.0 && shUv.x < 1.0 && shUv.y > 0.0 && shUv.y < 1.0) {
+    float sh = smoothstep(0.08, 0.9, texture2D(uShadowMap, shUv).a);
+    vec2 edge = smoothstep(vec2(0.0), vec2(0.08), shUv) * smoothstep(vec2(0.0), vec2(0.08), 1.0 - shUv);
+    diffuseColor.rgb *= 1.0 - 0.7 * sh * edge.x * edge.y;
+  }`);
+  };
+  mat.customProgramCacheKey = () => 'ground-contact-shadow';
+}
 
+export function buildStage(scene: THREE.Scene, renderer: THREE.WebGLRenderer, shadow: ContactShadow) {
+  scene.background = new THREE.Color(BACKDROP);
+  scene.fog = new THREE.Fog(BACKDROP, 9, 22);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
+  const room = new RoomEnvironment();
+  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  scene.environmentIntensity = 0.7;
+  room.dispose();
   pmrem.dispose();
 
-  const hemi = new THREE.HemisphereLight('#ffffff', '#c9c4bb', 0.55);
-  const key = new THREE.DirectionalLight('#fff6ec', 1.6);
-  key.position.set(-2.2, 4.2, 1.6);
-  key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.radius = 6;
-  key.shadow.blurSamples = 16;
-  key.shadow.bias = -0.0004;
-  key.shadow.normalBias = 0.02;
-  const sc = key.shadow.camera;
-  sc.left = -1.6; sc.right = 1.6; sc.top = 1.6; sc.bottom = -1.6; sc.near = 1; sc.far = 9;
-  key.target.position.set(0, 0.5, 0);
-  const fill = new THREE.DirectionalLight('#e3ecff', 0.55);
-  fill.position.set(3, 2.5, -2);
-  const rim = new THREE.DirectionalLight('#ffffff', 0.35);
-  rim.position.set(0.5, 3, -4);
-  scene.add(hemi, key, key.target, fill, rim);
+  scene.add(new THREE.HemisphereLight('#ffffff', '#a7acb2', 0.9));
+  const key = new THREE.DirectionalLight('#fffaf4', 2.1);
+  key.position.set(-2.4, 4.2, 2.6);
+  const rim = new THREE.DirectionalLight('#e9f0ff', 1.4);
+  rim.position.set(2.6, 2.4, -3.2);
+  const fill = new THREE.DirectionalLight('#fff4ea', 0.45);
+  fill.position.set(3, 1.2, 3);
+  scene.add(key, rim, fill);
 
-  const floor = new THREE.Mesh(
-    new THREE.CircleGeometry(14, 72),
-    new THREE.MeshStandardMaterial({ color: STAGE.floor, roughness: 0.95, metalness: 0 }),
-  );
+  const floorMat = new THREE.MeshStandardMaterial({ color: '#dadee1', roughness: 1 });
+  receiveContactShadow(floorMat, shadow);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 96), floorMat);
   floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
+  floor.position.y = -0.012;
   floor.name = 'floor';
-  scene.add(floor);
-  return { key };
+  const platMat = new THREE.MeshStandardMaterial({ color: '#eceeed', metalness: 0.1, roughness: 0.66 });
+  receiveContactShadow(platMat, shadow);
+  const platform = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.78, 0.024, 128), platMat);
+  platform.position.y = -0.012;
+  platform.name = 'platform';
+  scene.add(floor, platform);
+  const ground: THREE.Object3D[] = [floor, platform];
+  for (const [r, op] of [[1.64, 0.4], [1.48, 0.16], [1.9, 0.12]] as const) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.003, 160), new THREE.MeshBasicMaterial({ color: '#8c969f', transparent: true, opacity: op, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.0015;
+    scene.add(ring);
+    ground.push(ring);
+  }
+  return { ground };
+}
+
+/** Soft contact shadow on the floor, rendered from below into a blurred texture. */
+export class ContactShadow {
+  readonly group = new THREE.Group();
+  private rt: THREE.WebGLRenderTarget;
+  private rtBlur: THREE.WebGLRenderTarget;
+  private cam: THREE.OrthographicCamera;
+  private depthMat: THREE.MeshDepthMaterial;
+  private blurH = new THREE.ShaderMaterial(HorizontalBlurShader);
+  private blurV = new THREE.ShaderMaterial(VerticalBlurShader);
+  private quad: THREE.Mesh;
+  dirty = true;
+  get texture() { return this.rt.texture; }
+
+  constructor(readonly w = 3.2, readonly h = 3.6, height = 1.4, res = 512) {
+    this.rt = new THREE.WebGLRenderTarget(res, res);
+    this.rt.texture.generateMipmaps = false;
+    this.rtBlur = new THREE.WebGLRenderTarget(res, res);
+    this.rtBlur.texture.generateMipmaps = false;
+    this.cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0, height);
+    this.cam.rotation.x = Math.PI / 2;
+    this.group.add(this.cam);
+    this.depthMat = new THREE.MeshDepthMaterial();
+    this.depthMat.userData.darkness = { value: 1.2 };
+    this.depthMat.onBeforeCompile = (shader) => {
+      shader.uniforms.darkness = this.depthMat.userData.darkness;
+      shader.fragmentShader = `uniform float darkness;\n${shader.fragmentShader.replace(
+        'gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );',
+        'gl_FragColor = vec4( vec3( 0.0 ), ( 1.0 - fragCoordZ ) * darkness );',
+      )}`;
+    };
+    this.depthMat.depthTest = false;
+    this.depthMat.depthWrite = false;
+    this.blurH.depthTest = this.blurV.depthTest = false;
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  }
+
+  private blur(renderer: THREE.WebGLRenderer, amount: number) {
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.quad.material = this.blurH;
+    this.blurH.uniforms.tDiffuse.value = this.rt.texture;
+    this.blurH.uniforms.h.value = amount / 256;
+    renderer.setRenderTarget(this.rtBlur);
+    renderer.render(this.quad, cam);
+    this.quad.material = this.blurV;
+    this.blurV.uniforms.tDiffuse.value = this.rtBlur.texture;
+    this.blurV.uniforms.v.value = amount / 256;
+    renderer.setRenderTarget(this.rt);
+    renderer.render(this.quad, cam);
+  }
+
+  /** re-render the shadow if something changed */
+  update(renderer: THREE.WebGLRenderer, scene: THREE.Scene, hidden: THREE.Object3D[] = []) {
+    if (!this.dirty) return;
+    this.dirty = false;
+    const bg = scene.background, fog = scene.fog, ov = scene.overrideMaterial;
+    const was = hidden.map((o) => o.visible);
+    hidden.forEach((o) => (o.visible = false));
+    scene.background = null;
+    scene.fog = null;
+    scene.overrideMaterial = this.depthMat;
+    const clear = renderer.getClearAlpha();
+    const clearColor = renderer.getClearColor(new THREE.Color());
+    const autoClear = renderer.autoClear;
+    renderer.autoClear = true;
+    renderer.setClearColor(0x000000, 0);
+    renderer.setRenderTarget(this.rt);
+    renderer.clear();
+    renderer.render(scene, this.cam);
+    scene.overrideMaterial = ov;
+    this.blur(renderer, 1.2);
+    this.blur(renderer, 0.5);
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(clearColor, clear);
+    renderer.autoClear = autoClear;
+    scene.background = bg;
+    scene.fog = fog;
+    hidden.forEach((o, i) => (o.visible = was[i]));
+  }
+}
+
+/** Plain rendering while things move; GTAO once still (auto off on small or slow devices). */
+export class Pipeline {
+  readonly composer: EffectComposer;
+  private gtao: GTAOPass;
+  aoEnabled: boolean;
+
+  constructor(private renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, aoEnabled: boolean) {
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    this.composer = new EffectComposer(renderer, rt);
+    this.composer.addPass(new RenderPass(scene, camera));
+    this.gtao = new GTAOPass(scene, camera, 1, 1);
+    this.gtao.updateGtaoMaterial({ radius: 0.22, distanceExponent: 1.4, thickness: 1, scale: 1, samples: 16 });
+    this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+    this.gtao.blendIntensity = 0.85;
+    if (new URLSearchParams(location.search).get('gtao') !== '0') this.composer.addPass(this.gtao);
+    this.composer.addPass(new OutputPass());
+    this.aoEnabled = aoEnabled;
+  }
+
+  setSize(w: number, h: number) {
+    this.composer.setPixelRatio(this.renderer.getPixelRatio());
+    this.composer.setSize(w, h);
+  }
+
+  render(scene: THREE.Scene, camera: THREE.Camera, withAO: boolean) {
+    if (withAO && this.aoEnabled) this.composer.render();
+    else this.renderer.render(scene, camera);
+  }
 }

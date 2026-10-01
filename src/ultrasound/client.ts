@@ -1,0 +1,57 @@
+/**
+ * The one thin typed adapter between the app and Yuriy's engine, which runs unchanged in a
+ * Web Worker (engine.worker.ts). The main thread never waits on it: every call is a promise.
+ */
+import type { EngineCase, EngineWindow, FrameResult, InitResult, NearestResult, PoseInfo, ProbeState, Quality, V3, WorkerRequest } from './types';
+
+type Pending = { resolve: (v: any) => void; reject: (e: Error) => void };
+
+export class EngineClient {
+  private worker: Worker;
+  private rid = 0;
+  private pending = new Map<number, Pending>();
+  readonly ready: Promise<InitResult>;
+
+  constructor() {
+    this.worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'classic', name: 'ultrasound-engine' });
+    this.worker.onmessage = (ev: MessageEvent<{ rid: number; ok: boolean; result?: unknown; error?: string }>) => {
+      const p = this.pending.get(ev.data.rid);
+      if (!p) return;
+      this.pending.delete(ev.data.rid);
+      if (ev.data.ok) p.resolve(ev.data.result);
+      else p.reject(new Error(ev.data.error));
+    };
+    this.worker.onerror = (e) => console.error('ultrasound engine worker:', e.message);
+    const base = new URL(import.meta.env.BASE_URL, location.href).href;
+    this.ready = this.call<InitResult>({ type: 'init', base });
+  }
+
+  private call<T>(req: WorkerRequest): Promise<T> {
+    const rid = ++this.rid;
+    return new Promise<T>((resolve, reject) => {
+      this.pending.set(rid, { resolve, reject });
+      this.worker.postMessage({ rid, req });
+    });
+  }
+
+  /** an image; null when a newer frame replaced this one, or when the footprint is off the body */
+  async frame(win: EngineWindow, state: ProbeState, depth: number, quality: Quality): Promise<FrameResult | null> {
+    const r = await this.call<FrameResult | { superseded: true } | { offBody: true }>({ type: 'frame', win, state, depth, quality });
+    return 'rgba' in r ? r : null;
+  }
+  nearest(win: EngineWindow, state: ProbeState) {
+    return this.call<NearestResult>({ type: 'nearest', win, state });
+  }
+  pose(win: EngineWindow, state: ProbeState) {
+    return this.call<PoseInfo | null>({ type: 'pose', win, state });
+  }
+  locate(win: EngineWindow, point: V3, v: number) {
+    return this.call<{ u: number; v: number }>({ type: 'locate', win, point, v });
+  }
+  setCase(c: Partial<EngineCase>) {
+    return this.call<EngineCase>({ type: 'setCase', c });
+  }
+  dispose() {
+    this.worker.terminate();
+  }
+}

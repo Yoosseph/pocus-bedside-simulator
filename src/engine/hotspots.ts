@@ -67,10 +67,9 @@ export class Hotspots {
     let moving = false;
     const camDir = new THREE.Vector3();
     for (const s of this.spots.values()) {
-      // the active region keeps its ring (where the window is) but loses its label and dot
+      // the inspected region's marker gives way to the probe
       const show = s.id !== active;
-      s.group.visible = true;
-      s.dot.visible = show;
+      s.group.visible = show;
       s.hit.visible = show;
       const target = s.id === hover ? 1.35 : 1;
       const k = 1 - Math.exp(-dt * 14);

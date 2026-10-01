@@ -1,23 +1,25 @@
-/** Shape of public/models/<sex>/manifest.json (written by tools/pipeline/build_body.py). */
+/** Shape of public/models/<sex>/manifest.json (written by tools/pipeline/build_atlas.mjs). */
 import type { RegionId } from './regions';
 
 export type Vec3 = [number, number, number];
-export type GroupId = 'skin' | 'skeleton' | 'abdomen' | 'pelvis';
-export type System =
-  | 'integumentary' | 'skeletal' | 'digestive' | 'urinary' | 'reproductive'
-  | 'lymphatic' | 'arterial' | 'venous' | 'muscular';
+export type LayerId = 'skin' | 'muscles' | 'arteries' | 'veins' | 'nerves' | 'organs' | 'skeleton';
 
 export interface PartInfo {
   key: string;
   name: string;
   fma: string;
-  group: GroupId;
-  system: System;
+  /** source system (BodyParts3D / Human Atlas wording) */
+  system: string;
+  layer: LayerId;
+  /** visual style (styles.ts) */
+  style: string;
   triangles: number;
-  centre: Vec3;
   bounds: [Vec3, Vec3];
-  /** fitted from another source (female gaps, phase 7) */
-  derived: boolean;
+  centre: Vec3;
+  /** rough fibre direction (muscles, tendons) for the shader's grain */
+  fibre?: Vec3;
+  /** part of an arm (hidden on that side while its flank is inspected) */
+  arm?: 'right' | 'left';
 }
 
 export interface Manifest {
@@ -25,11 +27,12 @@ export interface Manifest {
   source: string;
   /** body RAS, metres: +X patient right, +Y anterior, +Z superior */
   frame: string;
+  layers: LayerId[];
+  files: Record<LayerId, { file: string; bytes: number; parts: number; triangles: number }>;
   parts: PartInfo[];
-  groups: Record<GroupId, string>;
-  regions: Record<RegionId, { groups: GroupId[]; isolate: string[] }>;
   anchors: Record<RegionId, { point: Vec3; normal: Vec3 }>;
-  files?: Record<string, number>;
+  landmarks: { kidneyRight: Vec3; kidneyLeft: Vec3; bladder: Vec3; xiphoidTip: Vec3; symphysisTop: Vec3 };
+  regions: Record<RegionId, { targets: string[]; isolate: string[] }>;
 }
 
 export async function loadManifest(sex: 'male' | 'female'): Promise<Manifest> {

@@ -1,0 +1,175 @@
+/// <reference lib="webworker" />
+/**
+ * The ultrasound engine in a classic Web Worker. Yuriy's engine files (js/*.js) are loaded
+ * unchanged with importScripts, in the order of tools/load.js, and attach themselves to
+ * self.TEE. Nothing here changes how an image is computed; this is the display scheme of the
+ * original app (coarse while moving, settled when still, then 2× and 4× detail) moved off the
+ * main thread.
+ *
+ * Messages: { rid, req } → { rid, ok, result } | { rid, ok: false, error }.
+ * Frames are latest-wins: a newer frame request makes an older one still waiting (or a detail
+ * pass still running) return { superseded: true }.
+ */
+import type { EngineWindow, FrameResult, InitResult, ProbeState, Quality, V3, WorkerRequest } from './types';
+
+declare const self: DedicatedWorkerGlobalScope & { TEE: any };
+
+const ENGINE_FILES = ['vec', 'anatomy', 'body', 'gastric', 'abdomen', 'echo', 'tte', 'windows', 'renal', 'bladder', 'views', 'canonical', 'fluid', 'coach'];
+
+let T: any = null;
+let frameGen = 0;
+/** the finished 2× raster of the last settled pose feeds the 4× refinement */
+let hd2: { key: string; r: any } | null = null;
+
+const settledPx = (D: number) => Math.max(0.5, D / 300);
+const yieldNow = () => new Promise<void>((r) => setTimeout(r, 0));
+const v3 = (a: number[]): V3 => [a[0], a[1], a[2]];
+
+function init(base: string): InitResult {
+  (self as any).importScripts(...ENGINE_FILES.map((f) => `${base}engine/${f}.js`));
+  T = self.TEE;
+  T.Renal.setCase({ sex: 'm' });
+  const W = T.TTE.WINDOWS;
+  const windows: any = {};
+  for (const id of Object.keys(W)) {
+    const w = W[id];
+    windows[id] = { id, name: w.name, side: w.side, u: w.u, v: w.v, lim: w.lim, press: w.press, home: { press: 0, ...w.home }, depth: w.depth, depthRange: w.depthRange, hint: w.hint };
+  }
+  const views = T.Views.LIST.map((v: any) => ({ id: v.id, name: v.name, short: v.short, window: v.window, scoreDepth: v.scoreDepth, teach: v.teach }));
+  const canon: any = {};
+  for (const v of T.Views.LIST) {
+    const c = T.Views.canon(v.id);
+    if (c) canon[v.id] = { window: c.window, state: { press: 0, ...c.state } };
+  }
+  const P = T.Body.P;
+  const kR = T.Renal.kidney('right').c, kL = T.Renal.kidney('left').c, bl = T.Renal.bladder().c;
+  // xiphoid tip: midline, on the sternum's mid-depth under the anterior skin; symphysis top:
+  // the top of the pubis, midway through its depth (js/body.js P.pubis)
+  const yFront = (z: number) => T.Body.skinY(P.X0, z);
+  const landmarks = {
+    kidneyRight: v3(kR), kidneyLeft: v3(kL), bladder: v3(bl),
+    xiphoidTip: [P.X0, yFront(P.xiphoid) - P.sternDeep / 2, P.xiphoid] as V3,
+    symphysisTop: [P.X0, yFront(P.pubis.z[1]) - (P.pubis.d0 + P.pubis.d1) / 2, P.pubis.z[1]] as V3,
+  };
+  return { engine: T.ENGINE.version, windows, views, canon, case: T.Renal.getCase(), landmarks };
+}
+
+function poseInfo(p: any) {
+  return { tip: v3(p.tip), apex: v3(p.apex), n: v3(p.n), L: v3(p.L), N: v3(p.N), Nc: v3(p.Nc), i: v3(p.i), t: v3(p.t), surf: v3(p.surf), R: p.R, fov: p.fov };
+}
+
+/** what is actually in this image (the original app's "In this image" line) */
+function inImage(r: any, win: EngineWindow): string {
+  const E = T.Echo, ar = E.areas(r), W = T.TTE.WINDOWS[win];
+  let tot = 0;
+  for (const k in ar) tot += ar[k];
+  const sh = tot ? Math.round((100 * (ar.SHADOW || 0)) / tot) : 0;
+  const parts: string[] = [];
+  if (W.side === 'right' || W.side === 'left') {
+    const pre = W.side === 'right' ? 'RK' : 'LK';
+    let kid = 0;
+    for (const k in ar) if ((k === pre + 'ID' || k.indexOf(pre + '_') === 0) && k !== pre + '_VEIN') kid += ar[k];
+    parts.push(`${W.side} kidney ${kid.toFixed(1)} cm²`);
+    if (ar[pre + '_CAV']) parts.push(`collecting system ${ar[pre + '_CAV'].toFixed(1)} cm²`);
+  } else {
+    const bl = (ar.BLADDER || 0) + (ar.BL_NECK || 0);
+    parts.push(bl ? `bladder ${bl.toFixed(1)} cm²` : 'no bladder in this image');
+    if (T.Renal.bladder().foley) parts.push(ar.FOLEY ? `Foley balloon ${ar.FOLEY.toFixed(1)} cm²` : 'the balloon is not in this plane — sweep to find it');
+  }
+  parts.push(`${sh} % of the frame in shadow`);
+  return parts.join(' · ');
+}
+
+async function frame(req: Extract<WorkerRequest, { type: 'frame' }>, gen: number): Promise<FrameResult | { superseded: true } | { offBody: true }> {
+  const E = T.Echo, t0 = performance.now();
+  const pose = T.TTE.pose(req.win, req.state);
+  if (!pose) return { offBody: true };
+  const D = req.depth, q: Quality = req.quality;
+  let r: any, rgba: Uint8ClampedArray;
+  const key = JSON.stringify([req.win, req.state, D]);
+  if (q === 'coarse' || q === 'settled') {
+    r = q === 'coarse' ? E.raster(pose, D, D / 130, { bins: 91, step: 1.6 }) : E.raster(pose, D, settledPx(D), { bins: 161, step: 1 });
+    rgba = E.shade(r);
+  } else {
+    const F = q === 'hd2' ? 2 : 4;
+    r = E.rasterBegin(pose, D, settledPx(D) / F, { bins: 161 * F, step: 1, keepBins: true });
+    const band = Math.max(4, Math.round(r.H / 32));
+    const r2 = F === 4 && hd2 && hd2.key === key ? hd2.r : null;
+    for (let j = 0; j < r.H; j += band) {
+      if (F === 4 && r2) E.rasterRefineRows(r, r2, j, Math.min(r.H, j + band)); else E.rasterRows(r, j, Math.min(r.H, j + band));
+      await yieldNow();
+      if (gen !== frameGen) return { superseded: true };
+    }
+    // posterior enhancement reads the finished raster, so shading starts after every band is in
+    rgba = new Uint8ClampedArray(r.W * r.H * 4);
+    for (let j = 0; j < r.H; j += band) {
+      E.shadeRows(r, rgba, j, Math.min(r.H, j + band), 1, { noiseGrid: F });
+      await yieldNow();
+      if (gen !== frameGen) return { superseded: true };
+    }
+    if (F === 2) hd2 = { key, r };
+  }
+  const labels = E.labels(r, 0.8).map((l: any) => ({ name: l.name, x: l.x, y: l.y }));
+  const outline = E.outline(r, 40).map((p: number[]) => [p[0], p[1]] as [number, number]);
+  return {
+    quality: q, win: req.win, state: req.state, depth: D,
+    W: r.W, H: r.H, px: r.px, R: r.R, half: r.half, yTop: r.yTop,
+    rgba, labels, outline, pose: poseInfo(pose), ms: Math.round(performance.now() - t0),
+    inImage: q === 'settled' ? inImage(r, req.win) : undefined,
+  };
+}
+
+function nearest(win: EngineWindow, state: ProbeState) {
+  const res = T.Views.nearest(win, state);
+  const view = res.view ? { id: res.view.id, name: res.view.name, short: res.view.short, window: res.view.window, scoreDepth: res.view.scoreDepth, teach: res.view.teach } : null;
+  return { view, stars: res.view ? res.quality : 0, closest: res.closest ? { name: res.closest.name, how: res.closest.how || '' } : null };
+}
+
+/** the window state whose footprint lies nearest an engine-frame point (golden-section on u) */
+function locate(win: EngineWindow, point: V3, vHint: number) {
+  const W = T.TTE.WINDOWS[win];
+  const v = Math.max(W.v[0], Math.min(W.v[1], point[2]));
+  if (!W.side || W.side === 'front') return { u: Math.max(W.u[0], Math.min(W.u[1], point[0])), v };
+  const d = (u: number) => {
+    const s = T.Body.surface(u, v, W);
+    return s ? Math.hypot(s.p[0] - point[0], s.p[1] - point[1]) : 1e9;
+  };
+  let a = W.u[0], b = W.u[1];
+  const g = (Math.sqrt(5) - 1) / 2;
+  let c = b - g * (b - a), e = a + g * (b - a);
+  for (let k = 0; k < 40; k++) {
+    if (d(c) < d(e)) b = e; else a = c;
+    c = b - g * (b - a); e = a + g * (b - a);
+  }
+  void vHint;
+  return { u: (a + b) / 2, v };
+}
+
+let queue: Promise<void> = Promise.resolve();
+self.onmessage = (ev: MessageEvent<{ rid: number; req: WorkerRequest }>) => {
+  const { rid, req } = ev.data;
+  if (req.type === 'frame') frameGen++;
+  const gen = frameGen;
+  // one request at a time, in order; a frame that is already stale when its turn comes is dropped
+  queue = queue.then(async () => {
+    try {
+      let result: unknown;
+      switch (req.type) {
+        case 'init': result = init(req.base); break;
+        case 'setCase': T.Renal.setCase(req.c); hd2 = null; result = T.Renal.getCase(); break;
+        case 'frame':
+          if (gen !== frameGen) { result = { superseded: true }; break; }
+          result = await frame(req, gen);
+          break;
+        case 'nearest': result = nearest(req.win, req.state); break;
+        case 'pose': { const p = T.TTE.pose(req.win, req.state); result = p ? poseInfo(p) : null; break; }
+        case 'locate': result = locate(req.win, req.point, req.v); break;
+      }
+      const r = result as FrameResult;
+      if (req.type === 'frame' && r && (r as any).rgba) self.postMessage({ rid, ok: true, result }, [r.rgba.buffer]);
+      else self.postMessage({ rid, ok: true, result });
+    } catch (e) {
+      self.postMessage({ rid, ok: false, error: e instanceof Error ? `${e.message}\n${e.stack}` : String(e) });
+    }
+  });
+};

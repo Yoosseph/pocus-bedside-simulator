@@ -1,42 +1,80 @@
 /**
- * App state (Zustand, vanilla store). The 3D engine subscribes to it imperatively; React
- * panels read it with useApp(). Nothing here changes per frame.
+ * App state (Zustand, vanilla store). The 3D engine and the ultrasound controller subscribe to
+ * it imperatively; React panels read it with useApp(). Nothing in here changes per rendered
+ * frame; the probe state changes per input event while the probe is being moved.
  */
 import { createStore } from 'zustand/vanilla';
 import { useStore } from 'zustand';
 import type { RegionId } from '../anatomy/regions';
-import type { GroupId } from '../anatomy/manifest';
+import type { LayerId } from '../anatomy/manifest';
+import { defaultLayers, peel, unpeel } from '../anatomy/layers';
+import type { EngineWindow, NearestResult, ProbeState } from '../ultrasound/types';
 
 export type Sex = 'male' | 'female';
-export type LayerId = 'skin' | 'skeleton' | 'organs';
 
 export interface AppState {
   sex: Sex;
   /** null = the bedside overview */
   region: RegionId | null;
   hoverRegion: RegionId | null;
+  /** layer visibility (the whole body) */
   layers: Record<LayerId, boolean>;
-  /** asset groups that have finished loading */
-  loaded: Partial<Record<GroupId, boolean>>;
-  /** what is loading now (null when idle) */
+  /** inspection: how many outer layers are cut away around the probe (0–4) */
+  peelDepth: number;
+  /** inspection: show only the region's own structures */
+  isolate: boolean;
+  /** asset layers that have finished loading */
+  loaded: Partial<Record<LayerId, boolean>>;
   loading: { label: string; progress: number } | null;
   error: string | null;
-  /** the scene has its bed and body and has drawn a frame */
+  /** the scene has drawn its first frame with the body */
   ready: boolean;
-  /** small screens: is the systems sheet open */
-  systemsOpen: boolean;
+  /** the part clicked last (info card) */
+  selected: { key: string; name: string; system: string } | null;
+  /** small screens: is the layers sheet open */
+  layersOpen: boolean;
+
+  // ----- ultrasound
+  usReady: boolean;
+  usError: string | null;
+  win: EngineWindow;
+  probe: ProbeState;
+  /** image depth (mm) */
+  depth: number;
+  labels: boolean;
+  frozen: boolean;
+  nearest: NearestResult | null;
+  inImage: string;
+  /** the engine's current view target, if the probe was sent to one */
+  targetView: string | null;
+  /** where the probe's indicator points, in words */
+  indicator: string;
 }
 
 export const initialState: AppState = {
   sex: 'male',
   region: null,
   hoverRegion: null,
-  layers: { skin: true, skeleton: false, organs: false },
+  layers: defaultLayers(),
+  peelDepth: 4,
+  isolate: false,
   loaded: {},
   loading: null,
   error: null,
   ready: false,
-  systemsOpen: false,
+  selected: null,
+  layersOpen: false,
+  usReady: false,
+  usError: null,
+  win: 'ruq',
+  probe: { u: 0, v: -200, rot: 0, fan: 0, rock: 0, press: 0 },
+  depth: 160,
+  labels: true,
+  frozen: false,
+  nearest: null,
+  inImage: '',
+  targetView: null,
+  indicator: '',
 };
 
 export const store = createStore<AppState>()(() => ({ ...initialState }));
@@ -49,22 +87,42 @@ export function useApp<T>(select: (s: AppState) => T): T {
 
 export const actions = {
   selectRegion(id: RegionId) {
-    setState({ region: id, systemsOpen: false });
+    setState({ region: id, layersOpen: false, isolate: false });
   },
   bedside() {
-    setState({ region: null });
+    setState({ region: null, isolate: false, frozen: false });
   },
   toggleLayer(id: LayerId) {
-    const layers = { ...getState().layers, [id]: !getState().layers[id] };
-    setState({ layers });
+    setState({ layers: { ...getState().layers, [id]: !getState().layers[id] } });
   },
   setLayer(id: LayerId, on: boolean) {
     setState({ layers: { ...getState().layers, [id]: on } });
   },
+  peel() {
+    setState({ layers: peel(getState().layers) });
+  },
+  unpeel() {
+    setState({ layers: unpeel(getState().layers) });
+  },
+  resetLayers() {
+    setState({ layers: defaultLayers() });
+  },
+  setPeelDepth(d: number) {
+    setState({ peelDepth: Math.max(0, Math.min(4, Math.round(d))) });
+  },
+  toggleIsolate() {
+    setState({ isolate: !getState().isolate });
+  },
   setHover(id: RegionId | null) {
     if (getState().hoverRegion !== id) setState({ hoverRegion: id });
   },
-  toggleSystems() {
-    setState({ systemsOpen: !getState().systemsOpen });
+  select(sel: AppState['selected']) {
+    setState({ selected: sel });
+  },
+  toggleLayersSheet() {
+    setState({ layersOpen: !getState().layersOpen });
+  },
+  toggleLabels() {
+    setState({ labels: !getState().labels });
   },
 };
