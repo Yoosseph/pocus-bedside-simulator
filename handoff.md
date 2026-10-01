@@ -1,7 +1,8 @@
 # Handoff — yoseph-renal
 
-Last updated: 1 Oct 2026, Phase 3 (alignment) + the drag-lag pass + off-white bed. Branch
-`phase-3-align` (on top of `main`, which has phases 1-2). Waiting for Yoseph's review.
+Last updated: 2 Oct 2026, Phase 7 first pass (female body) on top of Phase 3 (alignment), the
+Foley kit and the reset button. Branch `phase-3-align` (on top of `main`, which has phases 1-2).
+Waiting for Yoseph's review.
 
 ## Reading order for a new agent
 1. `handoff.md` (this file)  2. `CLAUDE.md` (rules)  3. `SOURCES.md`  4. `SPEC.md` (clinical
@@ -53,6 +54,18 @@ Works (seen in screenshots, `docs/shots/phase-2/`):
 - The trunk's skin is split from the arms' skin (pipeline): raycasts for the probe and the fit
   ignore the arms; hiding the near arm hides its skin too.
 - Bed plastics and linen warm off-white (`#c9bda9`, `#d8ccb8`) against the cool backdrop.
+- Foley kit: shown only when the engine case has a Foley (`?foley=1` until the case editor);
+  the catheter enters the urethral meatus (male: glans tip; female: from the bladder neck along
+  the urethra's line to the vulva) — pipeline landmarks `meatus`, `meatusDir`.
+- Reset view (bottom left, H / Home): bedside camera, default layers, nothing selected.
+- Female body (Phase 7, first pass; `?sex=female` or the Male/Female toggle, which restarts the
+  3D engine and the ultrasound worker with `sex: 'f'` — the image shows the uterus):
+  HRA united-female v1.5 (her skin, breasts, organs, heart, lungs, her vertebrae, pelvis and leg
+  bones, main vessels) + BodyParts3D parts HRA lacks (all muscles, ribs, sternum, costal
+  cartilages, shoulder girdle and arm bones, intervertebral disks, limb/trunk-wall vessels and
+  nerves, stomach, oesophagus, adrenals) warped into her by a thin-plate spline
+  (`tools/pipeline/female.mjs`). Her arms are lowered from the HRA pose to her sides (upper arm
+  ~12° from vertical: her chest/hips stop it closer). 2282 parts, ~29 MB.
 - Each region opens on its target view: right flank → rk-long ★★★, left → lk-long ★★★,
   suprapubic → bl-trans ★★★ (seen).
 - Layout: desktop, tablet, 390 px phone; no horizontal scroll in tested states.
@@ -83,6 +96,17 @@ Not yet: two-finger twist, engine-generated ribs/bladder in the 3D cut
 - A: engine → RAS map: axes (-x, y, z)/1000, then one similarity. Start: Horn fit on kidney
   centres, xiphoid, symphysis; final: ICP on the windows' skin (`fit.ts`), run in the browser
   when the skin and the engine are in (the same code runs in `align.node.test.ts`).
+- A (female): HRA has only 16 muscles and no ribs, sternum, shoulder/arm bones, so the brief's
+  "fill her missing bones from BodyParts3D" became: fill everything HRA lacks from BodyParts3D,
+  warped into her body (smooth 3D thin-plate spline through ~1000 correspondences: spine C3→
+  sacrum by arc length — she has 6 lumbar vertebrae — pelvis/knee/ankle bone points, rings of
+  skin points around trunk/legs/arms/head; her breasts bridged so his chest muscles go on her
+  chest wall). Then every donor vertex is kept ≥3 mm under her skin (smooth push field, then
+  exact). Folds checked: 1 of 24k sampled donor vertices with det J ≤ 0.05.
+- A: organ moves keep the organ inside the skin (`insideShift`; inside/outside by ray parity
+  through the whole skin, a shell's two surfaces counting once — the male skin is a ~2 mm
+  shell and neither source's winding is consistently outward). Organs move as groups
+  (`manifest.groups`: her kidney with its inner parts, her bladder's pieces).
 - A: organs the engine images are moved to the engine, not the other way round: kidneys
   (centre, long axis, hilum side; scaled to the case length) and bladder (centre; scaled to
   the case volume) — `organs.ts`, applied by rewriting the part's vertices in the merged layer
@@ -109,6 +133,8 @@ Not yet: two-finger twist, engine-generated ribs/bladder in the 3D cut
   SwiftShader: the full body takes 25-100 s to load; the script waits for `engine.lastRender`
   to go quiet. Run long batches with a generous timeout.
 - Engine: `node tools/verify.js`, `node tools/test-coach.js`, `node tools/engine-lock.js`.
+- Female assets: `node tools/pipeline/build_atlas.mjs sex=female` (~1 min; `FEMALE_DEBUG=1`
+  prints the arm pose, correspondences, residuals, folds).
 - Assets (Node only now): `npm run assets:fetch` (sparse checkout of female-atlas
   `public/models` into `tools/pipeline/raw/atlas`, git-ignored) → `npm run assets:build`
   → `public/models/male/{skin,muscles,arteries,veins,nerves,organs,skeleton}.glb` (meshopt,
@@ -126,6 +152,12 @@ Not yet: two-finger twist, engine-generated ribs/bladder in the 3D cut
   the 3D pubis is).
 - Organ moves (offset before, rotation, scale): right kidney 32 mm, 25°, 0.97; left kidney
   17 mm, 29°, 0.95; bladder 54 mm, —, 1.36 (case "full"). After: 0 mm by construction.
+
+Female (`npm run align`): scale 1.041; skin mean/spread: ruq +6.0/7.3 mm, luq +10.1/8.3,
+pelvis −4.8/5.9 (spread larger than his: her flanks are softer-shaped than the engine body);
+xiphoid 38 mm, symphysis 37 mm. Organ moves: right kidney 18 mm, 22°, ×1.04; left kidney
+34 mm, 17°, ×0.86; bladder 40 mm, ×1.82 (her HRA bladder is nearly empty, the case is "full").
+After: 0 mm, nothing needed pushing back inside.
 
 ## What was removed (restore with `git checkout <commit> -- <path>`)
 Phase 1, commit `5841406` "Remove the old app; keep the engine and its proofs" (restore from
@@ -181,6 +213,13 @@ Phase 2 rework (restore from `cb7a827`):
   (skin/organs/skeleton first); consider LOD/decimation for low-end tablets.
 - Untracked `Claude outputs/` folder in the repo is not ours — left alone.
 
+- Female: donor finger/hand parts poke out of her hands (her HRA hand pose differs from his;
+  the under-skin pass only reaches 4 cm). Her arm skin near the armpit is blended, not
+  modelled. The donor renal/aortic vessels are dropped (hers are used); a few donor vessels
+  may end short of hers. Her heart chambers are styled as heart (HRA chambers are walls).
+- Female engine: `Renal.setCase({sex: 'f'})` changes the pelvis (uterus); the kidneys and the
+  engine body are the same as the male's.
+
 ## Open questions for Yoseph
 - Is the look now close enough to Human Atlas? Colour palette lives in `src/engine/styles.ts`.
 - Peel order (skin → muscles → vessels/nerves → organs → skeleton): right for the flanks?
@@ -189,7 +228,9 @@ Phase 2 rework (restore from `cb7a827`):
 1. Measure the scene on a real GPU (Chrome performance panel, a drag on each flank) — the
    render-side changes are unmeasured. If still heavy: per-layer LOD or decimating
    muscles (8.9 MB), and skipping layers fully hidden by the cut.
-2. Phase 4 leftovers: two-finger twist, engine-generated ribs in the cut, keep the probe out
+2. Female polish: hands (re-pose her hands or drop the donor hand parts), armpit skin, check
+   the Foley route on her in the 3D view, female shots on tablet/phone.
+3. Phase 4 leftovers: two-finger twist, engine-generated ribs in the cut, keep the probe out
    of the mattress, move the renal vessels/ureter with the kidney (or hide them near it).
-3. Phase 5 dive-in, 6 case presets (call `align()`/`moveOrgans()` again on a case change —
+4. Phase 5 dive-in, 6 case presets (call `align()`/`moveOrgans()` again on a case change —
    kidney length and bladder volume follow the case), 7 female body.
