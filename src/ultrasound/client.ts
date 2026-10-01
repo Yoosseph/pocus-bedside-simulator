@@ -12,7 +12,7 @@ export class EngineClient {
   private pending = new Map<number, Pending>();
   readonly ready: Promise<InitResult>;
 
-  constructor() {
+  constructor(sex: 'm' | 'f' = 'm') {
     this.worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'classic', name: 'ultrasound-engine' });
     this.worker.onmessage = (ev: MessageEvent<{ rid: number; ok: boolean; result?: unknown; error?: string }>) => {
       const p = this.pending.get(ev.data.rid);
@@ -30,7 +30,7 @@ export class EngineClient {
       this.pending.clear();
     };
     const base = new URL(import.meta.env.BASE_URL, location.href).href;
-    this.ready = this.call<InitResult>({ type: 'init', base });
+    this.ready = this.call<InitResult>({ type: 'init', base, sex });
   }
 
   private call<T>(req: WorkerRequest): Promise<T> {

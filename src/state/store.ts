@@ -53,8 +53,11 @@ export interface AppState {
   resetSeq: number;
 }
 
+/** ?sex=female opens on the female body */
+const urlSex = (): Sex => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('sex') === 'female' ? 'female' : 'male');
+
 export const initialState: AppState = {
-  sex: 'male',
+  sex: urlSex(),
   region: null,
   hoverRegion: null,
   layers: defaultLayers(),
@@ -91,6 +94,14 @@ export function useApp<T>(select: (s: AppState) => T): T {
 export const actions = {
   selectRegion(id: RegionId) {
     setState({ region: id, layersOpen: false, isolate: false });
+  },
+  /** switch the patient: the 3D engine and the ultrasound engine restart with the other body */
+  setSex(sex: Sex) {
+    if (getState().sex === sex) return;
+    setState({
+      sex, region: null, hoverRegion: null, isolate: false, frozen: false, selected: null,
+      loaded: {}, loading: null, ready: false, error: null, usReady: false, usError: null, nearest: null, inImage: '', targetView: null,
+    });
   },
   /** back to the opening state from anywhere: bedside camera, default layers, nothing selected */
   resetView() {

@@ -97,7 +97,7 @@ export interface EngineCase {
 }
 
 export type WorkerRequest =
-  | { type: 'init'; base: string }
+  | { type: 'init'; base: string; sex: 'm' | 'f' }
   | { type: 'setCase'; c: Partial<EngineCase> }
   | { type: 'frame'; win: EngineWindow; state: ProbeState; depth: number; quality: Quality }
   | { type: 'nearest'; win: EngineWindow; state: ProbeState }

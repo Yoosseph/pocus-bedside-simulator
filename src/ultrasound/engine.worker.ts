@@ -34,10 +34,10 @@ const settledPx = (D: number) => Math.max(0.5, D / 300);
 const yieldNow = () => new Promise<void>((r) => setTimeout(r, 0));
 const v3 = (a: number[]): V3 => [a[0], a[1], a[2]];
 
-function init(base: string): InitResult {
+function init(base: string, sex: 'm' | 'f'): InitResult {
   scope.importScripts(...ENGINE_FILES.map((f) => `${base}engine/${f}.js`));
   T = scope.TEE;
-  T.Renal.setCase({ sex: 'm' });
+  T.Renal.setCase({ sex });
   const W = T.TTE.WINDOWS;
   const windows: any = {};
   for (const id of Object.keys(W)) {
@@ -196,7 +196,7 @@ scope.onmessage = (ev: MessageEvent<{ rid: number; req: WorkerRequest }>) => {
     try {
       let result: unknown;
       switch (req.type) {
-        case 'init': result = init(req.base); break;
+        case 'init': result = init(req.base, req.sex); break;
         case 'setCase': T.Renal.setCase(req.c); hd2 = null; result = T.Renal.getCase(); break;
         case 'frame':
           if (gen !== frameGen) { result = { superseded: true }; break; }
