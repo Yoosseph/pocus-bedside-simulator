@@ -48,7 +48,7 @@ export function caseShort(c: EngineCase): string {
 }
 
 export class UltrasoundController {
-  readonly client = new EngineClient();
+  readonly client = new EngineClient(getState().sex === 'female' ? 'f' : 'm');
   info: InitResult | null = null;
   screen: UltrasoundScreen | null = null;
   /** called with every displayed frame (the 3D probe and scan plane follow it) */

@@ -19,7 +19,9 @@ export function App() {
   const labelsRef = useRef<HTMLDivElement>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
   const region = useApp((s) => s.region);
+  const sex = useApp((s) => s.sex);
 
+  // one engine per patient: switching the sex disposes it and starts the other body
   useEffect(() => {
     const e = new Engine(sceneRef.current!, labelsRef.current!);
     window.__bedside = { engine: e, getState, actions, store };
@@ -29,7 +31,7 @@ export function App() {
       e.dispose();
       delete window.__bedside;
     };
-  }, []);
+  }, [sex]);
 
   return (
     <EngineContext.Provider value={engine}>
@@ -63,8 +65,8 @@ function TopBar() {
         </div>
       </div>
       <div className="segmented" role="group" aria-label="Patient">
-        <button type="button" className={sex === 'male' ? 'on' : ''} aria-pressed={sex === 'male'}>Male</button>
-        <button type="button" disabled title="The female body arrives in a later phase">Female</button>
+        <button type="button" className={sex === 'male' ? 'on' : ''} aria-pressed={sex === 'male'} onClick={() => actions.setSex('male')}>Male</button>
+        <button type="button" className={sex === 'female' ? 'on' : ''} aria-pressed={sex === 'female'} onClick={() => actions.setSex('female')}>Female</button>
       </div>
     </header>
   );
