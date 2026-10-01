@@ -1,12 +1,12 @@
 # Handoff — yoseph-renal
 
-Last updated: 1 Oct 2026, Phase 2 rework ("Human Atlas" body + early probe/image). Branch
-`phase-2-stage` (on top of `phase-1-cleanup`). Waiting for Yoseph's review before Phase 3.
+Last updated: 1 Oct 2026, Phase 3 (alignment) + the drag-lag pass + off-white bed. Branch
+`phase-3-align` (on top of `main`, which has phases 1-2). Waiting for Yoseph's review.
 
 ## Reading order for a new agent
 1. `handoff.md` (this file)  2. `CLAUDE.md` (rules)  3. `SOURCES.md`  4. `SPEC.md` (clinical
 reference)  5. code: `src/engine/Engine.ts`, `src/engine/anatomy.ts` (layer shader),
-`src/anatomy/layers.ts` + `regions.ts`, `src/ultrasound/{controller,engine.worker,alignment}.ts`,
+`src/anatomy/layers.ts` + `regions.ts`, `src/ultrasound/{controller,engine.worker,alignment,fit,organs}.ts`,
 `tools/pipeline/build_atlas.mjs`; engine side: `tools/load.js`, `js/tte.js`, `js/echo.js`,
 `js/windows.js`, `js/views.js` + `js/canonical.js`, `js/renal.js`.
 Old repo docs, for engine background only: `docs/legacy/` (start with `CLAUDE-original.md`).
@@ -34,12 +34,32 @@ Works (seen in screenshots, `docs/shots/phase-2/`):
   drew it: sector, depth scale, indicator dot, labels, nearest view + stars, freeze.
   Controls: drag the probe on the skin, wheel over probe = rotate, tilt pad (fan/rock), rotate
   knob, press slider; keys arrows / Q E / W S / A D / Z X / [ ] / F or space / R.
+- Dragging (Phase 3 pass): the probe is placed under the pointer in the pointer event itself
+  (the last frame's pose carried rigidly to the new skin point), so it tracks the hand at the
+  display rate; the image follows through one worker round trip per step (`drag` = locate +
+  coarse frame). Any probe move aborts a running 2x/4x detail pass at once — before, a move
+  waited behind the 4x pass (measured: 871 ms → 99 ms, `npm run perf:worker`). Past the
+  window's edge the probe stops at the edge instead of following the pointer.
+- Render cost: hidden parts are dropped in the vertex shader instead of `discard` (keeps the
+  GPU's early depth test); only layers being cut compile the cut-away `discard` (define
+  ANATOMY_CUT); layers draw outer → inner; the grain's fine octaves fade with pixel size;
+  pixel ratio drops to ~60 % while anything moves (full + AO when still). Not measurable on
+  SwiftShader (15 s/frame at 480×320, vertex-bound) — needs a real-GPU check.
+- Alignment (Phase 3): ICP fit of the engine body to the mesh skin at the three windows
+  (+ xiphoid/symphysis at low weight), then the kidneys and bladder moved to where the engine
+  images them (rigid + uniform scale), shifted with each window's mean skin offset so the 3D
+  scan plane cuts the 3D organ where the screen shows it. `npm run align` prints the report;
+  it runs in `npm test` and fails over 10 mm.
+- The trunk's skin is split from the arms' skin (pipeline): raycasts for the probe and the fit
+  ignore the arms; hiding the near arm hides its skin too.
+- Bed plastics and linen warm off-white (`#c9bda9`, `#d8ccb8`) against the cool backdrop.
 - Each region opens on its target view: right flank → rk-long ★★★, left → lk-long ★★★,
   suprapubic → bl-trans ★★★ (seen).
 - Layout: desktop, tablet, 390 px phone; no horizontal scroll in tested states.
 - Engine untouched: `verify.js` all views pass (2 known warnings), `test-coach.js` 73/73,
-  `engine-lock.js` unchanged (14 files). `npm test` 11 tests, `tsc` clean, build OK.
-Not yet: real alignment (Phase 3), two-finger twist, engine-generated ribs/bladder in the 3D cut
+  `engine-lock.js` unchanged (14 files). `npm test` 12 tests (incl. alignment), `tsc` clean,
+  build OK, 12 screenshot states OK (`docs/shots/phase-3/`).
+Not yet: two-finger twist, engine-generated ribs/bladder in the 3D cut
 (Phase 4/5), case presets + Edit case + Foley state (6), female body (7), Vercel deploy.
 
 ## Decisions (Y = Yoseph, A = agent)
@@ -60,8 +80,14 @@ Not yet: real alignment (Phase 3), two-finger twist, engine-generated ribs/bladd
   parts. No lungs in that export.
 - A: the probe's truth is the engine window state `{window, u, v, rot, fan, rock, press}`; the 3D
   probe is drawn from `TTE.pose` and mapped engine → RAS → world.
-- A: rough engine → RAS map (until Phase 3): axes (-x, y, z)/1000, then a Horn quaternion
-  similarity fit on kidney centres, xiphoid tip, symphysis top (`src/ultrasound/alignment.ts`).
+- A: engine → RAS map: axes (-x, y, z)/1000, then one similarity. Start: Horn fit on kidney
+  centres, xiphoid, symphysis; final: ICP on the windows' skin (`fit.ts`), run in the browser
+  when the skin and the engine are in (the same code runs in `align.node.test.ts`).
+- A: organs the engine images are moved to the engine, not the other way round: kidneys
+  (centre, long axis, hilum side; scaled to the case length) and bladder (centre; scaled to
+  the case volume) — `organs.ts`, applied by rewriting the part's vertices in the merged layer
+  (`Anatomy.movePart`, BVH refitted). Each organ also carries its window's mean skin offset.
+  The renal vessels and ureters are not moved: near the hilum they no longer meet the kidney.
 - A: regions = engine windows (right flank `ruq`, left flank `luq`, suprapubic `pelvis`).
 - A: in the dive-in, ribs, bladder, Foley balloon and catheter will come from engine-generated
   geometry (mesh ribs can't match the engine's rib shadows; sizes follow the case).
@@ -89,10 +115,17 @@ Not yet: real alignment (Phase 3), two-finger twist, engine-generated ribs/bladd
   ~24 MB total) + `manifest.json` (parts with layer/style/fibre/arm flags, landmarks, regions
   with targets and isolate lists).
 
-## Alignment numbers (rough, pre-Phase-3)
-Similarity fit scale 0.994. Residuals: kidney right 36 mm, kidney left 26 mm, xiphoid tip 41 mm,
-symphysis top 33 mm. All over the 10 mm bar — Phase 3 must fix this (fit on skin at the windows,
-then move kidneys/bladder).
+## Alignment numbers (`npm run align`, male, default case)
+- Similarity scale 0.932 (engine → body), 8 ICP rounds.
+- Skin, engine vs mesh along the engine normal (mean / spread around the mean / max):
+  ruq +7.0 / 4.0 / 12.9 mm, luq +8.8 / 4.2 / 13.3 mm, pelvis −4.7 / 2.3 / 8.3 mm
+  (before the fit: ruq 8.5 rms, luq 18.7 rms, pelvis 6.3 rms). The mean is carried by the
+  probe snapping to the skin and by the organ shift; the spread is the real shape mismatch.
+- Bony landmarks after the fit: xiphoid tip 38 mm, symphysis top 45 mm (low weight on purpose;
+  the bodies' proportions differ — the engine's pubis in the suprapubic image is not where
+  the 3D pubis is).
+- Organ moves (offset before, rotation, scale): right kidney 32 mm, 25°, 0.97; left kidney
+  17 mm, 29°, 0.95; bladder 54 mm, —, 1.36 (case "full"). After: 0 mm by construction.
 
 ## What was removed (restore with `git checkout <commit> -- <path>`)
 Phase 1, commit `5841406` "Remove the old app; keep the engine and its proofs" (restore from
@@ -106,6 +139,8 @@ Phase 1, commit `5841406` "Remove the old app; keep the engine and its proofs" (
 - `tools/verify.js`: the "STALE PUBLISH" dist/ block — `git show 5841406 -- tools/verify.js`.
 - Moved to `docs/legacy/`: old CLAUDE.md, HANDOFF.md, STATUS.md, DECISIONS.md, PUBLISHING.md,
   README.md, FAST-PASSOFF-flank-footprint.md, four v0.1 reference PNGs.
+Phase 3: nothing removed. `tools/perf-drag.mjs` was written and dropped before commit
+(SwiftShader cannot time the 3D scene).
 Phase 2 rework (restore from `cb7a827`):
 - BodyParts3D 3.0 pipeline: `tools/pipeline/build_body.py`, `compress.mjs`,
   `fetch_bodyparts3d.mjs`, `fma_ids.txt`, `requirements.txt` (Python/trimesh; posed arms folded).
@@ -131,9 +166,15 @@ Phase 2 rework (restore from `cb7a827`):
   sampled in the floor shader with uv `vec2(x/w + 0.5, 0.5 - z/h)` (z mirrored).
 - TRAP: framing depends on aspect at fly time; the engine re-frames on resize unless the user
   moved the camera.
-- Alignment rough (above): the probe sits on the mesh skin but the image comes from the engine
-  body, so the 3D cut and the image can disagree by ~3 cm.
-- Left flank: the probe/fan can dip into the mattress.
+- TRAP (fixed): `Probe.setFrame` composes the image's own pose into `scan.matrix`; anything
+  that re-places the scan plane must start from that matrix (Engine keeps it in `framePose`),
+  not from the bare engine → world map — that drew the fan metres away.
+- TRAP: the source skin is one surface with the arms; `build_atlas.mjs` splits the arms off
+  by nearest muscle. Any skin raycast must use the trunk part only (`Engine.firstSkinHit`).
+- TRAP: worker messages run one at a time; a detail pass only stops for a newer `frame` or
+  `drag` (frameGen). A new probe-moving request type must bump frameGen too.
+- Left and right flank: the probe handle points down toward the mattress (the posterior
+  axillary approach of the canonical views); the probe may dip into the mattress.
 - BodyParts3D ribs don't match the engine's rib shadows (planned: engine ribs in the cut).
 - Phone: hotspot labels can overlap at the bedside. Two-finger twist not done.
 - Performance only seen on SwiftShader; ~2.3 M triangles. Layers load in `LOAD_ORDER`
@@ -144,13 +185,11 @@ Phase 2 rework (restore from `cb7a827`):
 - Is the look now close enough to Human Atlas? Colour palette lives in `src/engine/styles.ts`.
 - Peel order (skin → muscles → vessels/nerves → organs → skeleton): right for the flanks?
 
-## Next, in order (Phase 3 — male alignment, after review)
-1. Branch `phase-3-align`. `tools/align.mjs`: load the engine via `tools/load.js`, sample engine
-   skin at each window grid (`Body.surface(u, v, W)`), cast the same rays on the mesh skin, fit
-   rigid + uniform scale (weighted to window centres), keep landmark terms.
-2. Report before/after: kidney/bladder/liver/spleen centres, kidney long-axis angles, skin
-   height per window. Fail any organ > 10 mm.
-3. Move kidney and bladder meshes still > 10 mm off to `Renal.kidney(side)` / `Renal.bladder()`
-   pose; write `public/models/male/alignment.json`; never warp the body.
-4. Replace the landmark fit in `alignment.ts` with the result; vitest; screenshots; update this
-   file; stop for review. Then Phase 4 leftovers (twist, engine ribs in the cut, mattress clamp).
+## Next, in order (after review)
+1. Measure the scene on a real GPU (Chrome performance panel, a drag on each flank) — the
+   render-side changes are unmeasured. If still heavy: per-layer LOD or decimating
+   muscles (8.9 MB), and skipping layers fully hidden by the cut.
+2. Phase 4 leftovers: two-finger twist, engine-generated ribs in the cut, keep the probe out
+   of the mattress, move the renal vessels/ureter with the kidney (or hide them near it).
+3. Phase 5 dive-in, 6 case presets (call `align()`/`moveOrgans()` again on a case change —
+   kidney length and bladder volume follow the case), 7 female body.

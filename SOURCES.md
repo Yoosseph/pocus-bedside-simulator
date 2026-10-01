@@ -13,7 +13,7 @@ Licensing is to be settled later (Yoseph, 1 Oct 2026); record the licence anyway
 | female-atlas | https://github.com/JFFTokki/female-atlas | Processed BP3D 4.0 data (male, now); HRA female data and `scripts/convert-female.py` (phase 7) | MIT (code), CC BY 4.0 (data) | In use |
 | Three.js 0.186 (+ examples: OrbitControls, GLTFLoader, meshopt decoder, RoomEnvironment, RoundedBoxGeometry, EffectComposer, GTAOPass, OutputPass, BufferGeometryUtils) | https://github.com/mrdoob/three.js | 3D engine, studio, AO, bed/probe primitives | MIT | In use |
 | three-mesh-bvh | https://github.com/gkjohnson/three-mesh-bvh | Raycasts: part picking, probe on skin, hotspot occlusion, landmark casting in the pipeline | MIT | In use |
-| React 19, Zustand 5, Vite 8, TypeScript 7, Vitest | npm | App shell, state, build, tests | MIT / Apache-2.0 | In use |
+| React 19, Zustand 5, Vite 8, TypeScript 7, Vitest, @types/node | npm | App shell, state, build, tests (node types for the alignment test only) | MIT / Apache-2.0 | In use |
 | glTF Transform 4, meshoptimizer | https://gltf-transform.dev, https://github.com/zeux/meshoptimizer | GLB weld/quantize/meshopt compression | MIT | In use (pipeline) |
 | trimesh, fast-simplification, numpy, scipy, rtree | PyPI | Old BP3D 3.0 pipeline (removed) | MIT / BSD | Removed |
 | playwright-core | https://github.com/microsoft/playwright | Screenshot tests (`tools/shots.mjs`) | Apache-2.0 | In use |
