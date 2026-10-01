@@ -180,8 +180,9 @@ export class Pipeline {
     this.aoEnabled = aoEnabled;
   }
 
-  setSize(w: number, h: number) {
-    this.composer.setPixelRatio(this.renderer.getPixelRatio());
+  /** the AO path only ever renders when still, so it is sized at the full pixel ratio */
+  setSize(w: number, h: number, pixelRatio = this.renderer.getPixelRatio()) {
+    this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(w, h);
   }
 

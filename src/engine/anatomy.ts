@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { LayerId, Manifest, PartInfo } from '../anatomy/manifest';
+import { LAYER_IDS } from '../anatomy/layers';
 import { AssetLoader } from './assets';
 import { styleFor } from './styles';
 
@@ -25,6 +26,8 @@ export interface LayerEntry {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   cut: { value: number };
   bvh: boolean;
+  /** each part's vertices in the merged geometry */
+  ranges: Map<string, { start: number; count: number }>;
 }
 
 export interface PartHit {
@@ -91,12 +94,17 @@ export class Anatomy {
     if (existing) return existing;
     const p = this.loader.load(this.base + this.manifest.files[id].file, onProgress).then((geos) => {
       const list: THREE.BufferGeometry[] = [];
+      const ranges = new Map<string, { start: number; count: number }>();
+      let start = 0;
       for (const [key, g] of geos) {
         const i = this.index.get(key);
         if (i == null) continue;
-        const idx = new Float32Array(g.getAttribute('position').count).fill(i);
+        const count = g.getAttribute('position').count;
+        const idx = new Float32Array(count).fill(i);
         g.setAttribute('partIndex', new THREE.BufferAttribute(idx, 1));
         list.push(g);
+        ranges.set(key, { start, count });
+        start += count;
       }
       const merged = mergeGeometries(list, false);
       list.forEach((g) => g.dispose());
@@ -108,9 +116,11 @@ export class Anatomy {
       mesh.name = `layer-${id}`;
       mesh.userData.layer = id;
       mesh.castShadow = id !== 'skin';
+      // outer layers first: what they cover then fails the depth test before any shading
+      mesh.renderOrder = LAYER_IDS.indexOf(id);
       mesh.receiveShadow = true;
       this.root.add(mesh);
-      const entry: LayerEntry = { id, mesh, cut, bvh: false };
+      const entry: LayerEntry = { id, mesh, cut, bvh: false, ranges };
       this.layers.set(id, entry);
       return entry;
     });
@@ -150,7 +160,10 @@ void main() {
   vFibre = texture2D(uFibreTex, tuv);
   vBodyPos = position;`,
         )
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(objectNormal) * uInflate;');
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(objectNormal) * uInflate;')
+        // a hidden part is moved outside the clip volume instead of discarded per fragment:
+        // without discard the GPU keeps its early depth test, and hidden parts cost nothing
+        .replace('#include <fog_vertex>', '#include <fog_vertex>\n  if (vState.x < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);');
       shader.fragmentShader = shader.fragmentShader
         .replace(
           'void main() {',
@@ -163,12 +176,14 @@ float anNoise(vec3 x) {
              mix(mix(anHash(i + vec3(0,0,1)), anHash(i + vec3(1,0,1)), f.x), mix(anHash(i + vec3(0,1,1)), anHash(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
 void main() {
-  if (vState.x < 0.5) discard;
   float cutD = 2.0;
-  if (uCut > 0.5 && vState.z < 0.5) {
+#ifdef ANATOMY_CUT
+  // only a layer being cut is compiled with discard (it costs the early depth test)
+  if (vState.z < 0.5) {
     cutD = distance(vBodyPos, uCutCenter) / uCutRadius;
     if (cutD < 1.0) discard;
-  }`,
+  }
+#endif`,
         )
         .replace(
           '#include <color_fragment>',
@@ -178,7 +193,11 @@ void main() {
     // fibre grain: noise squeezed across the fibre axis and stretched along it (body metres)
     vec3 ax = normalize(vFibre.xyz);
     vec3 q = vBodyPos - ax * dot(vBodyPos, ax) * 0.85;
-    float n = anNoise(q * 900.0) * 0.6 + anNoise(q * 2300.0) * 0.4;
+    // octaves finer than a pixel only shimmer: fade them out by the pixel's size in the body
+    float fw = length(fwidth(vBodyPos));
+    float w1 = 1.0 - smoothstep(0.35, 1.0, fw * 900.0), w2 = 1.0 - smoothstep(0.35, 1.0, fw * 2300.0);
+    float n = 0.5;
+    if (w1 > 0.0) n = mix(0.5, anNoise(q * 900.0), w1) * 0.6 + (w2 > 0.0 ? mix(0.5, anNoise(q * 2300.0), w2) : 0.5) * 0.4;
     float broad = anNoise(vBodyPos * 60.0);
     diffuseColor.rgb *= 1.0 + vFibre.w * 0.55 * (n - 0.5) + 0.12 * (broad - 0.5);
   }
@@ -200,7 +219,7 @@ void main() {
   }`,
         );
     };
-    m.customProgramCacheKey = () => 'anatomy-tissue';
+    m.customProgramCacheKey = () => (m.defines?.ANATOMY_CUT ? 'anatomy-tissue-cut' : 'anatomy-tissue');
     return m;
   }
 
@@ -238,9 +257,63 @@ void main() {
 
   /** cut-away on a layer: everything of it inside the sphere is removed (in body RAS) */
   setCut(layers: Set<LayerId>, center: THREE.Vector3 | null, radius: number) {
-    for (const e of this.layers.values()) e.cut.value = center && layers.has(e.id) ? 1 : 0;
+    for (const e of this.layers.values()) {
+      const on = !!center && layers.has(e.id);
+      e.cut.value = on ? 1 : 0;
+      const m = e.mesh.material, has = !!m.defines?.ANATOMY_CUT;
+      if (on !== has) {
+        m.defines = { ...(m.defines ?? {}) };
+        if (on) m.defines.ANATOMY_CUT = ''; else delete m.defines.ANATOMY_CUT;
+        m.needsUpdate = true;
+      }
+    }
     if (center) this.uniforms.uCutCenter.value.copy(center);
     this.uniforms.uCutRadius.value = radius;
+  }
+
+  // ------------------------------------------------------------------ organ moves
+  private original = new Map<string, { p: Float32Array; n: Float32Array }>();
+
+  /** a part's vertices (body RAS), or null when its layer is not loaded */
+  partVertices(key: string): Float32Array | null {
+    const part = this.part(key), e = part && this.layers.get(part.layer);
+    const r = e?.ranges.get(key);
+    if (!e || !r) return null;
+    const src = this.original.get(key)?.p;
+    return src ? src.slice() : (e.mesh.geometry.getAttribute('position').array as Float32Array).slice(r.start * 3, (r.start + r.count) * 3);
+  }
+
+  /**
+   * Move one part rigidly (the matrix may carry a uniform scale) by rewriting its vertices in the
+   * merged layer — the picker's BVH is refitted, so picking stays exact. Always applied to the
+   * part's original vertices: moving again replaces the move, null restores the part.
+   */
+  movePart(key: string, m: THREE.Matrix4 | null) {
+    const part = this.part(key), e = part && this.layers.get(part.layer);
+    const r = e?.ranges.get(key);
+    if (!e || !r) return false;
+    const g = e.mesh.geometry, pos = g.getAttribute('position') as THREE.BufferAttribute, nor = g.getAttribute('normal') as THREE.BufferAttribute;
+    let o = this.original.get(key);
+    if (!o) {
+      o = { p: (pos.array as Float32Array).slice(r.start * 3, (r.start + r.count) * 3), n: (nor.array as Float32Array).slice(r.start * 3, (r.start + r.count) * 3) };
+      this.original.set(key, o);
+    }
+    const nm = new THREE.Matrix3().getNormalMatrix(m ?? new THREE.Matrix4());
+    const v = new THREE.Vector3();
+    for (let i = 0; i < r.count; i++) {
+      v.fromArray(o.p, i * 3);
+      if (m) v.applyMatrix4(m);
+      v.toArray(pos.array as Float32Array, (r.start + i) * 3);
+      v.fromArray(o.n, i * 3);
+      if (m) v.applyMatrix3(nm).normalize();
+      v.toArray(nor.array as Float32Array, (r.start + i) * 3);
+    }
+    pos.needsUpdate = true;
+    nor.needsUpdate = true;
+    g.computeBoundingSphere();
+    g.computeBoundingBox();
+    (g as THREE.BufferGeometry & { boundsTree?: { refit(): void } }).boundsTree?.refit();
+    return true;
   }
 
   // ------------------------------------------------------------------ picking
