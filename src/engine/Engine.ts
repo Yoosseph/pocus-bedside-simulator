@@ -25,7 +25,7 @@ import { ContactShadow, Pipeline, buildStage } from './stage';
 import { UltrasoundController } from '../ultrasound/controller';
 import { engineDirToRAS, engineToRAS, fitSimilarity, rasToEngine, engineAxesToRAS, type Similarity } from '../ultrasound/alignment';
 import { fitToSkin, skinGrid, type FitResult } from '../ultrasound/fit';
-import { bladderMove, kidneyMove, organShape, type OrganMove } from '../ultrasound/organs';
+import { bladderMove, closestSkinFrom, insideShift, kidneyMove, organShape, type OrganMove, type OrganShape } from '../ultrasound/organs';
 import type { EngineCase, EngineGeometry, EngineKidney, FrameResult } from '../ultrasound/types';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
@@ -263,23 +263,51 @@ export class Engine {
     if (!a || !m || !al || !g || !a.layers.get('organs')) return;
     const sim = al.fit.sim, key = (name: string) => m.parts.find((p) => p.name === name)?.key;
     const shift = (p: Vec3, win: string): Vec3 => { const d = al.fit.skin[win]?.shift ?? [0, 0, 0]; return [p[0] + d[0], p[1] + d[1], p[2] + d[2]]; };
-    const shapeOf = (k: string) => { const v = a.partVertices(k)!; return organShape(v, Array.from({ length: v.length / 3 }, (_, i) => i)); };
+    // each organ is a group of parts (her kidneys are modelled with their inner parts): shaped as
+    // one, moved as one
+    const groups = m.groups ?? { kidneyRight: [key('Right kidney')!], kidneyLeft: [key('Left kidney')!], bladder: [key('Urinary bladder')!] };
+    const shapeOf = (keys: string[]) => { const v = a.partsVertices(keys); return v ? organShape(v, Array.from({ length: v.length / 3 }, (_, i) => i)) : null; };
     const kidney = (k: EngineKidney, win: string) => ({
       c: shift(engineToRAS(sim, k.c), win), L: engineDirToRAS(sim, k.eL), M: engineDirToRAS(sim, k.eM), A: engineDirToRAS(sim, k.eA),
       length: (2 * k.r[0] * sim.s) / 1000,
     });
-    const jobs: [string, string | undefined, () => OrganMove][] = [
-      ['kidneyRight', key('Right kidney'), () => kidneyMove(shapeOf(key('Right kidney')!), kidney(g.kidneyRight, 'ruq'))],
-      ['kidneyLeft', key('Left kidney'), () => kidneyMove(shapeOf(key('Left kidney')!), kidney(g.kidneyLeft, 'luq'))],
-      ['bladder', key('Urinary bladder'), () => bladderMove(shapeOf(key('Urinary bladder')!), { c: shift(engineToRAS(sim, g.bladder.c), 'pelvis'), volume: g.bladder.mL * 1e-6 * sim.s ** 3 })],
+    const jobs: [string, string[], (sh: OrganShape) => OrganMove][] = [
+      ['kidneyRight', groups.kidneyRight, (sh) => kidneyMove(sh, kidney(g.kidneyRight, 'ruq'))],
+      ['kidneyLeft', groups.kidneyLeft, (sh) => kidneyMove(sh, kidney(g.kidneyLeft, 'luq'))],
+      ['bladder', groups.bladder, (sh) => bladderMove(sh, { c: shift(engineToRAS(sim, g.bladder.c), 'pelvis'), volume: g.bladder.mL * 1e-6 * sim.s ** 3 })],
     ];
-    for (const [name, k, job] of jobs) {
-      if (!k) continue;
-      const mv = job();
-      a.movePart(k, mv.moved ? new THREE.Matrix4().fromArray(mv.matrix) : null);
+    // the skin's nearest point and outward normal (for keeping moved organs inside the body)
+    const skin = a.layers.get('skin')?.mesh.geometry as (THREE.BufferGeometry & { boundsTree?: { closestPointToPoint(p: THREE.Vector3, t: object): { point: THREE.Vector3; faceIndex: number } | null } }) | undefined;
+    const target = {}, q = new THREE.Vector3();
+    const skinMesh = a.layers.get('skin')?.mesh, rc = new THREE.Raycaster();
+    const closest = skin?.boundsTree && skinMesh
+      ? closestSkinFrom((p) => {
+        const hit = skin.boundsTree!.closestPointToPoint(q.set(p[0], p[1], p[2]), target);
+        return hit ? [hit.point.x, hit.point.y, hit.point.z] : null;
+      }, (o, d) => {
+        // parity through the whole skin layer (trunk + arms), in the mesh's own frame (body RAS)
+        rc.set(new THREE.Vector3(...o).applyMatrix4(skinMesh.matrixWorld), new THREE.Vector3(...d).transformDirection(skinMesh.matrixWorld));
+        rc.far = 3;
+        return rc.intersectObject(skinMesh, false).map((h) => h.distance);
+      })
+      : () => null;
+    for (const [name, keys, job] of jobs) {
+      const sh = keys.length ? shapeOf(keys) : null;
+      if (!sh) continue;
+      const mv = job(sh);
+      let mat = mv.moved ? new THREE.Matrix4().fromArray(mv.matrix) : null;
+      if (mat) {
+        const v = a.partsVertices(keys)!;
+        const tmp = new THREE.Vector3();
+        for (let i = 0; i < v.length; i += 3) { tmp.set(v[i], v[i + 1], v[i + 2]).applyMatrix4(mat).toArray(v, i); }
+        const t = insideShift(v, closest);
+        mv.insideMm = Math.round(Math.hypot(t[0], t[1], t[2]) * 1000);
+        if (mv.insideMm) mat = new THREE.Matrix4().makeTranslation(t[0], t[1], t[2]).multiply(mat);
+      }
+      for (const k of keys) a.movePart(k, mat);
       al.organs[name] = mv;
     }
-    console.info('organ moves (offset mm before, angle °, scale):', JSON.stringify(Object.fromEntries(Object.entries(al.organs).map(([k, v]) => [k, [v.offsetMm, v.angleDeg, v.scale]]))));
+    console.info('organ moves (offset mm before, angle °, scale, pushed inside mm):', JSON.stringify(Object.fromEntries(Object.entries(al.organs).map(([k, v]) => [k, [v.offsetMm, v.angleDeg, v.scale, v.insideMm ?? 0]]))));
     this.shadow.dirty = true;
     this.needsRender = true;
   }

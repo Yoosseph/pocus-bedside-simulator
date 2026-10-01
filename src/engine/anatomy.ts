@@ -274,6 +274,16 @@ void main() {
   // ------------------------------------------------------------------ organ moves
   private original = new Map<string, { p: Float32Array; n: Float32Array }>();
 
+  /** several parts' vertices, concatenated (null if any is not loaded) */
+  partsVertices(keys: string[]): Float32Array | null {
+    const all = keys.map((k) => this.partVertices(k));
+    if (all.some((v) => !v)) return null;
+    const out = new Float32Array(all.reduce((s, v) => s + v!.length, 0));
+    let o = 0;
+    for (const v of all) { out.set(v!, o); o += v!.length; }
+    return out;
+  }
+
   /** a part's vertices (body RAS), or null when its layer is not loaded */
   partVertices(key: string): Float32Array | null {
     const part = this.part(key), e = part && this.layers.get(part.layer);
