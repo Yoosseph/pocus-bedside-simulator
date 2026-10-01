@@ -18,6 +18,7 @@ const PATHS: Record<string, string> = {
   plus: 'M12 5v14M5 12h14',
   target: 'M12 2v4M12 18v4M2 12h4M18 12h4 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
   back: 'M15 5l-7 7 7 7',
+  home: 'M3 11.5 12 4l9 7.5 M5.5 9.5V20h5v-5.5h3V20h5V9.5',
 };
 
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
