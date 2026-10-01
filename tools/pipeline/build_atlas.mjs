@@ -151,8 +151,66 @@ for (const p of parts) {
   if (p !== skinPart && lateral && z > 0.55 && z < 1.47 && p.layer !== 'organs') p.arm = x > 0 ? 'right' : 'left';
 }
 
-// ------------------------------------------------------------------ skin anchors (three.js ray casts)
+// ------------------------------------------------------------------ the skin of the arms
+// The source skin is one surface, arms included. The arms lie against the flanks, so a ray at a
+// flank window (the alignment, the probe under the pointer) can land on the arm instead of the
+// trunk, and hiding the near arm left its skin behind. Each skin vertex goes with the nearest
+// muscle; a triangle whose vertices mostly sit over one arm's muscles becomes that arm's skin.
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
+{
+  const muscles = parts.filter((p) => p.layer === 'muscles');
+  let nv = 0, nt = 0;
+  for (const m of muscles) { nv += geo.get(m.key).P.length / 3; nt += geo.get(m.key).I.length / 3; }
+  const MP = new Float32Array(nv * 3), MI = new Uint32Array(nt * 3), triSide = new Int8Array(nt);
+  let ov = 0, ot = 0;
+  for (const m of muscles) {
+    const g = geo.get(m.key), side = m.arm === 'right' ? 1 : m.arm === 'left' ? 2 : 0;
+    MP.set(g.P, ov * 3);
+    for (let i = 0; i < g.I.length; i++) MI[ot * 3 + i] = g.I[i] + ov;
+    triSide.fill(side, ot, ot + g.I.length / 3);
+    ov += g.P.length / 3; ot += g.I.length / 3;
+  }
+  const mg = new THREE.BufferGeometry();
+  mg.setAttribute('position', new THREE.BufferAttribute(MP, 3));
+  mg.setIndex(new THREE.BufferAttribute(MI, 1));
+  // indirect: the BVH leaves the index alone, so a returned face index is the original triangle
+  const bvh = new MeshBVH(mg, { indirect: true });
+  const sg = geo.get(skinPart.key), nS = sg.P.length / 3, vSide = new Int8Array(nS);
+  const target = {}, v = new THREE.Vector3();
+  for (let i = 0; i < nS; i++) {
+    v.fromArray(sg.P, i * 3);
+    // only beside the trunk, from the shoulder down (the head, neck and legs stay with the skin)
+    if (Math.abs(v.x) < 0.1 || v.z > 1.5 || v.z < 0.5) continue;
+    const hit = bvh.closestPointToPoint(v, target, 0, 0.06);
+    if (hit) vSide[i] = triSide[hit.faceIndex];
+  }
+  const keep = [], arms = { 1: [], 2: [] };
+  for (let t = 0; t < sg.I.length; t += 3) {
+    const a = vSide[sg.I[t]], b = vSide[sg.I[t + 1]], c = vSide[sg.I[t + 2]];
+    const side = a && (a === b || a === c) ? a : b && b === c ? b : 0;
+    (side ? arms[side] : keep).push(sg.I[t], sg.I[t + 1], sg.I[t + 2]);
+  }
+  const subset = (tris) => {
+    const map = new Map(), P = [], N = [], I = new Uint32Array(tris.length);
+    tris.forEach((vi, k) => {
+      if (!map.has(vi)) { map.set(vi, map.size); P.push(sg.P[vi * 3], sg.P[vi * 3 + 1], sg.P[vi * 3 + 2]); N.push(sg.N[vi * 3], sg.N[vi * 3 + 1], sg.N[vi * 3 + 2]); }
+      I[k] = map.get(vi);
+    });
+    return { P: new Float32Array(P), N: new Float32Array(N), I };
+  };
+  geo.set(skinPart.key, subset(keep));
+  skinPart.triangles = keep.length / 3;
+  [skinPart.bounds, skinPart.centre] = (() => { const [lo, hi] = bounds(geo.get(skinPart.key).P); return [[r4(lo), r4(hi)], r4(lo.map((x, k) => (x + hi[k]) / 2))]; })();
+  for (const [side, name] of [[1, 'right'], [2, 'left']]) {
+    const g = subset(arms[side]), [lo, hi] = bounds(g.P), key = `${skinPart.key}-${name[0].toUpperCase()}`;
+    geo.set(key, g);
+    parts.push({ key, name: `Skin of ${name} upper limb`, fma: skinPart.fma, system: skinPart.system, layer: 'skin', style: 'skin',
+      triangles: g.I.length / 3, bounds: [r4(lo), r4(hi)], centre: r4(lo.map((x, k) => (x + hi[k]) / 2)), arm: name });
+  }
+  console.log('skin split: trunk', keep.length / 3, 'right arm', arms[1].length / 3, 'left arm', arms[2].length / 3, 'triangles');
+}
+
+// ------------------------------------------------------------------ skin anchors (three.js ray casts)
 function meshOf(key) {
   const g = geo.get(key);
   const bg = new THREE.BufferGeometry();
