@@ -25,6 +25,11 @@ Read first: `handoff.md` (current state, what to do next), then this file, `SOUR
 Vite, React, strict TypeScript, Zustand, Three.js engine class that owns the scene (Dental Scope
 architecture). React only for panels; nothing re-renders React per frame.
 
+## Anatomy rules (Yoseph, rework)
+- Human-Atlas level of detail; layers, not an exploded view. Skin off by default.
+- Inspection peels layers over the window and lands in the original renal ultrasound view.
+- Arms neutral at the sides. Restyle in `src/engine/styles.ts`, layer order in `src/anatomy/layers.ts`.
+
 ## Clinical rules
 `SPEC.md` is the clinical reference (views, screen convention, case parameters, the
 low-urine-output algorithm). Abdominal screen convention: indicator marker on screen left.
