@@ -26,7 +26,7 @@ import { UltrasoundController } from '../ultrasound/controller';
 import { engineDirToRAS, engineToRAS, fitSimilarity, rasToEngine, engineAxesToRAS, type Similarity } from '../ultrasound/alignment';
 import { fitToSkin, skinGrid, type FitResult } from '../ultrasound/fit';
 import { bladderMove, kidneyMove, organShape, type OrganMove } from '../ultrasound/organs';
-import type { EngineGeometry, EngineKidney, FrameResult } from '../ultrasound/types';
+import type { EngineCase, EngineGeometry, EngineKidney, FrameResult } from '../ultrasound/types';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
@@ -125,6 +125,7 @@ export class Engine {
     this.us = new UltrasoundController();
     this.us.onFrame = (f, img) => this.onFrame(f, img);
     this.us.onDrag = (clamped) => { this.dragClamped = clamped; };
+    this.us.onCase = (c) => this.applyCase(c);
 
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', this.onPointerDown);
@@ -155,13 +156,20 @@ export class Engine {
         const a = manifest.anchors[id];
         this.hotspots.add(id, this.toWorld(a.point), this.dirToWorld(a.normal));
       }
-      const sp = manifest.anchors.suprapubic.point;
-      this.foley.connect(this.toWorld([sp[0], sp[1] + 0.03, sp[2] - 0.085]));
+      // the Foley kit: catheter into the urethral meatus; shown only when the case has a Foley
+      const lmk = manifest.landmarks;
+      if (lmk.meatus && lmk.meatusDir) this.foley.connect(this.toWorld(lmk.meatus), this.dirToWorld(lmk.meatusDir));
+      this.foley.group.visible = false;
       this.unsub.push(store.subscribe((st, prev) => this.onState(st, prev)));
       this.applyVisibility(getState());
       this.loop();
       // the alignment needs the engine, the skin (fit) and the organs (moves); see align()
-      this.us.client.ready.then(() => this.align());
+      this.us.client.ready.then((info) => {
+        this.applyCase(info.case);
+        this.align();
+        // ?foley=1: a Foley catheter in the bladder (until the case editor of phase 6)
+        if (new URLSearchParams(location.search).get('foley') === '1') void this.us.setCase({ bladder: { foley: 'balloon' } } as Partial<EngineCase>);
+      });
       // layers in order: what the opening view shows first
       let done = 0;
       for (const id of LOAD_ORDER) {
@@ -237,6 +245,18 @@ export class Engine {
     if (last && getState().region) this.onFrame(last, this.us.screen?.image ?? document.createElement('canvas'));
   }
 
+  /** the 3D scene follows the engine case: the Foley kit, and the organ sizes (new geometry) */
+  private async applyCase(c: EngineCase) {
+    const foley = !!c.bladder.foley && c.bladder.foley !== 'none';
+    this.foley.group.visible = foley;
+    this.shadow.dirty = true;
+    this.needsRender = true;
+    if (this.alignment && this.us.info) {
+      this.geometry = await this.us.client.geometry(skinGrid(this.us.info.windows, ['ruq', 'luq', 'pelvis']));
+      this.moveOrgans();
+    }
+  }
+
   /** move the kidneys and the bladder to where the engine images them (organs.ts) */
   private moveOrgans() {
     const a = this.anatomy, m = this.manifest, al = this.alignment, g = this.geometry;
@@ -294,6 +314,7 @@ export class Engine {
 
   // ------------------------------------------------------------------ state
   private onState(s: AppState, prev: AppState) {
+    if (s.resetSeq !== prev.resetSeq && !s.region && !prev.region) this.frameBedside();
     if (s.region !== prev.region) {
       if (s.region) {
         const r = REGION_BY_ID[s.region];
@@ -568,6 +589,7 @@ export class Engine {
     let handled = true;
     if (k === '1' || k === '2' || k === '3') actions.selectRegion((['right-flank', 'left-flank', 'suprapubic'] as RegionId[])[+k - 1]);
     else if (k === '0' || k === 'Escape' || k === 'b' || k === 'B') actions.bedside();
+    else if (k === 'Home' || k === 'h' || k === 'H') actions.resetView();
     else if (k === 'p') actions.peel();
     else if (k === 'P') actions.unpeel();
     else if (k === 'i' || k === 'I') { if (s.region) actions.toggleIsolate(); }

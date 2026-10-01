@@ -258,9 +258,18 @@ let xiTip = null;
 { const P = geo.get(xi.key).P; for (let i = 0; i < P.length; i += 3) if (!xiTip || P[i + 2] < xiTip[2]) xiTip = [P[i], P[i + 1], P[i + 2]]; }
 let symFront = null;
 for (const h of [hipR, hipL]) { const P = geo.get(h.key).P; for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i]) < 0.025 && Math.abs(P[i + 2] - symTop) < 0.01 && (!symFront || P[i + 1] > symFront[1])) symFront = [P[i], P[i + 1], P[i + 2]]; }
+// external urethral meatus (where the Foley catheter enters): the tip of the glans along the
+// penis's axis (root of the corpora → glans), 2 mm proud of it
+const centroid = (P) => { const c = [0, 0, 0], n = P.length / 3; for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) c[k] += P[i + k] / n; return c; };
+const glansP = geo.get(byName('Glans penis').key).P, rootC = centroid(geo.get(byName('Corpus cavernosum of penis').key).P), glansC = centroid(glansP);
+const penisAxis = new THREE.Vector3(...glansC).sub(new THREE.Vector3(...rootC)).normalize();
+let tip = null, best = -Infinity;
+for (let i = 0; i < glansP.length; i += 3) { const d = glansP[i] * penisAxis.x + glansP[i + 1] * penisAxis.y + glansP[i + 2] * penisAxis.z; if (d > best) { best = d; tip = [glansP[i], glansP[i + 1], glansP[i + 2]]; } }
+const meatus = new THREE.Vector3(...tip).addScaledVector(penisAxis, 0.002);
 const landmarks = {
   kidneyRight: kR.centre, kidneyLeft: kL.centre, bladder: byName('Urinary bladder').centre,
   xiphoidTip: r4(xiTip), symphysisTop: r4([0, symFront[1] - 0.012, symTop]),
+  meatus: r4(meatus.toArray()), meatusDir: r4(penisAxis.toArray()),
 };
 const anchors = {
   // engine window ruq: mid-axillary line (phi0 -90°) at the right kidney's height

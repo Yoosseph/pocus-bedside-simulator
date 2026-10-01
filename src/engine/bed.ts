@@ -285,17 +285,22 @@ export class FoleyKit {
     this.urine.visible = f > 0.005;
   }
 
-  /** route the catheter from the bag over the mattress edge to `meatus` (world) */
-  connect(meatus: THREE.Vector3) {
+  /**
+   * Route the catheter from the bag to the urethral meatus (world). It leaves the meatus along
+   * `dir` (the urethra's axis), runs down between the thighs and over the mattress edge on the
+   * patient's right, then down to the bag on the rail.
+   */
+  connect(meatus: THREE.Vector3, dir: THREE.Vector3) {
     if (this.tube) { this.group.remove(this.tube); this.tube.geometry.dispose(); }
-    const p0 = this.bagPort.clone();
-    const edge = new THREE.Vector3(-(BED.width / 2) + 0.03, BED.mattressTop + 0.02, meatus.z + 0.2);
+    const p0 = this.bagPort.clone(), d = dir.clone().normalize();
+    const out = meatus.clone().addScaledVector(d, 0.035);
+    // toward the feet (world +z) and down onto the thigh, then to the right edge of the mattress
+    const thigh = new THREE.Vector3(meatus.x - 0.03, Math.max(BED.mattressTop + 0.1, meatus.y - 0.02), meatus.z + 0.14);
+    const edge = new THREE.Vector3(-(BED.width / 2) + 0.03, BED.mattressTop + 0.02, meatus.z + 0.3);
     const pts = [
       p0, p0.clone().add(new THREE.Vector3(0.0, 0.08, -0.03)),
       new THREE.Vector3(-(BED.width / 2) - 0.04, BED.mattressTop - 0.02, (p0.z + edge.z) / 2),
-      edge,
-      new THREE.Vector3(meatus.x - 0.07, BED.mattressTop + 0.05, meatus.z + 0.12),
-      meatus.clone().add(new THREE.Vector3(-0.015, 0.0, 0.03)), meatus.clone(),
+      edge, thigh, out, meatus.clone(),
     ];
     this.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 140, 0.0045, 12, false), this.tubeMat);
     this.tube.castShadow = true;

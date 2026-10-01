@@ -31,7 +31,11 @@ export interface Manifest {
   files: Record<LayerId, { file: string; bytes: number; parts: number; triangles: number }>;
   parts: PartInfo[];
   anchors: Record<RegionId, { point: Vec3; normal: Vec3 }>;
-  landmarks: { kidneyRight: Vec3; kidneyLeft: Vec3; bladder: Vec3; xiphoidTip: Vec3; symphysisTop: Vec3 };
+  landmarks: {
+    kidneyRight: Vec3; kidneyLeft: Vec3; bladder: Vec3; xiphoidTip: Vec3; symphysisTop: Vec3;
+    /** external urethral meatus (the Foley's entry) and the direction the catheter leaves it */
+    meatus?: Vec3; meatusDir?: Vec3;
+  };
   regions: Record<RegionId, { targets: string[]; isolate: string[] }>;
 }
 
