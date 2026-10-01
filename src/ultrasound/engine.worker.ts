@@ -10,9 +10,18 @@
  * Frames are latest-wins: a newer frame request makes an older one still waiting (or a detail
  * pass still running) return { superseded: true }.
  */
-import type { EngineWindow, FrameResult, InitResult, ProbeState, Quality, V3, WorkerRequest } from './types';
+// No import/export statements: Vite serves this file as-is in dev, and a classic worker cannot
+// parse ESM syntax (an `import type` alone made the dev transform append `export {}`). Types are
+// pulled in with import() type queries, which leave nothing behind in the emitted script.
+type EngineWindow = import('./types').EngineWindow;
+type FrameResult = import('./types').FrameResult;
+type InitResult = import('./types').InitResult;
+type ProbeState = import('./types').ProbeState;
+type Quality = import('./types').Quality;
+type V3 = import('./types').V3;
+type WorkerRequest = import('./types').WorkerRequest;
 
-declare const self: DedicatedWorkerGlobalScope & { TEE: any };
+const scope = self as unknown as DedicatedWorkerGlobalScope & { TEE: any };
 
 const ENGINE_FILES = ['vec', 'anatomy', 'body', 'gastric', 'abdomen', 'echo', 'tte', 'windows', 'renal', 'bladder', 'views', 'canonical', 'fluid', 'coach'];
 
@@ -26,8 +35,8 @@ const yieldNow = () => new Promise<void>((r) => setTimeout(r, 0));
 const v3 = (a: number[]): V3 => [a[0], a[1], a[2]];
 
 function init(base: string): InitResult {
-  (self as any).importScripts(...ENGINE_FILES.map((f) => `${base}engine/${f}.js`));
-  T = self.TEE;
+  scope.importScripts(...ENGINE_FILES.map((f) => `${base}engine/${f}.js`));
+  T = scope.TEE;
   T.Renal.setCase({ sex: 'm' });
   const W = T.TTE.WINDOWS;
   const windows: any = {};
@@ -146,7 +155,7 @@ function locate(win: EngineWindow, point: V3, vHint: number) {
 }
 
 let queue: Promise<void> = Promise.resolve();
-self.onmessage = (ev: MessageEvent<{ rid: number; req: WorkerRequest }>) => {
+scope.onmessage = (ev: MessageEvent<{ rid: number; req: WorkerRequest }>) => {
   const { rid, req } = ev.data;
   if (req.type === 'frame') frameGen++;
   const gen = frameGen;
@@ -166,10 +175,10 @@ self.onmessage = (ev: MessageEvent<{ rid: number; req: WorkerRequest }>) => {
         case 'locate': result = locate(req.win, req.point, req.v); break;
       }
       const r = result as FrameResult;
-      if (req.type === 'frame' && r && (r as any).rgba) self.postMessage({ rid, ok: true, result }, [r.rgba.buffer]);
-      else self.postMessage({ rid, ok: true, result });
+      if (req.type === 'frame' && r && (r as any).rgba) scope.postMessage({ rid, ok: true, result }, [r.rgba.buffer]);
+      else scope.postMessage({ rid, ok: true, result });
     } catch (e) {
-      self.postMessage({ rid, ok: false, error: e instanceof Error ? `${e.message}\n${e.stack}` : String(e) });
+      scope.postMessage({ rid, ok: false, error: e instanceof Error ? `${e.message}\n${e.stack}` : String(e) });
     }
   });
 };

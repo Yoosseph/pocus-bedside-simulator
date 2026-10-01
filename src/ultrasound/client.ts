@@ -21,7 +21,14 @@ export class EngineClient {
       if (ev.data.ok) p.resolve(ev.data.result);
       else p.reject(new Error(ev.data.error));
     };
-    this.worker.onerror = (e) => console.error('ultrasound engine worker:', e.message);
+    // a worker that fails to parse or throws at top level never answers: fail every waiting call
+    // (above all `ready`) so the UI shows an error instead of "Starting…" forever
+    this.worker.onerror = (e) => {
+      console.error('ultrasound engine worker:', e.message);
+      const err = new Error(e.message || 'worker error');
+      for (const p of this.pending.values()) p.reject(err);
+      this.pending.clear();
+    };
     const base = new URL(import.meta.env.BASE_URL, location.href).href;
     this.ready = this.call<InitResult>({ type: 'init', base });
   }

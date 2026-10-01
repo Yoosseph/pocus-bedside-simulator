@@ -120,6 +120,12 @@ Phase 2 rework (restore from `cb7a827`):
 - TRAP: the VM cannot push; Yoseph pushes from Windows. humanatlas.io, dbarchive and Zenodo
   are blocked from the agent's network; GitHub works.
 - TRAP: gltf-transform `normals()` unwelds meshes — normals come from the source data instead.
+- TRAP (fixed): the engine worker must stay a *script*, not a module — no `import`/`export`
+  in `engine.worker.ts` (types via `import('./types').X`). In `npm run dev` Vite serves it
+  untransformed-to-iife, and a stray `export {}` killed the classic worker ("Starting…" forever,
+  blank image). Screenshots only test `dist/`, so also check dev after touching the worker.
+- TRAP (fixed): the fan CanvasTexture is recreated when the canvas changes size, otherwise
+  GL_INVALID_VALUE on upload.
 - TRAP: `[hidden]` loses to `display:flex` — the tooltip needs `.part-tooltip[hidden]{display:none}`.
 - TRAP: contact shadow — a transparent plane vanished in the composer path; the shadow is now
   sampled in the floor shader with uv `vec2(x/w + 0.5, 0.5 - z/h)` (z mirrored).
