@@ -1,5 +1,6 @@
 /**
- * Rough engine ↔ body alignment (the measured fit with organ moves is phase 3).
+ * Engine ↔ body alignment: the frame change and the similarity fit (see fit.ts for how the fit
+ * is measured on the skin of the scanning windows).
  *
  * The engine's body frame is mm with +x patient LEFT, +y anterior, +z cranial — a left-handed
  * frame. The body RAS frame is metres with +x patient RIGHT, +y anterior, +z superior. So the
@@ -57,19 +58,28 @@ function maxEigen4(A: number[][]): number[] {
   return [V[0][best], V[1][best], V[2][best], V[3][best]];
 }
 
-/** Fit dst ≈ s·R·src + t (all in metres, RAS axes). */
+/** a weighted correspondence for the fit: dst ≈ s·R·src + t */
+export interface Pair { src: Vec3; dst: Vec3; w: number; key?: string }
+
+/** Fit dst ≈ s·R·src + t (all in metres, RAS axes) to named landmarks. */
 export function fitSimilarity(src: Record<string, Vec3>, dst: Record<string, Vec3>): Similarity {
   const keys = Object.keys(src).filter((k) => dst[k]);
-  const n = keys.length;
+  return fitPairs(keys.map((k) => ({ src: src[k], dst: dst[k], w: 1, key: k })));
+}
+
+/** Weighted Horn absolute orientation with uniform scale. Residuals are reported for keyed pairs. */
+export function fitPairs(pairs: Pair[]): Similarity {
+  let W = 0;
   const cs = [0, 0, 0], cd = [0, 0, 0];
-  for (const k of keys) for (let i = 0; i < 3; i++) { cs[i] += src[k][i] / n; cd[i] += dst[k][i] / n; }
+  for (const p of pairs) { W += p.w; for (let i = 0; i < 3; i++) { cs[i] += p.w * p.src[i]; cd[i] += p.w * p.dst[i]; } }
+  for (let i = 0; i < 3; i++) { cs[i] /= W; cd[i] /= W; }
   const S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
   let ss = 0, sd = 0;
-  for (const k of keys) {
-    const a = sub(src[k], cs), b = sub(dst[k], cd);
-    ss += a[0] * a[0] + a[1] * a[1] + a[2] * a[2];
-    sd += b[0] * b[0] + b[1] * b[1] + b[2] * b[2];
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) S[i][j] += a[i] * b[j];
+  for (const p of pairs) {
+    const a = sub(p.src, cs), b = sub(p.dst, cd);
+    ss += p.w * (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+    sd += p.w * (b[0] * b[0] + b[1] * b[1] + b[2] * b[2]);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) S[i][j] += p.w * a[i] * b[j];
   }
   const [Sxx, Sxy, Sxz] = S[0], [Syx, Syy, Syz] = S[1], [Szx, Szy, Szz] = S[2];
   const N = [
@@ -84,13 +94,22 @@ export function fitSimilarity(src: Record<string, Vec3>, dst: Record<string, Vec
     2 * (x * y + w * z), w * w - x * x + y * y - z * z, 2 * (y * z - w * x),
     2 * (x * z - w * y), 2 * (y * z + w * x), w * w - x * x - y * y + z * z,
   ];
-  const s = Math.sqrt(sd / ss);
+  // least-squares scale given R (Umeyama): Σw·b·(R a) / Σw·|a|²
+  let num = 0;
+  for (const p of pairs) {
+    const a = sub(p.src, cs), b = sub(p.dst, cd);
+    const ra = [R[0] * a[0] + R[1] * a[1] + R[2] * a[2], R[3] * a[0] + R[4] * a[1] + R[5] * a[2], R[6] * a[0] + R[7] * a[1] + R[8] * a[2]];
+    num += p.w * (b[0] * ra[0] + b[1] * ra[1] + b[2] * ra[2]);
+  }
+  void sd;
+  const s = num / ss;
   const Rc = [R[0] * cs[0] + R[1] * cs[1] + R[2] * cs[2], R[3] * cs[0] + R[4] * cs[1] + R[5] * cs[2], R[6] * cs[0] + R[7] * cs[1] + R[8] * cs[2]];
   const t: Vec3 = [cd[0] - s * Rc[0], cd[1] - s * Rc[1], cd[2] - s * Rc[2]];
   const sim: Similarity = { R, s, t, residualMm: {} };
-  for (const k of keys) {
-    const p = applySimilarity(sim, src[k]);
-    sim.residualMm[k] = Math.round(Math.hypot(p[0] - dst[k][0], p[1] - dst[k][1], p[2] - dst[k][2]) * 1000);
+  for (const p of pairs) {
+    if (!p.key) continue;
+    const q = applySimilarity(sim, p.src);
+    sim.residualMm[p.key] = Math.round(Math.hypot(q[0] - p.dst[0], q[1] - p.dst[1], q[2] - p.dst[2]) * 1000);
   }
   return sim;
 }
