@@ -102,7 +102,11 @@ export type WorkerRequest =
   | { type: 'frame'; win: EngineWindow; state: ProbeState; depth: number; quality: Quality }
   | { type: 'nearest'; win: EngineWindow; state: ProbeState }
   | { type: 'pose'; win: EngineWindow; state: ProbeState }
-  | { type: 'locate'; win: EngineWindow; point: V3; v: number };
+  | { type: 'locate'; win: EngineWindow; point: V3; v: number }
+  /** engine geometry for the alignment: skin at the given window states, kidneys, bladder */
+  | { type: 'geometry'; grid: { win: EngineWindow; u: number; v: number }[] }
+  /** dragging: find the (u, v) under a skin point and image it coarse, in one round trip */
+  | { type: 'drag'; win: EngineWindow; point: V3; state: ProbeState; depth: number; lim: { u: [number, number]; v: [number, number] } };
 
 export interface InitResult {
   engine: string;
@@ -112,4 +116,12 @@ export interface InitResult {
   case: EngineCase;
   /** engine landmarks for the rough alignment (engine body frame, mm) */
   landmarks: { kidneyRight: V3; kidneyLeft: V3; bladder: V3; xiphoidTip: V3; symphysisTop: V3 };
+}
+
+export interface EngineKidney { c: V3; eL: V3; eM: V3; eA: V3; r: V3 }
+export interface EngineGeometry {
+  skin: { win: EngineWindow; p: V3; n: V3 }[];
+  kidneyRight: EngineKidney;
+  kidneyLeft: EngineKidney;
+  bladder: { c: V3; ax: V3; mL: number };
 }
