@@ -1,0 +1,102 @@
+/**
+ * Region hotspots: a ring lying on the skin over each scanning window, plus an HTML label
+ * placed by the engine every frame (no React per frame). Clicking one flies in.
+ */
+import * as THREE from 'three';
+import { REGIONS, type RegionId } from '../anatomy/regions';
+
+export const ACCENT = '#2f6fde';
+
+interface Spot {
+  id: RegionId;
+  group: THREE.Group;
+  ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+  dot: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
+  hit: THREE.Mesh;
+  label: HTMLButtonElement;
+  point: THREE.Vector3;
+  normal: THREE.Vector3;
+  scale: number;
+}
+
+export class Hotspots {
+  readonly group = new THREE.Group();
+  private spots = new Map<RegionId, Spot>();
+  private v = new THREE.Vector3();
+
+  constructor(private labelLayer: HTMLElement, private onPick: (id: RegionId) => void, private onHover: (id: RegionId | null) => void) {
+    this.group.name = 'hotspots';
+  }
+
+  add(id: RegionId, point: THREE.Vector3, normal: THREE.Vector3) {
+    const g = new THREE.Group();
+    g.position.copy(point).addScaledVector(normal, 0.006);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.03, 0.038, 48),
+      new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    const dot = new THREE.Mesh(
+      new THREE.CircleGeometry(0.013, 32),
+      new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    const hit = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+    hit.userData.region = id;
+    ring.renderOrder = dot.renderOrder = 5;
+    g.add(ring, dot, hit);
+    this.group.add(g);
+    const region = REGIONS.find((r) => r.id === id)!;
+    const label = document.createElement('button');
+    label.type = 'button';
+    label.className = 'hotspot-label';
+    label.dataset.region = id;
+    label.innerHTML = `<span class="hotspot-key">${region.key}</span>${region.label}`;
+    label.addEventListener('click', () => this.onPick(id));
+    label.addEventListener('pointerenter', () => this.onHover(id));
+    label.addEventListener('pointerleave', () => this.onHover(null));
+    this.labelLayer.appendChild(label);
+    this.spots.set(id, { id, group: g, ring, dot, hit, label, point: point.clone(), normal: normal.clone(), scale: 1 });
+  }
+
+  get hitMeshes(): THREE.Object3D[] {
+    return [...this.spots.values()].filter((s) => s.hit.visible).map((s) => s.hit);
+  }
+
+  /** Per-frame: animate hover scale and place labels. Returns true while still animating. */
+  update(camera: THREE.PerspectiveCamera, width: number, height: number, hover: RegionId | null, active: RegionId | null, dt: number): boolean {
+    let moving = false;
+    const camDir = new THREE.Vector3();
+    for (const s of this.spots.values()) {
+      // the active region keeps its ring (where the window is) but loses its label and dot
+      const show = s.id !== active;
+      s.group.visible = true;
+      s.dot.visible = show;
+      s.hit.visible = show;
+      const target = s.id === hover ? 1.35 : 1;
+      const k = 1 - Math.exp(-dt * 14);
+      s.scale += (target - s.scale) * k;
+      if (Math.abs(target - s.scale) > 0.002) moving = true;
+      s.group.scale.setScalar(s.scale);
+      // label: above the spot on screen, hidden when the spot faces away from the camera
+      camDir.copy(camera.position).sub(s.point).normalize();
+      const facing = camDir.dot(s.normal);
+      this.v.copy(s.point).addScaledVector(s.normal, 0.05).project(camera);
+      const onScreen = this.v.z < 1 && Math.abs(this.v.x) < 1.1 && Math.abs(this.v.y) < 1.1;
+      const visible = show && onScreen && facing > 0.05;
+      s.label.style.display = visible ? '' : 'none';
+      if (visible) {
+        const x = (this.v.x * 0.5 + 0.5) * width;
+        const y = (-this.v.y * 0.5 + 0.5) * height;
+        s.label.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${(y - 6).toFixed(1)}px)`;
+        s.label.classList.toggle('is-hover', s.id === hover);
+      }
+      const op = visible ? 0.95 : 0.6;
+      s.ring.material.opacity = op;
+    }
+    return moving;
+  }
+
+  dispose() {
+    for (const s of this.spots.values()) s.label.remove();
+  }
+}
