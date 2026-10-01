@@ -53,6 +53,8 @@ export class UltrasoundController {
   screen: UltrasoundScreen | null = null;
   /** called with every displayed frame (the 3D probe and scan plane follow it) */
   onFrame?: (f: FrameResult, image: HTMLCanvasElement) => void;
+  /** the engine case changed (the 3D scene follows: Foley kit, organ sizes) */
+  onCase?: (c: EngineCase) => void;
   /** a drag step was answered; clamped = the pointer is past the window's edge */
   onDrag?: (clamped: boolean) => void;
   private inflight = false;
@@ -185,6 +187,17 @@ export class UltrasoundController {
     this.anim = requestAnimationFrame(step);
   }
   private cancelAnim() { if (this.anim) { cancelAnimationFrame(this.anim); this.anim = 0; } }
+
+  /** change the engine case (partial, deep-merged by Renal.setCase); the image is redone */
+  async setCase(c: Partial<EngineCase>) {
+    if (!this.info) await this.client.ready;
+    const next = await this.client.setCase(c);
+    this.info!.case = next;
+    this.onCase?.(next);
+    this.updateText();
+    this.request('settled');
+    return next;
+  }
 
   toggleFreeze() { setState({ frozen: !getState().frozen }); }
 
