@@ -2,3 +2,7 @@ node_modules/
 dist/
 .checks/
 *.log
+*.tsbuildinfo
+tools/pipeline/raw/
+tools/pipeline/.cache/
+__pycache__/
