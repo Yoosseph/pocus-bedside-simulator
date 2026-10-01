@@ -1,0 +1,6 @@
+# Line endings: LF in the repository for every text file, whatever the OS checks out.
+* text=auto eol=lf
+*.png binary
+*.glb binary
+*.bin binary
+*.jpg binary
