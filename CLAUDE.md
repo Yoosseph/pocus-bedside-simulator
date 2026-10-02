@@ -29,6 +29,9 @@ architecture). React only for panels; nothing re-renders React per frame.
 - Human-Atlas level of detail; layers, not an exploded view. Skin off by default.
 - Inspection peels layers over the window and lands in the original renal ultrasound view.
 - Arms neutral at the sides. Restyle in `src/engine/styles.ts`, layer order in `src/anatomy/layers.ts`.
+- Nothing pokes through the skin: the pipeline's containment pass (`tools/pipeline/contain.mjs`)
+  must report 0 vertices outside after any model rebuild; equipment (catheter) stays on the skin
+  and under the gown.
 
 ## Clinical rules
 `SPEC.md` is the clinical reference (views, screen convention, case parameters, the

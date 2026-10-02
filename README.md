@@ -26,4 +26,18 @@ In a region: arrows slide · `Q`/`E` rotate · `W`/`S` fan · `A`/`D` rock · `Z
 
 The modesty gown is on by default (Layers panel → Equipment → Gown).
 
-URL options: `?sex=female` (open on the female body), `?foley=1` (a Foley catheter in the case), `?quality=low` (no AO).
+URL options: `?sex=female` (open on the female body), `?foley=1` (a Foley catheter in the case),
+`?case=<preset id>` (open on a preset, ids in `src/state/cases.ts`), `?quality=low` (no AO).
+
+Case: the top bar's Case button opens the presets and the Edit case drawer (kidneys, bladder, Foley).
+Touch: hold the probe with one finger, turn it with a second (two-finger twist).
+
+## Deploy (Vercel)
+
+The engine in `js/` is proprietary (`LICENSE.txt`) and is served as `/engine/*.js`, so the site
+must not be public. `middleware.ts` puts every request behind HTTP Basic auth:
+
+1. Import the GitHub repo in Vercel (framework Vite; `vercel.json` sets `npm run build` → `dist/`).
+2. Project → Settings → Environment Variables: `SITE_PASSWORD` (required) and `SITE_USER`
+   (optional, default `trainee`). Without `SITE_PASSWORD` the site answers 503 (fails closed).
+3. Deploy, open the URL, log in with the user and password.
