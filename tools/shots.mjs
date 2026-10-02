@@ -57,6 +57,8 @@ const STATES = [
   { name: 'right-flank-isolate-desktop', viewport: DESKTOP, act: (a) => { a.selectRegion('right-flank'); a.toggleIsolate(); }, us: true },
   // "Reset view" from an inspected region with the camera moved: must equal the opening view
   { name: 'reset-desktop', viewport: DESKTOP, act: (a) => { a.selectRegion('left-flank'); a.setLayer('skin', true); a.resetView(); } },
+  // the gown is on by default; this is the body without it
+  { name: 'bedside-nogown-desktop', viewport: DESKTOP, act: (a) => a.toggleGown() },
   // the Foley toggle in the Layers panel (the reset between states takes it out again)
   { name: 'bedside-foley-desktop', viewport: DESKTOP, act: (a) => a.toggleFoley() },
   { name: 'suprapubic-foley-desktop', viewport: DESKTOP, act: (a) => { a.toggleFoley(); a.selectRegion('suprapubic'); }, us: true },
