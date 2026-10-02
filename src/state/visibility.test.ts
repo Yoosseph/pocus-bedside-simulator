@@ -37,17 +37,32 @@ describe('layers', () => {
 
 describe('part visibility', () => {
   it('shows everything at the bedside', () => {
-    expect(partFilter({ region: null, isolate: false, regions })({ key: 'x', arm: 'right' })).toBe(true);
+    expect(partFilter({ region: null, isolate: false, regions })({ key: 'x', arm: 'right', name: 'X' })).toBe(true);
   });
   it('moves the near arm out of the way while its flank is inspected', () => {
     const f = partFilter({ region: 'right-flank', isolate: false, regions });
-    expect(f({ key: 'a', arm: 'right' })).toBe(false);
-    expect(f({ key: 'b', arm: 'left' })).toBe(true);
+    expect(f({ key: 'a', arm: 'right', name: 'A' })).toBe(false);
+    expect(f({ key: 'b', arm: 'left', name: 'B' })).toBe(true);
   });
   it('isolates the region', () => {
     const f = partFilter({ region: 'right-flank', isolate: true, regions });
-    expect(f({ key: 'rib12' })).toBe(true);
-    expect(f({ key: 'liver' })).toBe(false);
+    expect(f({ key: 'rib12', name: 'Right twelfth rib' })).toBe(true);
+    expect(f({ key: 'liver', name: 'Liver' })).toBe(false);
+  });
+});
+
+describe('the gown', () => {
+  it('hides the external genitalia everywhere while it is on, and only then', () => {
+    for (const region of [null, 'suprapubic', 'right-flank'] as const) {
+      for (const isolate of [false, true]) {
+        const on = partFilter({ region, isolate, regions, gown: true }), off = partFilter({ region, isolate: false, regions });
+        expect(on({ key: 'bl', name: 'Glans penis' })).toBe(false);
+        expect(on({ key: 'bl', name: 'Pubic hair' })).toBe(false);
+        expect(on({ key: 'bl', name: 'Right testis' })).toBe(false);
+        expect(off({ key: 'bl', name: 'Glans penis' })).toBe(true);
+      }
+    }
+    expect(partFilter({ region: null, isolate: false, regions, gown: true })({ key: 'bl', name: 'Urinary bladder' })).toBe(true);
   });
 });
 

@@ -58,6 +58,14 @@ export class Hotspots {
     this.spots.set(id, { id, group: g, ring, dot, hit, label, point: point.clone(), normal: normal.clone(), scale: 1 });
   }
 
+  /** lay a marker on another surface (the gown) at a world point, or back on the skin (null) */
+  placeOn(id: RegionId, at: THREE.Vector3 | null) {
+    const s = this.spots.get(id);
+    if (!s) return;
+    if (at) { s.group.position.copy(at).add(new THREE.Vector3(0, 0.004, 0)); s.group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)); }
+    else { s.group.position.copy(s.point).addScaledVector(s.normal, 0.006); s.group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), s.normal); }
+  }
+
   get hitMeshes(): THREE.Object3D[] {
     return [...this.spots.values()].filter((s) => s.hit.visible).map((s) => s.hit);
   }

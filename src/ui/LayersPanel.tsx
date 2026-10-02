@@ -9,6 +9,7 @@ export function LayersPanel() {
   const open = useApp((s) => s.layersOpen);
   const selected = useApp((s) => s.selected);
   const foley = useApp((s) => s.foley);
+  const gown = useApp((s) => s.gown);
   return (
     <section className={`panel layers ${open ? 'open' : ''}`} aria-label="Anatomy layers">
       <button type="button" className="layers-toggle" onClick={() => actions.toggleLayersSheet()} aria-expanded={open}>
@@ -41,6 +42,20 @@ export function LayersPanel() {
           <h2 className="panel-title">Equipment</h2>
         </div>
         <ul className="layer-list">
+          <li>
+            <button
+              type="button"
+              className={`layer ${gown ? 'on' : ''}`}
+              aria-pressed={gown}
+              onClick={() => actions.toggleGown()}
+              title={gown ? 'Take the gown off (the lower body and genitalia show)' : 'Cover the lower body and genitalia with a gown'}
+            >
+              <span className="depth" />
+              <span className="swatch" style={{ background: '#8fb2c8' }} />
+              <span className="layer-name">Gown</span>
+              <Icon name={gown ? 'eye' : 'eye-off'} />
+            </button>
+          </li>
           <li>
             <button
               type="button"

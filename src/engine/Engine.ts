@@ -20,6 +20,7 @@ import { Anatomy } from './anatomy';
 import { BED, FoleyKit, buildBed } from './bed';
 import { CameraRig } from './camera';
 import { Hotspots } from './hotspots';
+import { Drape } from './drape';
 import { Probe } from './probe';
 import { ContactShadow, Pipeline, buildStage } from './stage';
 import { UltrasoundController } from '../ultrasound/controller';
@@ -53,6 +54,7 @@ export class Engine {
   sim: Similarity | null = null;
   readonly bodyRoot = new THREE.Group();
   readonly foley = new FoleyKit();
+  readonly drape = new Drape();
   readonly probe = new Probe();
   private hotspots: Hotspots;
   private pipeline: Pipeline;
@@ -110,7 +112,7 @@ export class Engine {
     this.rig.onUserInteract = () => { this.userMoved = true; actions.setHover(null); };
 
     ({ ground: this.ground } = buildStage(this.scene, this.renderer, this.shadow));
-    this.scene.add(this.shadow.group, buildBed(), this.foley.group, this.bodyRoot, this.probe.group, this.probe.scan);
+    this.scene.add(this.shadow.group, buildBed(), this.foley.group, this.drape.group, this.bodyRoot, this.probe.group, this.probe.scan);
     this.bodyRoot.matrixAutoUpdate = false;
     this.hotspots = new Hotspots(labelLayer, (id) => actions.selectRegion(id), (id) => actions.setHover(id));
     this.scene.add(this.hotspots.group);
@@ -181,7 +183,7 @@ export class Engine {
         this.applyVisibility(getState());
         this.shadow.dirty = true;
         this.needsRender = true;
-        if (id === 'skin') { anatomy.prepareRaycast('skin'); this.align(); }
+        if (id === 'skin') { anatomy.prepareRaycast('skin'); this.align(); this.buildDrape(); }
         if (id === 'organs') this.moveOrgans();
       }
       setState({ loading: null });
@@ -243,6 +245,47 @@ export class Engine {
     this.moveOrgans();
     const last = this.us.lastFrame;
     if (last && getState().region) this.onFrame(last, this.us.screen?.image ?? document.createElement('canvas'));
+  }
+
+  // ------------------------------------------------------------------ the gown
+  /**
+   * Build the two gown variants once the skin is in: top edge at the belt line (the iliac
+   * crests), and folded down to just above the pubic symphysis for the suprapubic window.
+   */
+  private buildDrape() {
+    const a = this.anatomy, m = this.manifest, skin = a?.layers.get('skin');
+    if (!a || !m || !skin) return;
+    const attr = skin.mesh.geometry.getAttribute('partIndex');
+    const arm = new Set(m.parts.map((p, i) => (p.arm ? i : -1)).filter((i) => i >= 0));
+    const rc = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), o = new THREE.Vector3();
+    skin.mesh.updateMatrixWorld(true);
+    const height = (x: number, z: number) => {
+      rc.set(o.set(x, BED.mattressTop + 1, z), down);
+      rc.far = 1.2;
+      const h = rc.intersectObject(skin.mesh, false).find((q) => q.face && !arm.has(attr.getX(q.face.a)));
+      return h ? h.point.y : null;
+    };
+    const crest = Math.max(...m.parts.filter((p) => /hip bone|ilium/i.test(p.name)).map((p) => p.bounds[1][2]));
+    const sym = m.landmarks.symphysisTop[2];
+    const zAt = (rasZ: number) => this.toWorld([0, 0, rasZ]).z;
+    const zEnd = zAt(0) + 0.03;
+    this.drape.build('belt', zAt(crest), zEnd, height);
+    this.drape.build('pubic', zAt(sym + 0.012), zEnd, height);
+    this.showDrape(getState());
+  }
+
+  private showDrape(s: AppState) {
+    if (!this.drape.built) return;
+    const key = s.gown ? (s.region === 'suprapubic' ? 'pubic' : 'belt') : null;
+    this.drape.show(key);
+    // markers the gown covers sit on the cloth instead
+    for (const id of Object.keys(this.manifest?.anchors ?? {}) as RegionId[]) {
+      const p = this.toWorld(this.manifest!.anchors[id].point);
+      const h = key ? this.drape.heightAt(key, p.x, p.z) : null;
+      this.hotspots.placeOn(id, h != null && h > p.y - 0.004 ? new THREE.Vector3(p.x, h, p.z) : null);
+    }
+    this.shadow.dirty = true;
+    this.needsRender = true;
   }
 
   /** a Foley catheter in or out: it is part of the engine case, so the image changes with it */
@@ -350,6 +393,7 @@ export class Engine {
   private onState(s: AppState, prev: AppState) {
     if (s.resetSeq !== prev.resetSeq && !s.region && !prev.region) this.frameBedside();
     if (s.foley !== prev.foley) this.setFoley(s.foley);
+    if (s.gown !== prev.gown || s.region !== prev.region) this.showDrape(s);
     if (s.region !== prev.region) {
       if (s.region) {
         const r = REGION_BY_ID[s.region];
@@ -360,7 +404,7 @@ export class Engine {
         this.frameBedside();
       }
     }
-    if (s.layers !== prev.layers || s.region !== prev.region || s.isolate !== prev.isolate || s.peelDepth !== prev.peelDepth) {
+    if (s.layers !== prev.layers || s.region !== prev.region || s.isolate !== prev.isolate || s.peelDepth !== prev.peelDepth || s.gown !== prev.gown) {
       this.applyVisibility(s);
       this.shadow.dirty = true;
     }
@@ -373,7 +417,7 @@ export class Engine {
     const a = this.anatomy;
     if (!a || !this.manifest) return;
     for (const id of LAYER_IDS) a.setLayerVisible(id, s.layers[id]);
-    a.setPartsVisible(partFilter({ region: s.region, isolate: s.isolate, regions: this.manifest.regions }));
+    a.setPartsVisible(partFilter({ region: s.region, isolate: s.isolate, regions: this.manifest.regions, gown: s.gown }));
     if (s.region) a.setExempt(new Set(this.manifest.regions[s.region].targets));
     this.updateCut();
   }
@@ -563,7 +607,10 @@ export class Engine {
     const now = performance.now();
     if (now - this.hoverT < 60) return;
     this.hoverT = now;
-    const hit = spot ? null : this.anatomy?.pick(this.raycaster);
+    // nothing under the gown is named (the cloth is in the way)
+    const cloth = this.drape.group.visible ? this.raycaster.intersectObject(this.drape.group, true)[0] : undefined;
+    let hit = spot ? null : this.anatomy?.pick(this.raycaster) ?? null;
+    if (hit && cloth && cloth.distance < this.raycaster.ray.origin.distanceTo(hit.point)) hit = null;
     this.setTooltip(hit ? { name: hit.part.name, system: hit.part.system, x: e.clientX, y: e.clientY, key: hit.part.key } : null);
   };
 
@@ -582,7 +629,9 @@ export class Engine {
     this.setPointer(e);
     const spot = this.pickHotspot();
     if (spot) { actions.selectRegion(spot); return; }
-    const hit = this.anatomy?.pick(this.raycaster);
+    const cloth = this.drape.group.visible ? this.raycaster.intersectObject(this.drape.group, true)[0] : undefined;
+    let hit = this.anatomy?.pick(this.raycaster) ?? null;
+    if (hit && cloth && cloth.distance < this.raycaster.ray.origin.distanceTo(hit.point)) hit = null;
     actions.select(hit ? { key: hit.part.key, name: hit.part.name, system: hit.part.system } : null);
   };
 
