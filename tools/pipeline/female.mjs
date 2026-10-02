@@ -541,9 +541,20 @@ export async function buildFemale({ atlasF, chunksF, atlasM, chunksM, partArrays
   // the hands: placed rigidly in hers (hands.mjs), blended into the spline across the wrist
   const hands = fitHands({ skinM, skinH, armSideH: armsH.side, armWeightH: armsH.weight, joints, log });
   const hq = [0, 0, 0];
+  // only the donor's ARM parts take the hand's motion (the same lateral rule as build_atlas.mjs
+  // uses for his arm flags): past his wrist along the forearm's axis also lie his thighs and
+  // feet, which the hand's motion threw out of her legs (streaks under the bed)
+  const armSideOf = (P, style) => {
+    if (style === 'liver') return 0;
+    const [lo, hi] = bounds(P), [x, , z] = lo.map((v, k) => (v + hi[k]) / 2);
+    const lateral = z < 1.0 ? Math.abs(x) > 0.2 : Math.abs(x) > 0.165 || (Math.abs(x) > 0.13 && z < 1.25 && hi[2] - lo[2] < 0.5 && Math.min(Math.abs(lo[0]), Math.abs(hi[0])) > 0.12);
+    return lateral && z > 0.55 && z < 1.47 ? Math.sign(x) : 0;
+  };
+  let armSide = 0;
   const warp = (x, y, z, o) => {
     f(x, y, z, o);
     for (const s of [1, -1]) {
+      if (s !== armSide) continue;
       const w = hands[s].weight(x, y, z);
       if (w <= 0) continue;
       hands[s].map(x, y, z, hq);
@@ -557,6 +568,7 @@ export async function buildFemale({ atlasF, chunksF, atlasM, chunksM, partArrays
     if (!keepDonor(p, styleOf)) continue;
     const g = his.get(p.id) ?? partArrays(p, chunksM);
     const P = g.P, N = g.N, q = [0, 0, 0], q2 = [0, 0, 0], eps = 0.002;
+    armSide = layerOf(p, styleOf(p)) === 'organs' ? 0 : armSideOf(P, styleOf(p));
     for (let i = 0; i < P.length; i += 3) {
       const x = P[i], y = P[i + 1], z = P[i + 2];
       warp(x, y, z, q);

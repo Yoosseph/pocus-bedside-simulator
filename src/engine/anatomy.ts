@@ -139,8 +139,9 @@ export class Anatomy {
       uFibreTex: { value: this.fibreTex },
       uTexW: { value: this.width },
       uEdge: { value: layer === 'skin' ? 0.12 : layer === 'skeleton' ? 0.14 : 0.3 },
-      // the skin is drawn 2 mm proud of itself: the source muscles and veins touch it in places
-      uInflate: { value: layer === 'skin' ? 0.002 : 0 },
+      // no longer inflated: the pipeline keeps everything 3 mm under the skin (contain.mjs), and
+      // pushing vertices along split normals opened pinholes along the female skin's seams
+      uInflate: { value: 0 },
       uHiColor: { value: new THREE.Color('#3b6df0') },
     };
     m.userData.uniforms = u;

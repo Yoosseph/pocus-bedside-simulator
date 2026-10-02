@@ -222,6 +222,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
 // superficial veins, nerves and muscle edges of the sources reach into or through the skin;
 // push them 3 mm under it (contain.mjs). contain=0 skips it.
 const containReport = args.contain === '0' ? null : keepUnderSkin({ parts, geo });
+if (containReport && containReport.strays > 100) throw new Error(`${containReport.strays} vertices lie more than 5 cm outside the body: a warp went wrong (see the strays line above)`);
 if (containReport) for (const p of parts) { const [lo, hi] = bounds(geo.get(p.key).P); p.bounds = [r4(lo), r4(hi)]; p.centre = r4(lo.map((x, k) => (x + hi[k]) / 2)); }
 
 // ------------------------------------------------------------------ skin anchors (three.js ray casts)
