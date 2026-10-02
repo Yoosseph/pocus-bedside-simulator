@@ -65,9 +65,15 @@ const STATES = [
   // the Foley toggle in the Layers panel (the reset between states takes it out again)
   { name: 'bedside-foley-desktop', viewport: DESKTOP, act: (a) => a.toggleFoley() },
   { name: 'suprapubic-foley-desktop', viewport: DESKTOP, act: (a) => { a.toggleFoley(); a.selectRegion('suprapubic'); }, us: true },
+  // the patient's case: the drawer, and presets reaching the image and the 3D scene
+  { name: 'case-drawer-desktop', viewport: DESKTOP, act: (a) => a.toggleCaseDrawer(true) },
+  { name: 'case-hydro-right-flank-desktop', viewport: DESKTOP, act: (a) => { a.applyPreset('hydro-r-severe'); a.selectRegion('right-flank'); }, us: true },
+  { name: 'case-foley-distended-suprapubic-desktop', viewport: DESKTOP, act: (a) => { a.applyPreset('luo-foley-distended'); a.selectRegion('suprapubic'); a.setLayer('muscles', false); a.toggleGown(); }, us: true },
   { name: 'bedside-tablet', viewport: TABLET, touch: true },
+  { name: 'case-drawer-tablet', viewport: TABLET, touch: true, act: (a) => { a.selectRegion('left-flank'); a.toggleCaseDrawer(true); }, us: true },
   { name: 'left-flank-tablet', viewport: TABLET, touch: true, act: (a) => a.selectRegion('left-flank'), us: true },
   { name: 'bedside-phone', viewport: PHONE, touch: true },
+  { name: 'case-drawer-phone', viewport: PHONE, touch: true, act: (a) => a.toggleCaseDrawer(true) },
   { name: 'suprapubic-phone', viewport: PHONE, touch: true, act: (a) => a.selectRegion('suprapubic'), us: true },
   { name: 'bedside-ao-desktop', viewport: DESKTOP, ao: true },
   // the female body (own page: ?sex=female)
@@ -76,6 +82,11 @@ const STATES = [
   { name: 'female-right-flank-desktop', viewport: DESKTOP, female: true, act: (a) => a.selectRegion('right-flank'), us: true },
   { name: 'female-left-flank-desktop', viewport: DESKTOP, female: true, act: (a) => a.selectRegion('left-flank'), us: true },
   { name: 'female-suprapubic-desktop', viewport: DESKTOP, female: true, act: (a) => a.selectRegion('suprapubic'), us: true },
+  { name: 'female-suprapubic-foley-desktop', viewport: DESKTOP, female: true, act: (a) => { a.toggleFoley(); a.selectRegion('suprapubic'); }, us: true },
+  { name: 'female-bedside-tablet', viewport: TABLET, touch: true, female: true },
+  { name: 'female-right-flank-tablet', viewport: TABLET, touch: true, female: true, act: (a) => a.selectRegion('right-flank'), us: true },
+  { name: 'female-bedside-phone', viewport: PHONE, touch: true, female: true },
+  { name: 'female-suprapubic-phone', viewport: PHONE, touch: true, female: true, act: (a) => a.selectRegion('suprapubic'), us: true },
 ];
 
 const browser = await chromium.launch({
@@ -108,7 +119,7 @@ for (const list of groups.values()) {
     const t0 = Date.now();
     await page.evaluate(() => {
       const b = window.__bedside;
-      b.actions.bedside(); b.actions.resetLayers(); b.actions.select(null);
+      b.actions.bedside(); b.actions.applyPreset('normal'); b.actions.toggleCaseDrawer(false); b.actions.resetLayers(); b.actions.select(null);
       b.store.setState({ isolate: false, nearest: null, peelDepth: 4 });
     });
     if (s.enter) {
