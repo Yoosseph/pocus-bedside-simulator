@@ -1,8 +1,8 @@
 # Handoff — yoseph-renal
 
-Last updated: 2 Oct 2026: phases 1-3, Phase 7 first pass (female body), the Foley toggle, the
-reset button and the modesty gown. Everything is on `main`; Yoseph works on `main` only (no
-phase branches). Waiting for Yoseph's review.
+Last updated: 2 Oct 2026 (evening): phases 1-6 done, Phase 7 polished, the Vercel deploy
+prepared (not deployed: needs Yoseph's Vercel account and a password). Everything is on `main`;
+Yoseph works on `main` only. Not yet measured on a real GPU (Yoseph: "a bit later").
 
 ## Product brief (what we are building — from Yoseph's original brief)
 A new app built on Yuriy Bronshteyn's renal-GU POCUS ultrasound engine (`js/`, proprietary,
@@ -26,21 +26,22 @@ engine). The product:
   required; licensing is otherwise to be settled later by Yoseph).
 - Desktop and tablet first, nothing broken at 390 px, touch tested. Never claim something
   works without running or seeing it (screenshots, tests).
-- Phases: 1 survey/cleanup ✓, 2 stage and body ✓, 3 alignment ✓, 4 probe and image (mostly ✓,
-  leftovers below), 5 dive-in (engine-generated ribs/bladder/balloon in the 3D cut), 6 case
-  presets + Edit case drawer, 7 female body (first pass ✓), then deploy to Vercel.
+- Phases: 1 survey/cleanup ✓, 2 stage and body ✓, 3 alignment ✓, 4 probe and image ✓,
+  5 dive-in with the engine's ribs/bladder/balloon in the 3D cut ✓, 6 case presets + Edit case
+  drawer ✓, 7 female body ✓ (armpit left), deploy to Vercel (prepared, see How to run).
 - Yoseph's working style: be direct, skip hand-holding, disagree when he is wrong.
 
 ## Reading order for a new agent
 1. `handoff.md` (this file)  2. `CLAUDE.md` (rules)  3. `SOURCES.md`  4. `SPEC.md` (clinical
 reference)  5. code: `src/engine/Engine.ts`, `src/engine/anatomy.ts` (layer shader),
 `src/anatomy/layers.ts` + `regions.ts`, `src/ultrasound/{controller,engine.worker,alignment,fit,organs}.ts`,
-`tools/pipeline/build_atlas.mjs`; engine side: `tools/load.js`, `js/tte.js`, `js/echo.js`,
+`tools/pipeline/build_atlas.mjs` + `contain.mjs` + `female.mjs`/`hands.mjs`, `src/engine/solids.ts`,
+`src/state/cases.ts` + `src/ui/CaseDrawer.tsx`, `middleware.ts`; engine side: `tools/load.js`, `js/tte.js`, `js/echo.js`,
 `js/windows.js`, `js/views.js` + `js/canonical.js`, `js/renal.js`.
 Old repo docs, for engine background only: `docs/legacy/` (start with `CLAUDE-original.md`).
 
 ## Where things stand
-Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`):
+Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`, `steps-2-6/`):
 - Studio stage (Human-Atlas lighting, ACES, RoomEnvironment, ringed platform, real contact
   shadow rendered from below and multiplied into floor/platform; GTAO when the camera is still,
   off with `?quality=low`/mobile/`?gtao=0`). ICU bed rebuilt: sectioned fabric mattress,
@@ -83,7 +84,7 @@ Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`)
 - Bed plastics and linen warm off-white (`#c9bda9`, `#d8ccb8`) against the cool backdrop.
 - Foley kit: a show/hide row ("Equipment → Foley catheter") in the Layers panel (`?foley=1`
   opens with it on). It sets the engine case's Foley, so the balloon shows in the bladder image
-  too; Reset (layers) and Reset view take it out. The catheter enters the urethral meatus (male: glans tip; female: from the bladder neck along
+  too; Reset (layers) and Reset view put it back to the current preset's Foley (no preset: out). The catheter enters the urethral meatus (male: glans tip; female: from the bladder neck along
   the urethra's line to the vulva) — pipeline landmarks `meatus`, `meatusDir`.
 - Modesty gown (on by default; Layers panel → Equipment → Gown): a cloth drape from the belt
   line (iliac crests) to past the feet, hanging over the mattress sides; folded down to just
@@ -103,13 +104,49 @@ Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`)
   ~12° from vertical: her chest/hips stop it closer). 2282 parts, ~29 MB.
 - Each region opens on its target view: right flank → rk-long ★★★, left → lk-long ★★★,
   suprapubic → bl-trans ★★★ (seen).
+- Everything inside the skin (pipeline, `tools/pipeline/contain.mjs`, both bodies): every vertex
+  of a non-skin part outside the skin or < 3 mm under it is pushed 3 mm under it, as a smooth
+  field (σ 1 cm) so vessels and muscle sheets move whole, then exactly. Male before: 2971
+  vertices outside in 61 parts (great saphenous veins, iliotibial tracts, platysma, nasal
+  cartilages…), female 99; after: 0. The male skin is a 2 mm closed shell: "outer" faces are
+  those that see out (≥ 3 of 26 rays escape). Above the chin the orbit/nasal cavity/skull base
+  (`DEEP_HEAD`) are left alone (the skin is open there). The ears are cartilage only in the
+  source (no ear skin) — they show white with the skin on.
+- Female hands (`tools/pipeline/hands.mjs`): the donor's hands are placed by one rigid motion
+  (scaled by arm lengths) fitted by ICP to her hand skin, blended into the spline across the
+  wrist (rms 7.7 / 9.1 mm). Before, the spline fanned his fingers out of her hands.
+- Foley catheter (3D): routed over the skin along the front of the right thigh (crest fitted by
+  a line), over its outer side onto the mattress, then to the bag; kept under the gown (3.5 mm
+  tube, `FoleyKit.under`). Checked: 0 centreline samples inside the skin (except where it enters
+  the meatus), 0 through the gown (`.checks/tube.mjs`-style check, see How to run).
+- Reset view / Bedside now close the cut-away (bug: the `ANATOMY_CUT` define was `''` and tested
+  by value, so it was never removed and the inspected window stayed open). Shot state
+  `reset-after-region-desktop` fails if any layer keeps the cut.
+- Phase 4: two-finger twist (hold the probe with one finger, turn with a second; screen
+  clockwise = clockwise; the engine's `rot` turns the indicator the other way about the beam,
+  measured). The mattress dents under the probe (dense sheet top displaced in the vertex shader,
+  the boxes under it cut away; `DENT` in bed.ts) — only when the probe goes below the sheet. The
+  renal vessels, adrenals and ureters follow the moved kidney near the hilum (fading over 6 cm,
+  `Engine.followOrgans`); the ureters' lower ends follow the bladder.
+- Phase 5, the engine's own solids (worker `solids`, `src/engine/solids.ts`): on a flank, the
+  engine's rib bands (every sample checked against `Body.foreground` = RIB) inside the cut-away
+  sphere, the mesh ribs of that side hidden there (`Anatomy.setReplaced`, state texel w). In the
+  suprapubic window the engine's bladder (case shape and volume, see-through wall), the Foley
+  balloon and shaft, and the catheter on to the meatus; the mesh bladder is hidden there.
+- Phase 6, cases: Case button (top bar) → drawer with 24 presets (`src/state/cases.ts`: normal,
+  hydro grades, CKD, mimics/cysts/mass/stone, the low-urine-output bladder+Foley states, bladder
+  contents/wall/shapes) and the Edit case tabs (each kidney: hydro, length, cortex, echo, extra;
+  bladder: volume slider + presets, shape, Foley, contents, wall). `store.patientCase` +
+  `store.foley` → `Engine.pushCase` (coalesced) → `Renal.setCase`; the image, kidney size and
+  the engine bladder follow; the case survives the Male/Female switch. `?case=<id>`.
+  Reset / Reset view put the Foley back to the current preset's (no preset: out).
+- Vercel: `vercel.json` + `middleware.ts` (HTTP Basic auth on every request; `SITE_PASSWORD`
+  required, else 503). Tested locally with a fake request (503 / 401 / pass).
 - Layout: desktop, tablet, 390 px phone; no horizontal scroll in tested states.
 - Engine untouched: `verify.js` all views pass (2 known warnings), `test-coach.js` 73/73,
   `engine-lock.js` unchanged (14 files). `npm test` 14 tests (incl. the alignment test for
-  both bodies), `tsc` clean, build OK, 21 screenshot states OK.
-Not yet: two-finger twist, engine-generated ribs/bladder in the 3D cut (Phase 4/5), case
-presets + Edit case drawer (6; the Foley toggle exists already), female polish (7), Vercel
-deploy.
+  both bodies), `tsc` clean, build OK, 32 screenshot states OK (2 Oct, `npm run shots`).
+Not yet: measured on a real GPU; deployed; her armpit skin (blended by the arm lowering).
 
 ## Decisions (Y = Yoseph, A = agent)
 - Y: new app on top of Yuriy's engine; old UI scrapped; old repo rules don't bind.
@@ -155,6 +192,16 @@ deploy.
   World = (-x, y, -z) + offset: bed along Z, head at -Z. female-atlas source: +x left, +y up,
   +z anterior → R = -x, A = z, S = y. Engine body frame: mm, +x left, +y anterior, +z cranial
   (left-handed — note the reflection).
+- Y (2 Oct): Reset view must give the whole body back; everything (muscles, vessels, the
+  catheter) stays inside the skin. Proceed with steps 2-6; the GPU measurement later.
+- A: containment is done in the pipeline (rebuilt models), not at runtime: a smooth push
+  field, 3 mm under the outer skin; the head's deep structures are exempt (open skin).
+- A: in the cut-away the engine's rib bands replace the mesh ribs (inside the sphere only); in
+  the suprapubic window the engine's bladder replaces the mesh bladder (whole, see-through).
+- A: the patient case lives in the app store (`patientCase`, plus `foley`), not only in the
+  worker, so it survives the sex switch and the UI can show it; presets are data in cases.ts.
+- A: Vercel deploy is password-protected by middleware (fails closed): the engine must not be
+  public. The actual deploy, the password and the domain are Yoseph's.
 - A: so far the repo lived on Yoseph's Windows machine while the agent built/tested in a
   separate Linux workspace (no GPU there: screenshots use SwiftShader). Don't `npm install`
   from one OS into another OS's `node_modules` (native rolldown/esbuild binaries).
@@ -165,6 +212,11 @@ committed, so the app runs without the asset pipeline.
 - `npm install`, `npm run dev` → http://localhost:5173 (`?sex=female`, `?foley=1` work too). `?quality=low` disables AO
   and heavy passes; `?gtao=0` just AO.
 - `npm test` (vitest: visibility resolver, alignment math), `npm run build`.
+- Pipeline containment report: `node tools/pipeline/build_atlas.mjs [sex=female] out=/tmp/x`
+  prints "skin: … outer", "before/after: … vertices outside the skin" (`contain=0` skips it,
+  `CONTAIN_DEBUG=1` lists the head's offenders). The manifest records `contain`.
+- Deploy: see README "Deploy (Vercel)": import the repo, set `SITE_PASSWORD` (and optionally
+  `SITE_USER`), deploy. Check first that the GitHub repo itself is private.
 - `npm run shots` (after build): 12 states grouped per viewport → `.checks/shots/*.png`; fails on
   page/console errors or horizontal scroll. Needs Chromium (`CHROMIUM=` or
   `PLAYWRIGHT_BROWSERS_PATH`); `SHOT_QUERY` adds URL params; `only=a,b` to batch. Headless
@@ -211,6 +263,8 @@ Phase 1, commit `57f91d3` "Remove the old app; keep the engine and its proofs" (
 - `tools/verify.js`: the "STALE PUBLISH" dist/ block — `git show 57f91d3 -- tools/verify.js`.
 - Moved to `docs/legacy/`: old CLAUDE.md, HANDOFF.md, STATUS.md, DECISIONS.md, PUBLISHING.md,
   README.md, FAST-PASSOFF-flank-footprint.md, four v0.1 reference PNGs.
+2 Oct (steps 2-6): nothing removed. Replaced: the Foley route straight down between the thighs
+(`FoleyKit.connect` in `src/engine/bed.ts`, restore from `ea02a65`).
 Phase 3: nothing removed. `tools/perf-drag.mjs` was written and dropped before commit
 (SwiftShader cannot time the 3D scene).
 Phase 2 rework (restore from `3c3b88b`):
@@ -250,13 +304,18 @@ Phase 2 rework (restore from `3c3b88b`):
   `drag` (frameGen). A new probe-moving request type must bump frameGen too.
 - Left and right flank: the probe handle points down toward the mattress (the posterior
   axillary approach of the canonical views); the probe may dip into the mattress.
-- BodyParts3D ribs don't match the engine's rib shadows (planned: engine ribs in the cut).
-- Phone: hotspot labels can overlap at the bedside. Two-finger twist not done.
+- BodyParts3D ribs don't match the engine's rib shadows: in the flank cut-away the engine's rib
+  bands are shown instead (flat 10 × 10 mm bands, as the engine models them).
+- TRAP: a shader define must be tested by presence (`'X' in defines`), not value: `''` is falsy.
+- TRAP: `.panel` sets position/z-index/background after the component rules in app.css; a panel
+  that needs its own needs a `.panel.x` selector (the case drawer).
+- Male bladder after the organ move: pushed 6 mm to stay inside the skin (was so before too).
+- Phone: hotspot labels can overlap at the bedside.
 - Performance only seen on SwiftShader; ~2.3 M triangles. Layers load in `LOAD_ORDER`
   (skin/organs/skeleton first); consider LOD/decimation for low-end tablets.
-- Female: donor finger/hand parts poke out of her hands (her HRA hand pose differs from his;
-  the under-skin pass only reaches 4 cm). Her arm skin near the armpit is blended, not
-  modelled. The donor renal/aortic vessels are dropped (hers are used); a few donor vessels
+- Female: her arm skin near the armpit is blended, not modelled. Her hands now hold the
+  donor's hand anatomy by a rigid fit; finger poses still differ a little (rms ~8 mm), the
+  containment pass keeps them under her skin. The donor renal/aortic vessels are dropped (hers are used); a few donor vessels
   may end short of hers. Her heart chambers are styled as heart (HRA chambers are walls).
 - Female engine: `Renal.setCase({sex: 'f'})` changes the pelvis (uterus); the kidneys and the
   engine body are the same as the male's.
@@ -264,16 +323,16 @@ Phase 2 rework (restore from `3c3b88b`):
 ## Open questions for Yoseph
 - Is the look now close enough to Human Atlas? Colour palette lives in `src/engine/styles.ts`.
 - Peel order (skin → muscles → vessels/nerves → organs → skeleton): right for the flanks?
+- Is the GitHub repo private? (The engine is proprietary; the Vercel site is password-gated.)
+- The engine's rib bands in the cut look like flat slats (that is the engine's model): keep, or
+  show the mesh ribs and only tint the ones the beam hits?
+- Presets: which ones does a teacher want first (order/names in `src/state/cases.ts`)?
 
-## Next, in order (after review)
+## Next, in order
 1. Measure the scene on a real GPU (Chrome performance panel, a drag on each flank) — the
-   render-side changes are unmeasured. If still heavy: per-layer LOD or decimating
-   muscles (8.9 MB), and skipping layers fully hidden by the cut.
-2. Female polish: hands (re-pose her hands or drop the donor hand parts), armpit skin, check
-   the Foley route on her in the 3D view, female shots on tablet/phone.
-3. Phase 4 leftovers: two-finger twist, engine-generated ribs in the cut, keep the probe out
-   of the mattress, move the renal vessels/ureter with the kidney (or hide them near it).
-4. Phase 5 dive-in, Phase 6 case presets + Edit case drawer (the engine case is set through
-   `UltrasoundController.setCase`; `Engine.applyCase` already re-runs the organ moves, since
-   kidney length and bladder volume follow the case), then the Vercel deploy (static
-   `dist/`; the engine files are emitted to `dist/engine/`).
+   render-side changes are unmeasured. If heavy: per-layer LOD or decimating muscles (8.9 MB),
+   skipping layers fully hidden by the cut.
+2. Deploy to Vercel with the password (Yoseph's account).
+3. Female armpit skin; ears with the skin on (no ear skin in the source).
+4. Teaching on top of the cases: Acquire/Measure/Read (SPEC §1 decision 13) — the case drawer
+   and the engine's scoring are in place.

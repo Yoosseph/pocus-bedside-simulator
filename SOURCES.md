@@ -20,3 +20,4 @@ Licensing is to be settled later (Yoseph, 1 Oct 2026); record the licence anyway
 | Hospital bed, Foley kit, probe and scan fan | Procedural: `src/engine/bed.ts`, `src/engine/probe.ts` | Bedside scene, probe | — | In use |
 | Inter, JetBrains Mono (`@fontsource-variable/inter`, `@fontsource/jetbrains-mono`) | npm / Fontsource | UI and ultrasound panel type | OFL 1.1 | In use |
 | Human Atlas (humanatlas.io) | Yoseph's screenshots | Visual reference only (lighting, palette, layer peeling); no code or assets | — | Reference |
+| @vercel/functions | https://www.npmjs.com/package/@vercel/functions (pattern from https://vercel.com/docs/routing-middleware/api) | `middleware.ts`: `next()` for the password gate on Vercel | Apache-2.0 | In use (deploy) |
