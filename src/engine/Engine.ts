@@ -167,8 +167,8 @@ export class Engine {
       this.us.client.ready.then((info) => {
         this.applyCase(info.case);
         this.align();
-        // ?foley=1: a Foley catheter in the bladder (until the case editor of phase 6)
-        if (new URLSearchParams(location.search).get('foley') === '1') void this.us.setCase({ bladder: { foley: 'balloon' } } as Partial<EngineCase>);
+        // the Foley toggle (Layers panel; ?foley=1 opens with it on)
+        if (getState().foley) this.setFoley(true);
       });
       // layers in order: what the opening view shows first
       let done = 0;
@@ -243,6 +243,12 @@ export class Engine {
     this.moveOrgans();
     const last = this.us.lastFrame;
     if (last && getState().region) this.onFrame(last, this.us.screen?.image ?? document.createElement('canvas'));
+  }
+
+  /** a Foley catheter in or out: it is part of the engine case, so the image changes with it */
+  private setFoley(on: boolean) {
+    if (!this.us.info) return;
+    void this.us.setCase({ bladder: { foley: on ? 'balloon' : 'none' } } as Partial<EngineCase>);
   }
 
   /** the 3D scene follows the engine case: the Foley kit, and the organ sizes (new geometry) */
@@ -343,6 +349,7 @@ export class Engine {
   // ------------------------------------------------------------------ state
   private onState(s: AppState, prev: AppState) {
     if (s.resetSeq !== prev.resetSeq && !s.region && !prev.region) this.frameBedside();
+    if (s.foley !== prev.foley) this.setFoley(s.foley);
     if (s.region !== prev.region) {
       if (s.region) {
         const r = REGION_BY_ID[s.region];

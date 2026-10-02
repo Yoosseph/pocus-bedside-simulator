@@ -49,6 +49,8 @@ export interface AppState {
   targetView: string | null;
   /** where the probe's indicator points, in words */
   indicator: string;
+  /** a Foley catheter in the patient (the bag on the bed, the catheter, the balloon in the image) */
+  foley: boolean;
   /** bumped by "Reset view": the 3D engine reframes the bedside even if nothing else changed */
   resetSeq: number;
 }
@@ -81,6 +83,7 @@ export const initialState: AppState = {
   targetView: null,
   indicator: '',
   resetSeq: 0,
+  foley: typeof location !== 'undefined' && new URLSearchParams(location.search).get('foley') === '1',
 };
 
 export const store = createStore<AppState>()(() => ({ ...initialState }));
@@ -107,7 +110,7 @@ export const actions = {
   resetView() {
     setState({
       region: null, hoverRegion: null, isolate: false, frozen: false, selected: null, layersOpen: false,
-      layers: defaultLayers(), peelDepth: initialState.peelDepth, resetSeq: getState().resetSeq + 1,
+      layers: defaultLayers(), peelDepth: initialState.peelDepth, resetSeq: getState().resetSeq + 1, foley: false,
     });
   },
   bedside() {
@@ -126,7 +129,10 @@ export const actions = {
     setState({ layers: unpeel(getState().layers) });
   },
   resetLayers() {
-    setState({ layers: defaultLayers() });
+    setState({ layers: defaultLayers(), foley: false });
+  },
+  toggleFoley() {
+    setState({ foley: !getState().foley });
   },
   setPeelDepth(d: number) {
     setState({ peelDepth: Math.max(0, Math.min(4, Math.round(d))) });
