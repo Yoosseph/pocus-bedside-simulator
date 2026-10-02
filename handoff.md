@@ -59,6 +59,13 @@ Works (seen in screenshots, `docs/shots/phase-2/`):
   too; Reset (layers) and Reset view take it out.
   the catheter enters the urethral meatus (male: glans tip; female: from the bladder neck along
   the urethra's line to the vulva) — pipeline landmarks `meatus`, `meatusDir`.
+- Modesty gown (on by default; Layers panel → Equipment → Gown): a cloth drape from the belt
+  line (iliac crests) to past the feet, hanging over the mattress sides; folded down to just
+  above the pubic symphysis in the suprapubic region. While it is on, the external genitalia
+  and pubic hair are not drawn at all (`GENITAL` in `src/state/visibility.ts`), parts under the
+  cloth are not named on hover/click, and covered region markers sit on the cloth. The Foley
+  catheter runs under it. Reset and Reset view put it back on. `src/engine/drape.ts`.
+  Reason (Yoseph): the app may be used by or in front of minors.
 - Reset view (bottom left, H / Home): bedside camera, default layers, nothing selected.
 - Female body (Phase 7, first pass; `?sex=female` or the Male/Female toggle, which restarts the
   3D engine and the ultrasound worker with `sex: 'f'` — the image shows the uterus):
