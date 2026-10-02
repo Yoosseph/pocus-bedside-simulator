@@ -6,6 +6,7 @@ import { LayersPanel } from './LayersPanel';
 import { RegionDock } from './RegionDock';
 import { UltrasoundPanel } from './UltrasoundPanel';
 import { Icon } from './icons';
+import { CaseButton, CaseDrawer } from './CaseDrawer';
 
 declare global {
   interface Window {
@@ -41,6 +42,7 @@ export function App() {
         </div>
         <TopBar />
         <LayersPanel />
+        <CaseDrawer />
         <RegionDock />
         <ResetView />
         {region && <UltrasoundPanel key={region} />}
@@ -64,9 +66,12 @@ function TopBar() {
           <span className="brand-sub">Renal · bladder POCUS</span>
         </div>
       </div>
-      <div className="segmented" role="group" aria-label="Patient">
-        <button type="button" className={sex === 'male' ? 'on' : ''} aria-pressed={sex === 'male'} onClick={() => actions.setSex('male')}>Male</button>
-        <button type="button" className={sex === 'female' ? 'on' : ''} aria-pressed={sex === 'female'} onClick={() => actions.setSex('female')}>Female</button>
+      <div className="topbar-right">
+        <CaseButton />
+        <div className="segmented" role="group" aria-label="Patient">
+          <button type="button" className={sex === 'male' ? 'on' : ''} aria-pressed={sex === 'male'} onClick={() => actions.setSex('male')}>Male</button>
+          <button type="button" className={sex === 'female' ? 'on' : ''} aria-pressed={sex === 'female'} onClick={() => actions.setSex('female')}>Female</button>
+        </div>
       </div>
     </header>
   );

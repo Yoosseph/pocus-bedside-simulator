@@ -29,6 +29,7 @@ import { engineDirToRAS, engineToRAS, fitSimilarity, rasToEngine, engineAxesToRA
 import { fitToSkin, skinGrid, type FitResult } from '../ultrasound/fit';
 import { bladderMove, closestSkinFrom, insideShift, kidneyMove, organShape, type OrganMove, type OrganShape } from '../ultrasound/organs';
 import type { EngineCase, EngineGeometry, EngineKidney, FrameResult } from '../ultrasound/types';
+import { engineCase } from '../state/cases';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
@@ -176,8 +177,8 @@ export class Engine {
       this.us.client.ready.then((info) => {
         this.applyCase(info.case);
         this.align();
-        // the Foley toggle (Layers panel; ?foley=1 opens with it on)
-        if (getState().foley) this.setFoley(true);
+        // the patient's case (presets, the Edit case drawer) and the Foley (Layers panel; ?foley=1)
+        this.pushCase(0);
       });
       // layers in order: what the opening view shows first
       let done = 0;
@@ -308,10 +309,18 @@ export class Engine {
     this.needsRender = true;
   }
 
-  /** a Foley catheter in or out: it is part of the engine case, so the image changes with it */
-  private setFoley(on: boolean) {
-    if (!this.us.info) return;
-    void this.us.setCase({ bladder: { foley: on ? 'balloon' : 'none' } } as Partial<EngineCase>);
+  /**
+   * The patient's case (and the Foley, which is part of it for the engine) to the ultrasound
+   * engine; the image and the 3D scene follow (applyCase). Slider drags are coalesced.
+   */
+  private caseTimer = 0;
+  private pushCase(delay = 120) {
+    clearTimeout(this.caseTimer);
+    this.caseTimer = window.setTimeout(() => {
+      if (!this.us.info || this.disposed) return;
+      const s = getState();
+      void this.us.setCase(engineCase(s.patientCase, s.foley) as Partial<EngineCase>);
+    }, delay);
   }
 
   /** the 3D scene follows the engine case: the Foley kit, and the organ sizes (new geometry) */
@@ -507,7 +516,8 @@ export class Engine {
   // ------------------------------------------------------------------ state
   private onState(s: AppState, prev: AppState) {
     if (s.resetSeq !== prev.resetSeq && !s.region && !prev.region) this.frameBedside();
-    if (s.foley !== prev.foley) this.setFoley(s.foley);
+    if (s.foley !== prev.foley) this.pushCase(0);
+    if (s.patientCase !== prev.patientCase) this.pushCase();
     if (s.gown !== prev.gown || s.region !== prev.region) this.showDrape(s);
     if (s.region !== prev.region) {
       if (s.region) {
@@ -961,6 +971,7 @@ export class Engine {
     window.removeEventListener('keydown', this.onKey);
     this.hotspots.dispose();
     this.rig.controls.dispose();
+    clearTimeout(this.caseTimer);
     this.us.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
