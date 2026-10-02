@@ -54,7 +54,9 @@ Works (seen in screenshots, `docs/shots/phase-2/`):
 - The trunk's skin is split from the arms' skin (pipeline): raycasts for the probe and the fit
   ignore the arms; hiding the near arm hides its skin too.
 - Bed plastics and linen warm off-white (`#c9bda9`, `#d8ccb8`) against the cool backdrop.
-- Foley kit: shown only when the engine case has a Foley (`?foley=1` until the case editor);
+- Foley kit: a show/hide row ("Equipment → Foley catheter") in the Layers panel (`?foley=1`
+  opens with it on). It sets the engine case's Foley, so the balloon shows in the bladder image
+  too; Reset (layers) and Reset view take it out.
   the catheter enters the urethral meatus (male: glans tip; female: from the bladder neck along
   the urethra's line to the vulva) — pipeline landmarks `meatus`, `meatusDir`.
 - Reset view (bottom left, H / Home): bedside camera, default layers, nothing selected.
@@ -160,7 +162,7 @@ xiphoid 38 mm, symphysis 37 mm. Organ moves: right kidney 18 mm, 22°, ×1.04; l
 After: 0 mm, nothing needed pushing back inside.
 
 ## What was removed (restore with `git checkout <commit> -- <path>`)
-Phase 1, commit `5841406` "Remove the old app; keep the engine and its proofs" (restore from
+Phase 1, commit `57f91d3` "Remove the old app; keep the engine and its proofs" (restore from
 `bfdf5bf`):
 - Old interface: old `index.html`, `styles.css`, `js/app.js`, `js/modes.js`, `js/torsoui.js`,
   `js/profile.js`, `js/feedback.js`, `js/preview.js`, `js/scene3d.js`.
@@ -168,12 +170,12 @@ Phase 1, commit `5841406` "Remove the old app; keep the engine and its proofs" (
 - Publishing: old `dist/`, `netlify.toml`, `tools/build.js`.
 - Tools for the above: `tools/check.js`, `compare.js`, `shot-body.js`, `test-modes.js`,
   `test-phone.js`, `test-link.js`, `test-qr.js`, `test-motion.js`, `mini-broker.js`, `regress.js`.
-- `tools/verify.js`: the "STALE PUBLISH" dist/ block — `git show 5841406 -- tools/verify.js`.
+- `tools/verify.js`: the "STALE PUBLISH" dist/ block — `git show 57f91d3 -- tools/verify.js`.
 - Moved to `docs/legacy/`: old CLAUDE.md, HANDOFF.md, STATUS.md, DECISIONS.md, PUBLISHING.md,
   README.md, FAST-PASSOFF-flank-footprint.md, four v0.1 reference PNGs.
 Phase 3: nothing removed. `tools/perf-drag.mjs` was written and dropped before commit
 (SwiftShader cannot time the 3D scene).
-Phase 2 rework (restore from `cb7a827`):
+Phase 2 rework (restore from `3c3b88b`):
 - BodyParts3D 3.0 pipeline: `tools/pipeline/build_body.py`, `compress.mjs`,
   `fetch_bodyparts3d.mjs`, `fma_ids.txt`, `requirements.txt` (Python/trimesh; posed arms folded).
 - Old models `public/models/male/abdomen.glb`, `pelvis.glb` (old skin/skeleton GLBs replaced).
@@ -184,7 +186,9 @@ Phase 2 rework (restore from `cb7a827`):
 ## Known problems, traps
 - TRAP: `tools/package.json` (`"type": "commonjs"`) keeps engine tools working. Don't delete.
 - TRAP: `.gitattributes` (`* text=auto eol=lf`) — Windows CRLF otherwise marks every file.
-- TRAP: the VM cannot push; Yoseph pushes from Windows. humanatlas.io, dbarchive and Zenodo
+- TRAP: the VM cannot push; Yoseph pushes from Windows. History was rewritten on 2 Oct 2026 to
+  drop the Claude co-author trailers (hashes in this file are the new ones); don't add
+  Co-Authored-By / Claude-Session lines to commits. humanatlas.io, dbarchive and Zenodo
   are blocked from the agent's network; GitHub works.
 - TRAP: gltf-transform `normals()` unwelds meshes — normals come from the source data instead.
 - TRAP (fixed): the engine worker must stay a *script*, not a module — no `import`/`export`
