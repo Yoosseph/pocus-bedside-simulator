@@ -24,4 +24,6 @@ Keys: `1` `2` `3` regions · `0`/`Esc`/`B` bedside · `H`/`Home` reset view · `
 In a region: arrows slide · `Q`/`E` rotate · `W`/`S` fan · `A`/`D` rock · `Z`/`X` press ·
 `[`/`]` depth · `F`/space freeze · `R` reset. Drag the probe on the skin; wheel over it rotates.
 
+The modesty gown is on by default (Layers panel → Equipment → Gown).
+
 URL options: `?sex=female` (open on the female body), `?foley=1` (a Foley catheter in the case), `?quality=low` (no AO).
