@@ -106,7 +106,9 @@ export class CameraRig {
 
   updateClipping() {
     const d = this.camera.position.distanceTo(this.controls.target);
-    const near = Math.max(0.01, d * 0.02);
+    // 6 % of the distance: the anatomy layers lie mm apart under the skin, and a 16-bit depth
+    // buffer (WebGL allows it) needs a near plane this far out to keep them apart
+    const near = Math.max(0.01, d * 0.06);
     const far = Math.max(30, d * 10);
     if (Math.abs(this.camera.near - near) > 1e-4 || this.camera.far !== far) {
       this.camera.near = near;

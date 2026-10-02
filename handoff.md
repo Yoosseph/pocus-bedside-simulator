@@ -114,7 +114,17 @@ Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`,
   source (no ear skin) — they show white with the skin on.
 - Female hands (`tools/pipeline/hands.mjs`): the donor's hands are placed by one rigid motion
   (scaled by arm lengths) fitted by ICP to her hand skin, blended into the spline across the
-  wrist (rms 7.7 / 9.1 mm). Before, the spline fanned his fingers out of her hands.
+  wrist (rms 7.7 / 9.1 mm). Before, the spline fanned his fingers out of her hands. Only the
+  donor's ARM parts take the hand's motion (bug fixed 2 Oct evening: his thighs, legs and feet
+  also lie "past the wrist" along the forearm's axis and were thrown under the bed).
+- Pipeline guards (contain.mjs): "strays" = vertices > 5 cm outside the body (ray parity); the
+  build fails over 100 (the hand bug gave 52 349; now male 41, female 3, deep parity noise).
+  A triangle pass pushes corners of triangles whose middles still cross the skin (armpits);
+  left crossing: male 71, female 35 triangles, all where the arm skin presses the chest wall.
+  Outer skin faces are found from either side of the face (the male feet have inward normals).
+- Near plane: 6 % of the viewing distance (camera.ts), so a 16-bit depth buffer keeps the
+  layers apart. SwiftShader still shows pixel specks of muscle through the female skin at the
+  bedside distance (watertight skin, geometry clean; not seen on Yoseph's GPU) — check there.
 - Foley catheter (3D): routed over the skin along the front of the right thigh (crest fitted by
   a line), over its outer side onto the mattress, then to the bag; kept under the gown (3.5 mm
   tube, `FoleyKit.under`). Checked: 0 centreline samples inside the skin (except where it enters
@@ -306,6 +316,8 @@ Phase 2 rework (restore from `3c3b88b`):
   axillary approach of the canonical views); the probe may dip into the mattress.
 - BodyParts3D ribs don't match the engine's rib shadows: in the flank cut-away the engine's rib
   bands are shown instead (flat 10 × 10 mm bands, as the engine models them).
+- TRAP: three-mesh-bvh `closestPointToPoint(p, target, minThreshold, maxThreshold)`: the third
+  argument is an early-out distance, not a minimum.
 - TRAP: a shader define must be tested by presence (`'X' in defines`), not value: `''` is falsy.
 - TRAP: `.panel` sets position/z-index/background after the component rules in app.css; a panel
   that needs its own needs a `.panel.x` selector (the case drawer).
