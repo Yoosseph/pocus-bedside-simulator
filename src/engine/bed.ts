@@ -316,11 +316,18 @@ export class FoleyKit {
     const ctrl: THREE.Vector3[] = [meatus.clone(), out];
     let edgeZ = meatus.z + 0.3;
     if (height) {
-      // along the crest of the thigh, a little toward its inner side, from the groin for ~15 cm
+      // along the crest of the thigh, a little toward its inner side, from the groin for ~15 cm:
+      // the crest's x fitted by a straight line (a crest found per sample wanders with the muscle
+      // bellies, and the tube would wander with it)
       const zs = [0.07, 0.11, 0.15, 0.19].map((k) => meatus.z + k);
-      for (const z of zs) {
-        const c = crest(z);
-        if (c) ctrl.push(new THREE.Vector3(c.x + 0.015, c.y + LIFT, z));
+      const found = zs.map((z) => ({ z, c: crest(z) })).filter((q) => q.c) as { z: number; c: { x: number; y: number } }[];
+      if (found.length >= 2) {
+        const n = found.length, mz = found.reduce((a, q) => a + q.z, 0) / n, mx = found.reduce((a, q) => a + q.c.x, 0) / n;
+        const b = found.reduce((a, q) => a + (q.z - mz) * (q.c.x - mx), 0) / (found.reduce((a, q) => a + (q.z - mz) ** 2, 0) || 1);
+        for (const q of found) {
+          const x = mx + b * (q.z - mz) + 0.015;
+          ctrl.push(new THREE.Vector3(x, (h(x, q.z) ?? q.c.y) + LIFT, q.z));
+        }
       }
       // over the outer side, onto the mattress. Beyond the thigh's outline seen from above (xo)
       // nothing of the thigh is higher than 2.5 cm over the mattress, so the tube comes down there
