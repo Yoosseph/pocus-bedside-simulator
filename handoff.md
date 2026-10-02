@@ -4,6 +4,33 @@ Last updated: 2 Oct 2026: phases 1-3, Phase 7 first pass (female body), the Fole
 reset button and the modesty gown. Everything is on `main`; Yoseph works on `main` only (no
 phase branches). Waiting for Yoseph's review.
 
+## Product brief (what we are building — from Yoseph's original brief)
+A new app built on Yuriy's renal-GU POCUS ultrasound engine (`js/`, proprietary,
+see `LICENSE.txt`; this is a private fork and Yuriy knows and agrees — don't publish the
+engine). The product:
+- A 3D adult patient lying supine on a hospital bed in a light, Human-Atlas-style studio.
+- Three scanning regions: right flank, left flank, suprapubic. Choosing one ("dive-in")
+  focuses the camera, isolates/peels the anatomy there and puts a probe on the skin.
+- The probe drives the engine: drag on the skin to slide, wheel/twist to rotate, a tilt pad,
+  keyboard shortcuts; indicator ridge on the probe. The 2D ultrasound image is docked beside
+  the 3D view (phone: bottom sheet). Coarse frames while moving, fine when still.
+- The engine is loaded UNCHANGED in a Web Worker; `coach.js` and the proof tools (load,
+  verify, calibrate, case, trace, test-coach) stay. Engine changes only after asking Yoseph.
+- Case presets plus an "Edit case" drawer (kidney size/cortex/hydro, bladder volume/shape,
+  Foley…), male/female toggle.
+- Each body aligned to the engine: one rigid placement + uniform scale, organs > 10 mm off are
+  moved to the engine, the whole body is never warped; offsets reported (`npm run align`).
+- Stack: Vite, React, strict TypeScript, Zustand, an imperative Three.js engine class
+  (the Dental Scope pattern: React only for panels, nothing re-renders React per frame).
+- Every external source logged in `SOURCES.md` (data licences are CC BY 4.0: attribution
+  required; licensing is otherwise to be settled later by Yoseph).
+- Desktop and tablet first, nothing broken at 390 px, touch tested. Never claim something
+  works without running or seeing it (screenshots, tests).
+- Phases: 1 survey/cleanup ✓, 2 stage and body ✓, 3 alignment ✓, 4 probe and image (mostly ✓,
+  leftovers below), 5 dive-in (engine-generated ribs/bladder/balloon in the 3D cut), 6 case
+  presets + Edit case drawer, 7 female body (first pass ✓), then deploy to Vercel.
+- Yoseph's working style: be direct, skip hand-holding, disagree when he is wrong.
+
 ## Reading order for a new agent
 1. `handoff.md` (this file)  2. `CLAUDE.md` (rules)  3. `SOURCES.md`  4. `SPEC.md` (clinical
 reference)  5. code: `src/engine/Engine.ts`, `src/engine/anatomy.ts` (layer shader),
@@ -13,7 +40,7 @@ reference)  5. code: `src/engine/Engine.ts`, `src/engine/anatomy.ts` (layer shad
 Old repo docs, for engine background only: `docs/legacy/` (start with `CLAUDE-original.md`).
 
 ## Where things stand
-Works (seen in screenshots, `docs/shots/phase-2/`):
+Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`):
 - Studio stage (Human-Atlas lighting, ACES, RoomEnvironment, ringed platform, real contact
   shadow rendered from below and multiplied into floor/platform; GTAO when the camera is still,
   off with `?quality=low`/mobile/`?gtao=0`). ICU bed rebuilt: sectioned fabric mattress,
@@ -56,8 +83,7 @@ Works (seen in screenshots, `docs/shots/phase-2/`):
 - Bed plastics and linen warm off-white (`#c9bda9`, `#d8ccb8`) against the cool backdrop.
 - Foley kit: a show/hide row ("Equipment → Foley catheter") in the Layers panel (`?foley=1`
   opens with it on). It sets the engine case's Foley, so the balloon shows in the bladder image
-  too; Reset (layers) and Reset view take it out.
-  the catheter enters the urethral meatus (male: glans tip; female: from the bladder neck along
+  too; Reset (layers) and Reset view take it out. The catheter enters the urethral meatus (male: glans tip; female: from the bladder neck along
   the urethra's line to the vulva) — pipeline landmarks `meatus`, `meatusDir`.
 - Modesty gown (on by default; Layers panel → Equipment → Gown): a cloth drape from the belt
   line (iliac crests) to past the feet, hanging over the mattress sides; folded down to just
@@ -79,10 +105,11 @@ Works (seen in screenshots, `docs/shots/phase-2/`):
   suprapubic → bl-trans ★★★ (seen).
 - Layout: desktop, tablet, 390 px phone; no horizontal scroll in tested states.
 - Engine untouched: `verify.js` all views pass (2 known warnings), `test-coach.js` 73/73,
-  `engine-lock.js` unchanged (14 files). `npm test` 12 tests (incl. alignment), `tsc` clean,
-  build OK, 12 screenshot states OK (`docs/shots/phase-3/`).
-Not yet: two-finger twist, engine-generated ribs/bladder in the 3D cut
-(Phase 4/5), case presets + Edit case + Foley state (6), female body (7), Vercel deploy.
+  `engine-lock.js` unchanged (14 files). `npm test` 14 tests (incl. the alignment test for
+  both bodies), `tsc` clean, build OK, 21 screenshot states OK.
+Not yet: two-finger twist, engine-generated ribs/bladder in the 3D cut (Phase 4/5), case
+presets + Edit case drawer (6; the Foley toggle exists already), female polish (7), Vercel
+deploy.
 
 ## Decisions (Y = Yoseph, A = agent)
 - Y: new app on top of Yuriy's engine; old UI scrapped; old repo rules don't bind.
@@ -128,12 +155,14 @@ Not yet: two-finger twist, engine-generated ribs/bladder in the 3D cut
   World = (-x, y, -z) + offset: bed along Z, head at -Z. female-atlas source: +x left, +y up,
   +z anterior → R = -x, A = z, S = y. Engine body frame: mm, +x left, +y anterior, +z cranial
   (left-handed — note the reflection).
-- A: work location. The linked Windows folder is the repo; builds, tests and screenshots run in
-  a Linux workspace and source files are copied back (no WebGL in the VM, and a Linux
-  `npm install` would put Linux native binaries into the Windows `node_modules`).
+- A: so far the repo lived on Yoseph's Windows machine while the agent built/tested in a
+  separate Linux workspace (no GPU there: screenshots use SwiftShader). Don't `npm install`
+  from one OS into another OS's `node_modules` (native rolldown/esbuild binaries).
 
 ## How to run
-- `npm install` (on Windows), `npm run dev` → http://localhost:5173. `?quality=low` disables AO
+Prerequisites: Node 22+, git. The built models (`public/models/{male,female}/`, ~53 MB) are
+committed, so the app runs without the asset pipeline.
+- `npm install`, `npm run dev` → http://localhost:5173 (`?sex=female`, `?foley=1` work too). `?quality=low` disables AO
   and heavy passes; `?gtao=0` just AO.
 - `npm test` (vitest: visibility resolver, alignment math), `npm run build`.
 - `npm run shots` (after build): 12 states grouped per viewport → `.checks/shots/*.png`; fails on
@@ -142,8 +171,10 @@ Not yet: two-finger twist, engine-generated ribs/bladder in the 3D cut
   SwiftShader: the full body takes 25-100 s to load; the script waits for `engine.lastRender`
   to go quiet. Run long batches with a generous timeout.
 - Engine: `node tools/verify.js`, `node tools/test-coach.js`, `node tools/engine-lock.js`.
-- Female assets: `node tools/pipeline/build_atlas.mjs sex=female` (~1 min; `FEMALE_DEBUG=1`
-  prints the arm pose, correspondences, residuals, folds).
+- Female assets (after `npm run assets:fetch`, same source checkout):
+  `node tools/pipeline/build_atlas.mjs sex=female` (~1 min; `FEMALE_DEBUG=1` prints the arm
+  pose, correspondences, residuals, folds). The pipeline is deterministic: rebuilding the male
+  reproduces the committed GLBs byte for byte.
 - Assets (Node only now): `npm run assets:fetch` (sparse checkout of female-atlas
   `public/models` into `tools/pipeline/raw/atlas`, git-ignored) → `npm run assets:build`
   → `public/models/male/{skin,muscles,arteries,veins,nerves,organs,skeleton}.glb` (meshopt,
@@ -193,10 +224,11 @@ Phase 2 rework (restore from `3c3b88b`):
 ## Known problems, traps
 - TRAP: `tools/package.json` (`"type": "commonjs"`) keeps engine tools working. Don't delete.
 - TRAP: `.gitattributes` (`* text=auto eol=lf`) — Windows CRLF otherwise marks every file.
-- TRAP: the VM cannot push; Yoseph pushes from Windows. History was rewritten on 2 Oct 2026 to
-  drop the Claude co-author trailers (hashes in this file are the new ones); don't add
-  Co-Authored-By / Claude-Session lines to commits. humanatlas.io, dbarchive and Zenodo
-  are blocked from the agent's network; GitHub works.
+- TRAP: work on `main` only; commits carry the committer's own name, no Co-Authored-By /
+  Claude-Session lines. History was rewritten on 2 Oct 2026 to drop such trailers (hashes in
+  this file are the new ones) — anyone with an older clone must `git fetch` and
+  `git reset --hard origin/main`. The asset sources are on GitHub (female-atlas);
+  humanatlas.io, dbarchive and Zenodo were not reachable from the previous agent's network.
 - TRAP: gltf-transform `normals()` unwelds meshes — normals come from the source data instead.
 - TRAP (fixed): the engine worker must stay a *script*, not a module — no `import`/`export`
   in `engine.worker.ts` (types via `import('./types').X`). In `npm run dev` Vite serves it
@@ -222,8 +254,6 @@ Phase 2 rework (restore from `3c3b88b`):
 - Phone: hotspot labels can overlap at the bedside. Two-finger twist not done.
 - Performance only seen on SwiftShader; ~2.3 M triangles. Layers load in `LOAD_ORDER`
   (skin/organs/skeleton first); consider LOD/decimation for low-end tablets.
-- Untracked `Claude outputs/` folder in the repo is not ours — left alone.
-
 - Female: donor finger/hand parts poke out of her hands (her HRA hand pose differs from his;
   the under-skin pass only reaches 4 cm). Her arm skin near the armpit is blended, not
   modelled. The donor renal/aortic vessels are dropped (hers are used); a few donor vessels
@@ -243,5 +273,7 @@ Phase 2 rework (restore from `3c3b88b`):
    the Foley route on her in the 3D view, female shots on tablet/phone.
 3. Phase 4 leftovers: two-finger twist, engine-generated ribs in the cut, keep the probe out
    of the mattress, move the renal vessels/ureter with the kidney (or hide them near it).
-4. Phase 5 dive-in, 6 case presets (call `align()`/`moveOrgans()` again on a case change —
-   kidney length and bladder volume follow the case), 7 female body.
+4. Phase 5 dive-in, Phase 6 case presets + Edit case drawer (the engine case is set through
+   `UltrasoundController.setCase`; `Engine.applyCase` already re-runs the organ moves, since
+   kidney length and bladder volume follow the case), then the Vercel deploy (static
+   `dist/`; the engine files are emitted to `dist/engine/`).
