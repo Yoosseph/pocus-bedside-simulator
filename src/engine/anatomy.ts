@@ -219,7 +219,7 @@ void main() {
   }`,
         );
     };
-    m.customProgramCacheKey = () => (m.defines?.ANATOMY_CUT ? 'anatomy-tissue-cut' : 'anatomy-tissue');
+    m.customProgramCacheKey = () => (m.defines && 'ANATOMY_CUT' in m.defines ? 'anatomy-tissue-cut' : 'anatomy-tissue');
     return m;
   }
 
@@ -260,10 +260,12 @@ void main() {
     for (const e of this.layers.values()) {
       const on = !!center && layers.has(e.id);
       e.cut.value = on ? 1 : 0;
-      const m = e.mesh.material, has = !!m.defines?.ANATOMY_CUT;
+      // presence of the define, not its value: it is set to '' and '' is falsy (that bug left the
+      // cut-away compiled in after leaving a region)
+      const m = e.mesh.material, has = !!m.defines && 'ANATOMY_CUT' in m.defines;
       if (on !== has) {
         m.defines = { ...(m.defines ?? {}) };
-        if (on) m.defines.ANATOMY_CUT = ''; else delete m.defines.ANATOMY_CUT;
+        if (on) m.defines.ANATOMY_CUT = '1'; else delete m.defines.ANATOMY_CUT;
         m.needsUpdate = true;
       }
     }
