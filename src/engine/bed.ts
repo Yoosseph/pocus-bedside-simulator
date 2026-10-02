@@ -286,24 +286,71 @@ export class FoleyKit {
   }
 
   /**
-   * Route the catheter from the bag to the urethral meatus (world). It leaves the meatus along
-   * `dir` (the urethra's axis), runs down between the thighs and along the mattress to its edge on
-   * the patient's right (under the gown), then down to the bag on the rail.
+   * Route the catheter from the urethral meatus (world) to the bag. It leaves the meatus along
+   * `dir` (the urethra's axis), lies on the front of the patient's right thigh (where it is taped
+   * in practice), runs over the thigh's outer side onto the mattress, to the mattress edge on the
+   * patient's right (under the gown, when it is on), then down to the bag on the rail.
+   *
+   * `height` is the topmost skin under a world point (arms left out); with it every point of the
+   * route is kept on top of the skin, so the tube never passes through a thigh. Without it (the
+   * skin not loaded yet) the route is a rough one.
    */
-  connect(meatus: THREE.Vector3, dir: THREE.Vector3) {
+  connect(meatus: THREE.Vector3, dir: THREE.Vector3, height?: (x: number, z: number) => number | null) {
     if (this.tube) { this.group.remove(this.tube); this.tube.geometry.dispose(); }
+    const R = 0.0045, LIFT = R + 0.0015, top = BED.mattressTop + R + 0.001;
     const p0 = this.bagPort.clone(), d = dir.clone().normalize();
-    const out = meatus.clone().addScaledVector(d, 0.012);
-    // down between the thighs onto the mattress, along it to the right edge (under the gown, when
-    // it is on), over the edge and down to the bag
-    const between = new THREE.Vector3(meatus.x, BED.mattressTop + 0.005, meatus.z + 0.16);
-    const edge = new THREE.Vector3(-(BED.width / 2) + 0.02, BED.mattressTop + 0.005, meatus.z + 0.3);
-    const pts = [
-      p0, p0.clone().add(new THREE.Vector3(0.0, 0.08, -0.03)),
-      new THREE.Vector3(-(BED.width / 2) - 0.035, BED.mattressTop - 0.03, (p0.z + edge.z) / 2),
-      edge, between, out, meatus.clone(),
-    ];
-    this.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 140, 0.0045, 12, false), this.tubeMat);
+    const out = meatus.clone().addScaledVector(d, 0.014);
+    const h = (x: number, z: number) => (height ? height(x, z) : null);
+    // the right thigh's crest at a given z: the highest skin on the patient's right (world -x)
+    const crest = (z: number) => {
+      let best: { x: number; y: number } | null = null;
+      for (let x = -0.02; x > -0.3; x -= 0.004) { const y = h(x, z); if (y != null && (!best || y > best.y)) best = { x, y }; }
+      return best;
+    };
+    // the thigh's outer edge at z: walking out from the crest until the skin drops to the mattress
+    const outer = (z: number, from: number) => {
+      let x = from;
+      for (; x > -BED.width / 2 + 0.03; x -= 0.004) { const y = h(x, z); if (y == null || y < BED.mattressTop + 0.025) break; }
+      return x;
+    };
+    const ctrl: THREE.Vector3[] = [meatus.clone(), out];
+    let edgeZ = meatus.z + 0.3;
+    if (height) {
+      // along the crest of the thigh, a little toward its inner side, from the groin for ~15 cm
+      const zs = [0.07, 0.11, 0.15, 0.19].map((k) => meatus.z + k);
+      for (const z of zs) {
+        const c = crest(z);
+        if (c) ctrl.push(new THREE.Vector3(c.x + 0.015, c.y + LIFT, z));
+      }
+      // over the outer side, onto the mattress. Beyond the thigh's outline seen from above (xo)
+      // nothing of the thigh is higher than 2.5 cm over the mattress, so the tube comes down there
+      const zL = meatus.z + 0.24, c = crest(zL);
+      if (c) {
+        const xo = outer(zL, c.x);
+        ctrl.push(new THREE.Vector3((c.x + xo) / 2, (h((c.x + xo) / 2, zL) ?? top) + LIFT, zL + 0.01));
+        ctrl.push(new THREE.Vector3(xo - R - 0.006, Math.max(top, c.y - 0.03), zL + 0.02));
+        ctrl.push(new THREE.Vector3(xo - 0.035, top, zL + 0.05));
+      }
+      edgeZ = zL + 0.06;
+    } else {
+      ctrl.push(new THREE.Vector3(meatus.x, top, meatus.z + 0.16));
+    }
+    const edge = new THREE.Vector3(-(BED.width / 2) + 0.02, top, edgeZ);
+    ctrl.push(edge, new THREE.Vector3(-(BED.width / 2) - 0.035, BED.mattressTop - 0.03, (p0.z + edge.z) / 2), p0.clone().add(new THREE.Vector3(0.0, 0.08, -0.03)), p0);
+    // densify and keep every point on top of the skin (and of the mattress, on the bed)
+    const rough = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal');
+    const pts = rough.getSpacedPoints(160);
+    if (height) {
+      for (let i = 3; i < pts.length; i++) {
+        const q = pts[i];
+        if (Math.abs(q.x) < BED.width / 2 - 0.01) {
+          const y = h(q.x, q.z);
+          if (y != null) q.y = Math.max(q.y, y + LIFT);
+          q.y = Math.max(q.y, top);
+        }
+      }
+    }
+    this.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 220, R, 12, false), this.tubeMat);
     this.tube.castShadow = true;
     this.tube.name = 'catheter';
     this.group.add(this.tube);

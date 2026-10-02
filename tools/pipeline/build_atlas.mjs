@@ -24,6 +24,7 @@ import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
 import { buildFemale } from './female.mjs';
+import { keepUnderSkin } from './contain.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=')));
 const SRC = args.src ?? 'tools/pipeline/raw/atlas/public/models';
@@ -217,6 +218,12 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
   console.log('skin split: trunk', keep.length / 3, 'right arm', arms[1].length / 3, 'left arm', arms[2].length / 3, 'triangles');
 }
 
+// ------------------------------------------------------------------ everything inside the skin
+// superficial veins, nerves and muscle edges of the sources reach into or through the skin;
+// push them 3 mm under it (contain.mjs). contain=0 skips it.
+const containReport = args.contain === '0' ? null : keepUnderSkin({ parts, geo });
+if (containReport) for (const p of parts) { const [lo, hi] = bounds(geo.get(p.key).P); p.bounds = [r4(lo), r4(hi)]; p.centre = r4(lo.map((x, k) => (x + hi[k]) / 2)); }
+
 // ------------------------------------------------------------------ skin anchors (three.js ray casts)
 function meshOf(key) {
   const g = geo.get(key);
@@ -387,6 +394,7 @@ const manifest = {
   landmarks,
   regions,
   groups,
+  ...(containReport ? { contain: { marginMm: 3, outsideBefore: containReport.before.outside, outsideAfter: containReport.after.outside, worstAfterMm: containReport.after.worstMm } } : {}),
   generated: new Date().toISOString().slice(0, 10),
 };
 writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(manifest));

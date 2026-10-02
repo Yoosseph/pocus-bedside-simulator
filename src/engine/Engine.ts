@@ -269,6 +269,8 @@ export class Engine {
     const sym = m.landmarks.symphysisTop[2];
     const zAt = (rasZ: number) => this.toWorld([0, 0, rasZ]).z;
     const zEnd = zAt(0) + 0.03;
+    // the catheter lies on the right thigh: routed over the skin now that the skin is in
+    if (m.landmarks.meatus && m.landmarks.meatusDir) this.foley.connect(this.toWorld(m.landmarks.meatus), this.dirToWorld(m.landmarks.meatusDir), height);
     this.drape.build('belt', zAt(crest), zEnd, height);
     this.drape.build('pubic', zAt(sym + 0.012), zEnd, height);
     this.showDrape(getState());
