@@ -1,8 +1,8 @@
 # Handoff — yoseph-renal
 
-Last updated: 2 Oct 2026, Phase 7 first pass (female body) on top of Phase 3 (alignment), the
-Foley kit and the reset button. Branch `phase-3-align` (on top of `main`, which has phases 1-2).
-Waiting for Yoseph's review.
+Last updated: 2 Oct 2026: phases 1-3, Phase 7 first pass (female body), the Foley toggle, the
+reset button and the modesty gown. Everything is on `main`; Yoseph works on `main` only (no
+phase branches). Waiting for Yoseph's review.
 
 ## Reading order for a new agent
 1. `handoff.md` (this file)  2. `CLAUDE.md` (rules)  3. `SOURCES.md`  4. `SPEC.md` (clinical

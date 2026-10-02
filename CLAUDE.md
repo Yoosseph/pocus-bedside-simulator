@@ -35,7 +35,8 @@ architecture). React only for panels; nothing re-renders React per frame.
 low-urine-output algorithm). Abdominal screen convention: indicator marker on screen left.
 
 ## Working rules
-- Branch per phase, small commits, LF line endings (`.gitattributes`).
+- Commit straight to `main` (no phase branches), small commits, LF line endings (`.gitattributes`).
+- Commits are Yoseph's: no Co-Authored-By or Claude-Session lines.
 - `tools/package.json` keeps the engine tools CommonJS under the ES-module app; don't remove it.
 - Never `npm install` from the Linux VM into this Windows folder: native packages (rolldown,
   esbuild) would be the Linux builds. Build, test and screenshot in a separate Linux workspace
