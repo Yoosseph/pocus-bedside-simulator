@@ -1,6 +1,7 @@
 # Handoff — yoseph-renal
 
-Last updated: 2 Oct 2026 (evening): phases 1-6 done, Phase 7 polished, the Vercel deploy
+Last updated: 3 Oct 2026 (night): lag fixes for inspecting the body (see Render cost; unmeasured
+on a real GPU — `?perf=1`). Before that, 2 Oct evening: phases 1-6 done, Phase 7 polished, the Vercel deploy
 prepared (not deployed: needs Yoseph's Vercel account and a password). Everything is on `main`;
 Yoseph works on `main` only. Not yet measured on a real GPU (Yoseph: "a bit later").
 
@@ -72,8 +73,35 @@ Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`,
 - Render cost: hidden parts are dropped in the vertex shader instead of `discard` (keeps the
   GPU's early depth test); only layers being cut compile the cut-away `discard` (define
   ANATOMY_CUT); layers draw outer → inner; the grain's fine octaves fade with pixel size;
-  pixel ratio drops to ~60 % while anything moves (full + AO when still). Not measurable on
-  SwiftShader (15 s/frame at 480×320, vertex-bound) — needs a real-GPU check.
+  moving frames are drawn at ~60 % of the pixel ratio into their own target and scaled onto
+  the canvas (full + AO when still). Not measurable on SwiftShader (15 s/frame at 480×320,
+  vertex-bound) — needs a real-GPU check.
+- Lag fixes (3 Oct, Yoseph: "fix it without losing any quality"; found by reading the code,
+  behaviour checked on SwiftShader with `.checks/perf-check.mjs`, not timed):
+  1. Store changes the 3D scene doesn't use (`indicator`, `nearest`, `inImage`, `loading`,
+     `usReady`… — `UI_ONLY` in Engine.ts) no longer redraw it. Before, every settled image set
+     them and knocked the scene to its moving resolution, then redid the AO frame.
+  2. A detail pass (same probe pose, sharper fan texture) redraws in still quality instead of
+     counting as movement (`placeProbe`: `posed`).
+  3. The canvas is never resized for the moving resolution: `Pipeline` has a third composer
+     (RenderPass + OutputPass into a half-float MSAA target at `dpr.moving`). Before,
+     `setPixelRatio` reallocated the drawing buffer at every start and stop of movement.
+  4. The contact shadow (a full extra pass over the body) is redrawn only once things are
+     still, and the mattress dent marks it dirty only when the dent changes.
+  5. The cut-away shader variant is compiled at load (`Anatomy.warmCutShaders`, proxies kept
+     alive so the programs stay cached) for the canvas and the composer targets: entering a
+     region or peeling adds no program (checked).
+  6. Pickers (BVHs) of the non-skin layers are built in a worker (`bvh.worker.ts`,
+     `bvhBuilder.ts`), indirect so the index is never reordered or re-uploaded; a layer
+     rewritten during the build is refitted (`LayerEntry.version`). Skin stays synchronous at
+     load (alignment needs it). Test: `src/engine/bvh.test.ts`.
+  7. Organ moves upload only the moved parts' ranges (`addUpdateRange`) and recompute
+     bounds / refit once per layer per batch (microtask) instead of per part.
+  `?perf=1` overlay (`src/engine/perf.ts`): frame interval, worst of 5 s, frames drawn per kind
+  (moving/still/ao/shadow), long tasks, shader programs; slow frames (> 50 ms) and new shader
+  programs are logged to the console with what the engine did.
+  Not changed (visual, pre-existing): a hover-highlight redraw while still is drawn without AO,
+  so AO drops out until the next movement.
 - Alignment (Phase 3): ICP fit of the engine body to the mesh skin at the three windows
   (+ xiphoid/symphysis at low weight), then the kidneys and bladder moved to where the engine
   images them (rigid + uniform scale), shifted with each window's mean skin offset so the 3D
@@ -221,7 +249,8 @@ Prerequisites: Node 22+, git. The built models (`public/models/{male,female}/`, 
 committed, so the app runs without the asset pipeline.
 - `npm install`, `npm run dev` → http://localhost:5173 (`?sex=female`, `?foley=1` work too). `?quality=low` disables AO
   and heavy passes; `?gtao=0` just AO.
-- `npm test` (vitest: visibility resolver, alignment math), `npm run build`.
+- `npm test` (vitest: visibility resolver, alignment math, worker BVH), `npm run build`.
+- `?perf=1`: the performance overlay (see Render cost → Lag fixes).
 - Pipeline containment report: `node tools/pipeline/build_atlas.mjs [sex=female] out=/tmp/x`
   prints "skin: … outer", "before/after: … vertices outside the skin" (`contain=0` skips it,
   `CONTAIN_DEBUG=1` lists the head's offenders). The manifest records `contain`.
@@ -341,8 +370,9 @@ Phase 2 rework (restore from `3c3b88b`):
 - Presets: which ones does a teacher want first (order/names in `src/state/cases.ts`)?
 
 ## Next, in order
-1. Measure the scene on a real GPU (Chrome performance panel, a drag on each flank) — the
-   render-side changes are unmeasured. If heavy: per-layer LOD or decimating muscles (8.9 MB),
+1. Measure the scene on a real GPU with `?perf=1` (and the Chrome performance panel): a drag
+   on each flank, stop, peel, case change — the lag fixes are unmeasured. Then decide on AO
+   (bake per-vertex AO in the pipeline instead of GTAO, if the AO frame is the hitch). If heavy: per-layer LOD or decimating muscles (8.9 MB),
    skipping layers fully hidden by the cut.
 2. Deploy to Vercel with the password (Yoseph's account).
 3. Female armpit skin; ears with the skin on (no ear skin in the source).
