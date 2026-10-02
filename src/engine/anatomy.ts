@@ -20,12 +20,15 @@ import type { LayerId, Manifest, PartInfo } from '../anatomy/manifest';
 import { LAYER_IDS } from '../anatomy/layers';
 import { AssetLoader } from './assets';
 import { styleFor } from './styles';
+import type { BVHBuilder } from './bvhBuilder';
 
 export interface LayerEntry {
   id: LayerId;
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   cut: { value: number };
   bvh: boolean;
+  /** bumped by every vertex rewrite (a BVH built from an older copy is refitted) */
+  version: number;
   /** each part's vertices in the merged geometry */
   ranges: Map<string, { start: number; count: number }>;
 }
@@ -120,7 +123,7 @@ export class Anatomy {
       mesh.renderOrder = LAYER_IDS.indexOf(id);
       mesh.receiveShadow = true;
       this.root.add(mesh);
-      const entry: LayerEntry = { id, mesh, cut, bvh: false, ranges };
+      const entry: LayerEntry = { id, mesh, cut, bvh: false, version: 0, ranges };
       this.layers.set(id, entry);
       return entry;
     });
@@ -339,11 +342,7 @@ void main() {
       if (m) v.applyMatrix3(nm).normalize();
       v.toArray(nor.array as Float32Array, (r.start + i) * 3);
     }
-    pos.needsUpdate = true;
-    nor.needsUpdate = true;
-    g.computeBoundingSphere();
-    g.computeBoundingBox();
-    (g as THREE.BufferGeometry & { boundsTree?: { refit(): void } }).boundsTree?.refit();
+    this.rewritten(e, r);
     return true;
   }
 
@@ -369,12 +368,35 @@ void main() {
       v.toArray(pos.array as Float32Array, (r.start + i) * 3);
       n.toArray(nor.array as Float32Array, (r.start + i) * 3);
     }
-    pos.needsUpdate = true;
-    nor.needsUpdate = true;
-    g.computeBoundingSphere();
-    g.computeBoundingBox();
-    (g as THREE.BufferGeometry & { boundsTree?: { refit(): void } }).boundsTree?.refit();
+    this.rewritten(e, r);
     return true;
+  }
+
+  /**
+   * A part's vertices were rewritten: upload only its range, and recompute the bounds and refit
+   * the picker once per layer after the current batch of moves (an organ move rewrites a dozen
+   * parts; each used to recompute the whole layer's bounds and refit its BVH).
+   */
+  private rewritten(e: LayerEntry, r: { start: number; count: number }) {
+    const g = e.mesh.geometry;
+    for (const name of ['position', 'normal']) {
+      const a = g.getAttribute(name) as THREE.BufferAttribute;
+      a.addUpdateRange(r.start * 3, r.count * 3);
+      a.needsUpdate = true;
+    }
+    e.version++;
+    if (!this.boundsDue.size) queueMicrotask(() => this.flushBounds());
+    this.boundsDue.add(e);
+  }
+  private boundsDue = new Set<LayerEntry>();
+  private flushBounds() {
+    for (const e of this.boundsDue) {
+      const g = e.mesh.geometry;
+      g.computeBoundingSphere();
+      g.computeBoundingBox();
+      (g as THREE.BufferGeometry & { boundsTree?: { refit(): void } }).boundsTree?.refit();
+    }
+    this.boundsDue.clear();
   }
 
   /** a part's original vertices (before any move), or the current ones if never moved */
@@ -389,6 +411,61 @@ void main() {
     if (!e || e.bvh) return;
     e.mesh.geometry.computeBoundsTree();
     e.bvh = true;
+  }
+
+  /** the same, built in a worker (the page keeps running); resolves when the layer can be picked */
+  async prepareRaycastAsync(id: LayerId, builder: BVHBuilder) {
+    const e = this.layers.get(id);
+    if (!e || e.bvh) return;
+    const g = e.mesh.geometry, v = e.version;
+    const bvh = await builder.build(g);
+    if (e.bvh || !this.layers.has(id)) return;
+    // vertices rewritten while the worker was building (an organ move): refit to them
+    if (e.version !== v) bvh.refit();
+    (g as THREE.BufferGeometry & { boundsTree?: unknown }).boundsTree = bvh;
+    e.bvh = true;
+  }
+
+  /**
+   * Compile the cut-away variant of the tissue shader before it is first needed (entering a
+   * region or peeling a layer used to stall on the compile). Proxy materials with the define,
+   * one per layer, are compiled for the canvas and for the post-processing targets; they are
+   * kept so their programs stay cached.
+   */
+  private warm: THREE.Mesh[] = [];
+  warmCutShaders(renderer: THREE.WebGLRenderer, camera: THREE.Camera, scene: THREE.Scene, targets: (THREE.WebGLRenderTarget | null)[]): Promise<unknown> {
+    const group = new THREE.Group();
+    group.matrixAutoUpdate = false;
+    group.matrixWorld.copy(this.root.matrixWorld);
+    for (const e of this.layers.values()) {
+      if (this.warm.some((m) => m.userData.layer === e.id)) continue;
+      const src = e.mesh.material;
+      // same parameters as material() (not clone(): that deep-copies userData, textures included)
+      const m = new THREE.MeshStandardMaterial({ color: src.color, roughness: src.roughness, metalness: src.metalness, side: src.side });
+      m.defines = { ...(src.defines ?? {}), ANATOMY_CUT: '1' };
+      m.onBeforeCompile = src.onBeforeCompile;
+      m.customProgramCacheKey = () => 'anatomy-tissue-cut';
+      const mesh = new THREE.Mesh(e.mesh.geometry, m);
+      mesh.userData.layer = e.id;
+      mesh.matrixAutoUpdate = false;
+      mesh.frustumCulled = false;
+      group.add(mesh);
+      this.warm.push(mesh);
+    }
+    if (!group.children.length) return Promise.resolve();
+    group.updateMatrixWorld(true);
+    const prev = renderer.getRenderTarget();
+    const jobs: Promise<unknown>[] = [];
+    try {
+      for (const t of targets) {
+        renderer.setRenderTarget(t);
+        // compileAsync does its synchronous part (program creation) right here
+        jobs.push(renderer.compileAsync(group, camera, scene).catch(() => undefined));
+      }
+    } finally {
+      renderer.setRenderTarget(prev);
+    }
+    return Promise.all(jobs);
   }
 
   /** the nearest visible, uncut part under the ray */

@@ -30,6 +30,8 @@ import { fitToSkin, skinGrid, type FitResult } from '../ultrasound/fit';
 import { bladderMove, closestSkinFrom, insideShift, kidneyMove, organShape, type OrganMove, type OrganShape } from '../ultrasound/organs';
 import type { EngineCase, EngineGeometry, EngineKidney, FrameResult } from '../ultrasound/types';
 import { engineCase } from '../state/cases';
+import { BVHBuilder } from './bvhBuilder';
+import { PerfHud } from './perf';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
@@ -81,7 +83,11 @@ export class Engine {
   private unsub: (() => void)[] = [];
   private resizeObs?: ResizeObserver;
   private size = { w: 1, h: 1 };
-  private dpr = { full: 1, moving: 1, now: 1 };
+  private dpr = { full: 1, moving: 1 };
+  /** the last frame was drawn at the moving resolution (a full one is due once still) */
+  private lowShown = false;
+  private bvh = new BVHBuilder();
+  private perf: PerfHud | null = null;
   private disposed = false;
   private tooltip: HTMLDivElement;
   private hoverT = 0;
@@ -103,7 +109,6 @@ export class Engine {
     // (a high-DPI screen otherwise shades 2.5× the pixels in every frame of a drag)
     this.dpr.full = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2);
     this.dpr.moving = Math.max(1, Math.round(this.dpr.full * 0.6 * 4) / 4);
-    this.dpr.now = this.dpr.full;
     this.renderer.setPixelRatio(this.dpr.full);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -125,7 +130,8 @@ export class Engine {
     this.hotspots = new Hotspots(labelLayer, (id) => actions.selectRegion(id), (id) => actions.setHover(id));
     this.scene.add(this.hotspots.group);
     const mobile = window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent);
-    this.pipeline = new Pipeline(this.renderer, this.scene, camera, !low && !mobile);
+    this.pipeline = new Pipeline(this.renderer, this.scene, camera, !low && !mobile, this.dpr.moving < this.dpr.full ? this.dpr.moving : null);
+    if (params.get('perf') === '1') this.perf = new PerfHud(container, this.renderer);
 
     this.tooltip = document.createElement('div');
     this.tooltip.className = 'part-tooltip';
@@ -196,20 +202,35 @@ export class Engine {
       }
       setState({ loading: null });
       this.scheduleBVH();
+      this.warmShaders();
     } catch (e) {
       setState({ loading: null, error: e instanceof Error ? e.message : String(e) });
     }
   }
 
-  /** build the pickers in idle time, one layer at a time */
+  /** build the pickers in a worker, one layer at a time (the skin's is built at load) */
   private scheduleBVH() {
     const todo = LAYER_IDS.filter((id) => id !== 'skin');
-    const next = () => {
-      if (this.disposed || !todo.length || !this.anatomy) return;
-      this.anatomy.prepareRaycast(todo.shift()!);
-      (window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 50)))(next);
+    const next = async () => {
+      const a = this.anatomy;
+      if (this.disposed || !todo.length || !a) return;
+      const id = todo.shift()!;
+      const t0 = performance.now();
+      try { await a.prepareRaycastAsync(id, this.bvh); } catch { a.prepareRaycast(id); }
+      this.perf?.note(`picker ${id} ${Math.round(performance.now() - t0)} ms (worker)`);
+      void next();
     };
-    setTimeout(next, 400);
+    void next();
+  }
+
+  /** compile the cut-away shader variants now, not on the first region or peel */
+  private warmShaders() {
+    const a = this.anatomy;
+    if (!a || this.disposed) return;
+    const t0 = performance.now(), p0 = this.renderer.info.programs?.length ?? 0;
+    void a.warmCutShaders(this.renderer, this.rig.camera, this.scene, [null, ...this.pipeline.targets]).then(() => {
+      this.perf?.note(`cut shaders warmed: +${(this.renderer.info.programs?.length ?? 0) - p0} programs, ${Math.round(performance.now() - t0)} ms`);
+    });
   }
 
   // ------------------------------------------------------------------ alignment (phase 3)
@@ -515,6 +536,10 @@ export class Engine {
 
   // ------------------------------------------------------------------ state
   private onState(s: AppState, prev: AppState) {
+    // ultrasound read-outs and loading progress change nothing in the 3D scene: redrawing for
+    // them knocked the scene into its moving resolution and redid the AO frame (a hitch after
+    // every settled image)
+    if (onlyUiChanged(s, prev)) return;
     if (s.resetSeq !== prev.resetSeq && !s.region && !prev.region) this.frameBedside();
     if (s.foley !== prev.foley) this.pushCase(0);
     if (s.patientCase !== prev.patientCase) this.pushCase();
@@ -618,6 +643,9 @@ export class Engine {
       ind = fp.ind.clone().applyQuaternion(q);
       scan = m.multiply(fp.scan);
     }
+    const posed = !this.contact.equals(contact) || !this.beam.equals(beam) || !this.lastInd.equals(ind) || !this.lastScan.equals(scan);
+    this.lastInd.copy(ind);
+    this.lastScan.copy(scan);
     this.contact.copy(contact);
     this.beam.copy(beam);
     this.probe.place(contact.clone().addScaledVector(beam, press * 0.5), beam, ind);
@@ -626,8 +654,12 @@ export class Engine {
     this.updateDent();
     this.updateCut();
     this.needsRender = true;
-    this.motion();
+    // a detail pass (same pose, sharper image on the scan plane) is a redraw in still quality,
+    // not movement
+    if (posed) this.motion(); else this.aoDue = true;
   }
+  private lastInd = new THREE.Vector3();
+  private lastScan = new THREE.Matrix4();
 
   /** the mattress gives way where the probe presses into it (bed.ts DENT) */
   private dentBox = new THREE.Box3();
@@ -642,7 +674,9 @@ export class Engine {
     const depth = sheetTop - box.min.y + 0.006;
     if (depth <= 0.006) { if (d.w) { d.w = 0; this.shadow.dirty = true; } return; }
     const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-    d.set(c.x, c.z, Math.max(size.x, size.z) / 2 + 0.05, Math.min(0.08, depth));
+    const x = c.x, z = c.z, r = Math.max(size.x, size.z) / 2 + 0.05, w = Math.min(0.08, depth);
+    if (d.x === x && d.y === z && d.z === r && d.w === w) return;
+    d.set(x, z, r, w);
     this.shadow.dirty = true;
   }
 
@@ -928,6 +962,7 @@ export class Engine {
   }
 
   private loop = () => {
+    this.perf?.frameStart();
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
     const t = performance.now();
@@ -941,17 +976,19 @@ export class Engine {
     if (animating || moved || spots) this.motion();
     const still = t - this.lastMotion > 260;
     const aoNow = still && this.aoDue && this.pipeline.aoEnabled;
-    const wantDpr = still ? this.dpr.full : this.dpr.moving;
-    const resNow = wantDpr !== this.dpr.now;
-    if (!(this.needsRender || animating || moved || spots || aoNow || (resNow && still))) return;
-    if (resNow) {
-      this.dpr.now = wantDpr;
-      this.renderer.setPixelRatio(wantDpr);
-      this.renderer.setSize(this.size.w, this.size.h, false);
-    }
+    // the contact shadow (a full extra pass over the body) is redrawn once things are still
+    const shadowNow = still && this.shadow.dirty;
+    if (!(this.needsRender || animating || moved || spots || aoNow || shadowNow || (this.lowShown && still))) return;
     this.needsRender = false;
-    this.shadow.update(this.renderer, this.scene, [...this.ground, this.probe.scan, this.hotspots.group]);
-    this.pipeline.render(this.scene, this.rig.camera, aoNow);
+    if (shadowNow) {
+      const t0 = performance.now();
+      this.shadow.update(this.renderer, this.scene, [...this.ground, this.probe.scan, this.hotspots.group]);
+      this.perf?.mark('shadow', performance.now() - t0);
+    }
+    const t1 = performance.now();
+    const drawn = this.pipeline.render(this.scene, this.rig.camera, aoNow ? 'ao' : still ? 'still' : 'moving');
+    this.perf?.mark(drawn, performance.now() - t1);
+    this.lowShown = drawn === 'moving';
     if (aoNow) this.aoDue = false;
     this.frames++;
     this.lastRender = performance.now();
@@ -973,6 +1010,8 @@ export class Engine {
     this.rig.controls.dispose();
     clearTimeout(this.caseTimer);
     this.us.dispose();
+    this.bvh.dispose();
+    this.perf?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
     this.tooltip.remove();
@@ -981,4 +1020,16 @@ export class Engine {
 
 function labelOf(id: LayerId): string {
   return { skin: 'Skin', muscles: 'Muscles', arteries: 'Arteries', veins: 'Veins', nerves: 'Nerves', organs: 'Organs', skeleton: 'Skeleton' }[id];
+}
+
+/** store fields only the panels read: a change to them alone needs no 3D redraw */
+const UI_ONLY = new Set<keyof AppState>(['indicator', 'nearest', 'inImage', 'loading', 'usReady', 'usError', 'targetView', 'frozen', 'ready', 'error']);
+function onlyUiChanged(s: AppState, prev: AppState): boolean {
+  let any = false;
+  for (const k of Object.keys(s) as (keyof AppState)[]) {
+    if (s[k] === prev[k]) continue;
+    if (!UI_ONLY.has(k)) return false;
+    any = true;
+  }
+  return any;
 }

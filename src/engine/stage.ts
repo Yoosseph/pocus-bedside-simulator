@@ -161,13 +161,21 @@ export class ContactShadow {
   }
 }
 
-/** Plain rendering while things move; GTAO once still (auto off on small or slow devices). */
+/**
+ * Three ways to draw a frame:
+ *   still  — straight to the canvas at the full pixel ratio;
+ *   ao     — the same plus GTAO, once the camera has been still a moment;
+ *   moving — into a smaller target (about 60 % of the pixel ratio) that is scaled onto the
+ *            canvas. The canvas itself is never resized for this: switching the renderer's
+ *            pixel ratio reallocated the drawing buffer twice per movement (a hitch each time).
+ */
 export class Pipeline {
   readonly composer: EffectComposer;
+  private moving: EffectComposer | null = null;
   private gtao: GTAOPass;
   aoEnabled: boolean;
 
-  constructor(private renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, aoEnabled: boolean) {
+  constructor(private renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, aoEnabled: boolean, private movingRatio: number | null) {
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(renderer, rt);
     this.composer.addPass(new RenderPass(scene, camera));
@@ -178,16 +186,34 @@ export class Pipeline {
     if (new URLSearchParams(location.search).get('gtao') !== '0') this.composer.addPass(this.gtao);
     this.composer.addPass(new OutputPass());
     this.aoEnabled = aoEnabled;
+    if (movingRatio != null) {
+      const mrt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+      this.moving = new EffectComposer(renderer, mrt);
+      this.moving.addPass(new RenderPass(scene, camera));
+      this.moving.addPass(new OutputPass());
+    }
   }
 
-  /** the AO path only ever renders when still, so it is sized at the full pixel ratio */
+  /** the render targets the scene is drawn into besides the canvas (for shader warm-up) */
+  get targets(): THREE.WebGLRenderTarget[] {
+    return [this.composer.renderTarget1, ...(this.moving ? [this.moving.renderTarget1] : [])];
+  }
+
+  /** the composers are sized here; the canvas is sized by the caller at the full pixel ratio */
   setSize(w: number, h: number, pixelRatio = this.renderer.getPixelRatio()) {
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(w, h);
+    if (this.moving && this.movingRatio != null) {
+      this.moving.setPixelRatio(this.movingRatio);
+      this.moving.setSize(w, h);
+    }
   }
 
-  render(scene: THREE.Scene, camera: THREE.Camera, withAO: boolean) {
-    if (withAO && this.aoEnabled) this.composer.render();
-    else this.renderer.render(scene, camera);
+  /** draws a frame; returns what was drawn */
+  render(scene: THREE.Scene, camera: THREE.Camera, mode: 'still' | 'ao' | 'moving'): 'still' | 'ao' | 'moving' {
+    if (mode === 'ao' && this.aoEnabled) { this.composer.render(); return 'ao'; }
+    if (mode === 'moving' && this.moving) { this.moving.render(); return 'moving'; }
+    this.renderer.render(scene, camera);
+    return 'still';
   }
 }
