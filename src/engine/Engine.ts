@@ -17,11 +17,12 @@ import { cutLayers, partFilter } from '../state/visibility';
 import { Animator } from './animator';
 import { AssetLoader } from './assets';
 import { Anatomy } from './anatomy';
-import { BED, FoleyKit, buildBed } from './bed';
+import { BED, DENT, FoleyKit, buildBed } from './bed';
 import { CameraRig } from './camera';
 import { Hotspots } from './hotspots';
 import { Drape } from './drape';
 import { Probe } from './probe';
+import { EngineSolids3D } from './solids';
 import { ContactShadow, Pipeline, buildStage } from './stage';
 import { UltrasoundController } from '../ultrasound/controller';
 import { engineDirToRAS, engineToRAS, fitSimilarity, rasToEngine, engineAxesToRAS, type Similarity } from '../ultrasound/alignment';
@@ -56,6 +57,8 @@ export class Engine {
   readonly foley = new FoleyKit();
   readonly drape = new Drape();
   readonly probe = new Probe();
+  /** the engine's ribs, bladder and Foley parts in the cut-away (solids.ts) */
+  readonly solids = new EngineSolids3D();
   private hotspots: Hotspots;
   private pipeline: Pipeline;
   private shadow = new ContactShadow();
@@ -65,6 +68,10 @@ export class Engine {
   private pointer = new THREE.Vector2();
   private down: { x: number; y: number; t: number } | null = null;
   private drag: { pointerId: number } | null = null;
+  /** touch points on the canvas (for the two-finger twist) */
+  private touches = new Map<number, { x: number; y: number }>();
+  /** two-finger twist of the held probe: the angle between the fingers, and the not yet applied turn */
+  private twist: { angle: number; acc: number } | null = null;
   private needsRender = true;
   private aoDue = false;
   private lastMotion = 0;
@@ -112,7 +119,7 @@ export class Engine {
     this.rig.onUserInteract = () => { this.userMoved = true; actions.setHover(null); };
 
     ({ ground: this.ground } = buildStage(this.scene, this.renderer, this.shadow));
-    this.scene.add(this.shadow.group, buildBed(), this.foley.group, this.drape.group, this.bodyRoot, this.probe.group, this.probe.scan);
+    this.scene.add(this.shadow.group, buildBed(), this.foley.group, this.drape.group, this.bodyRoot, this.probe.group, this.probe.scan, this.solids.group);
     this.bodyRoot.matrixAutoUpdate = false;
     this.hotspots = new Hotspots(labelLayer, (id) => actions.selectRegion(id), (id) => actions.setHover(id));
     this.scene.add(this.hotspots.group);
@@ -243,6 +250,7 @@ export class Engine {
     this.aligning = false;
     console.info('engine → body alignment: scale', fit.sim.s.toFixed(3), 'skin', JSON.stringify(Object.fromEntries(Object.entries(fit.skin).map(([w, f]) => [w, { meanMm: f.meanMm, sdMm: f.sdMm }]))), 'landmarks mm', fit.landmarksMm);
     this.moveOrgans();
+    void this.fetchSolids();
     const last = this.us.lastFrame;
     if (last && getState().region) this.onFrame(last, this.us.screen?.image ?? document.createElement('canvas'));
   }
@@ -273,6 +281,16 @@ export class Engine {
     if (m.landmarks.meatus && m.landmarks.meatusDir) this.foley.connect(this.toWorld(m.landmarks.meatus), this.dirToWorld(m.landmarks.meatusDir), height);
     this.drape.build('belt', zAt(crest), zEnd, height);
     this.drape.build('pubic', zAt(sym + 0.012), zEnd, height);
+    // the catheter runs under the gown (either fold)
+    this.foley.under((x, z) => {
+      // the lowest cloth around the point (the cloth is sampled on a 12 mm grid)
+      let lo: number | null = null;
+      for (const k of ['belt', 'pubic']) for (const [dx, dz] of [[0, 0], [-0.007, -0.007], [0.007, -0.007], [-0.007, 0.007], [0.007, 0.007]]) {
+        const h = this.drape.heightAt(k, x + dx, z + dz);
+        if (h != null) lo = lo == null ? h : Math.min(lo, h);
+      }
+      return lo;
+    });
     this.showDrape(getState());
   }
 
@@ -305,7 +323,37 @@ export class Engine {
     if (this.alignment && this.us.info) {
       this.geometry = await this.us.client.geometry(skinGrid(this.us.info.windows, ['ruq', 'luq', 'pelvis']));
       this.moveOrgans();
+      await this.fetchSolids();
     }
+  }
+
+  /** the engine's solids for the cut-away, placed with the current engine → world map */
+  private async fetchSolids() {
+    if (!this.sim || !this.us.info) return;
+    const d = await this.us.client.solids();
+    if (this.disposed || !this.sim) return;
+    this.solids.set(d, this.engineToWorldMatrix());
+    const m = this.manifest, lm = m?.landmarks;
+    if (lm?.meatus && lm.meatusDir) {
+      const meatus = this.toWorld(lm.meatus), dir = this.dirToWorld(lm.meatusDir).normalize();
+      const inner = meatus.clone().addScaledVector(dir, -0.03);
+      // the male urethra bends forward under the pubic symphysis; the female one runs straight
+      const via = m!.sex === 'male' ? [this.toWorld([0, lm.symphysisTop[1] - 0.03, lm.symphysisTop[2] - 0.045])] : [];
+      this.solids.linkTo(inner, via);
+    }
+    this.applyVisibility(getState());
+    this.needsRender = true;
+  }
+
+  /** the mesh parts the engine's solids replace: the inspected flank's ribs (inside the cut) */
+  private ribKeys(side: 'Right' | 'Left'): Set<string> {
+    const re = new RegExp(`^${side} (first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth) rib$`, 'i');
+    return new Set((this.manifest?.parts ?? []).filter((p) => re.test(p.name)).map((p) => p.key));
+  }
+  private bladderKeys(): Set<string> {
+    const m = this.manifest;
+    if (!m) return new Set();
+    return new Set(m.groups?.bladder ?? m.parts.filter((p) => p.name === 'Urinary bladder').map((p) => p.key));
   }
 
   /** move the kidneys and the bladder to where the engine images them (organs.ts) */
@@ -342,6 +390,7 @@ export class Engine {
         return rc.intersectObject(skinMesh, false).map((h) => h.distance);
       })
       : () => null;
+    const moved = new Map<string, { mat: THREE.Matrix4 | null; keys: string[] }>();
     for (const [name, keys, job] of jobs) {
       const sh = keys.length ? shapeOf(keys) : null;
       if (!sh) continue;
@@ -357,10 +406,74 @@ export class Engine {
       }
       for (const k of keys) a.movePart(k, mat);
       al.organs[name] = mv;
+      moved.set(name, { mat, keys });
     }
+    this.followOrgans(moved);
     console.info('organ moves (offset mm before, angle °, scale, pushed inside mm):', JSON.stringify(Object.fromEntries(Object.entries(al.organs).map(([k, v]) => [k, [v.offsetMm, v.angleDeg, v.scale, v.insideMm ?? 0]]))));
     this.shadow.dirty = true;
     this.needsRender = true;
+  }
+
+  /**
+   * What hangs on a moved organ follows it in part: the renal vessels, the adrenal gland and the
+   * ureter take the kidney's move near the kidney, fading out over 6 cm; the ureter's lower end
+   * takes the bladder's move the same way. (Moving them rigidly would tear them from the aorta,
+   * the IVC and the bladder; not moving them left them short of the hilum.)
+   */
+  private followOrgans(moved: Map<string, { mat: THREE.Matrix4 | null; keys: string[] }>) {
+    const a = this.anatomy, m = this.manifest;
+    if (!a || !m) return;
+    // each moved organ: its matrix and a sample of its original surface
+    const organs = new Map<string, { mat: THREE.Matrix4; pts: Float32Array; rot: THREE.Matrix3 }>();
+    for (const [name, { mat, keys }] of moved) {
+      if (!mat) continue;
+      const all = keys.map((k) => a.originalVertices(k)).filter(Boolean) as Float32Array[];
+      const n = all.reduce((s2, v) => s2 + v.length / 3, 0), step = Math.max(1, Math.floor(n / 1500));
+      const pts: number[] = [];
+      let i = 0;
+      for (const v of all) for (let j = 0; j < v.length; j += 3, i++) if (i % step === 0) pts.push(v[j], v[j + 1], v[j + 2]);
+      organs.set(name, { mat, pts: new Float32Array(pts), rot: new THREE.Matrix3().getNormalMatrix(mat) });
+    }
+    const followers: { re: RegExp; organs: string[] }[] = (['Right', 'Left'] as const).map((side) => {
+      const s2 = side.toLowerCase(), kid = side === 'Right' ? 'kidneyRight' : 'kidneyLeft';
+      return {
+        re: new RegExp(`^(${side} renal (artery|vein)|${side} ureter|${side} adrenal gland|${side} suprarenal vein|${side} (inferior|middle) suprarenal artery|(superior|inferior|posterior|anterior) (segmental branch|division) of ${s2} renal artery|trunk of ${s2} renal artery|ureteric segment of ${s2} renal artery)$`, 'i'),
+        organs: [kid, 'bladder'],
+      };
+    });
+    const smooth = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+    const nearest = (pts: Float32Array, p: THREE.Vector3) => {
+      let best = Infinity;
+      for (let j = 0; j < pts.length; j += 3) { const dx = pts[j] - p.x, dy = pts[j + 1] - p.y, dz = pts[j + 2] - p.z, d = dx * dx + dy * dy + dz * dz; if (d < best) best = d; }
+      return Math.sqrt(best);
+    };
+    const q = new THREE.Vector3(), dn = new THREE.Vector3();
+    let n = 0;
+    for (const part of m.parts) {
+      const f = followers.find((x) => x.re.test(part.name));
+      if (!f) continue;
+      // the ureter follows the bladder at its lower end; everything else only the kidney
+      const list = f.organs.filter((o) => organs.has(o) && (o !== 'bladder' || /ureter$/i.test(part.name))).map((o) => organs.get(o)!);
+      if (!list.length) continue;
+      a.warpPart(part.key, (p, nrm) => {
+        let sw = 0;
+        const acc = new THREE.Vector3(), accN = new THREE.Vector3();
+        for (const o of list) {
+          const w = 1 - smooth(0.004, 0.06, nearest(o.pts, p));
+          if (w <= 0) continue;
+          q.copy(p).applyMatrix4(o.mat).sub(p);
+          acc.addScaledVector(q, w);
+          dn.copy(nrm).applyMatrix3(o.rot).normalize().sub(nrm);
+          accN.addScaledVector(dn, w);
+          sw += w;
+        }
+        if (sw > 1) { acc.multiplyScalar(1 / sw); accN.multiplyScalar(1 / sw); }
+        p.add(acc);
+        nrm.add(accN).normalize();
+      });
+      n++;
+    }
+    if (n) console.info(`organ followers moved: ${n} parts (renal vessels, adrenals, ureters)`);
   }
 
   private placeBody(m: Manifest) {
@@ -403,6 +516,7 @@ export class Engine {
         this.flyToRegion(s.region);
       } else {
         this.probe.hide();
+        this.updateDent();
         this.frameBedside();
       }
     }
@@ -419,18 +533,30 @@ export class Engine {
     const a = this.anatomy;
     if (!a || !this.manifest) return;
     for (const id of LAYER_IDS) a.setLayerVisible(id, s.layers[id]);
-    a.setPartsVisible(partFilter({ region: s.region, isolate: s.isolate, regions: this.manifest.regions, gown: s.gown }));
+    const show = partFilter({ region: s.region, isolate: s.isolate, regions: this.manifest.regions, gown: s.gown });
+    // the suprapubic window shows the engine's bladder (the case's shape and volume) instead
+    const engineBladder = s.region === 'suprapubic' && !!this.solids.data?.bladder;
+    const bl = engineBladder ? this.bladderKeys() : null;
+    a.setPartsVisible(bl ? (p) => show(p) && !bl.has(p.key) : show);
     if (s.region) a.setExempt(new Set(this.manifest.regions[s.region].targets));
+    const ribSide = s.region === 'right-flank' ? 'Right' : s.region === 'left-flank' ? 'Left' : null;
+    a.setReplaced(ribSide && this.solids.data && s.layers.skeleton ? this.ribKeys(ribSide) : new Set());
     this.updateCut();
   }
 
   private updateCut() {
     const a = this.anatomy, s = getState();
     if (!a) return;
-    if (!s.region || !this.probe.group.visible) { a.setCut(new Set(), null, CUT.radius); return; }
+    const foley = !!this.us.info && !!this.us.info.case.bladder.foley && this.us.info.case.bladder.foley !== 'none';
+    const solids = (cut: { center: THREE.Vector3; radius: number } | null) => this.solids.show({
+      ribs: s.region === 'right-flank' ? 'right' : s.region === 'left-flank' ? 'left' : null,
+      bladder: s.region === 'suprapubic' && s.layers.organs, foley, cut,
+    });
+    if (!s.region || !this.probe.group.visible) { a.setCut(new Set(), null, CUT.radius); solids(null); return; }
     const c = this.contact.clone().addScaledVector(this.beam, CUT.depth);
     const r = this.toRAS(c);
     a.setCut(cutLayers(s.region, s.peelDepth), new THREE.Vector3(...r), CUT.radius);
+    solids(s.layers.skeleton ? { center: c, radius: CUT.radius } : null);
   }
 
   // ------------------------------------------------------------------ the probe follows the engine
@@ -487,9 +613,27 @@ export class Engine {
     this.probe.place(contact.clone().addScaledVector(beam, press * 0.5), beam, ind);
     this.probe.scan.matrix.copy(scan);
     this.probe.scan.matrixWorldNeedsUpdate = true;
+    this.updateDent();
     this.updateCut();
     this.needsRender = true;
     this.motion();
+  }
+
+  /** the mattress gives way where the probe presses into it (bed.ts DENT) */
+  private dentBox = new THREE.Box3();
+  private updateDent() {
+    const d = DENT.uDent.value;
+    if (!this.probe.group.visible) { if (d.w) { d.w = 0; this.shadow.dirty = true; } return; }
+    this.probe.group.updateMatrixWorld(true);
+    // the probe's head and handle (not the cable, which only rests on the sheet)
+    const box = this.dentBox.makeEmpty();
+    for (const m of this.probe.grab) box.expandByObject(m);
+    const sheetTop = BED.mattressTop + 0.0045;
+    const depth = sheetTop - box.min.y + 0.006;
+    if (depth <= 0.006) { if (d.w) { d.w = 0; this.shadow.dirty = true; } return; }
+    const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+    d.set(c.x, c.z, Math.max(size.x, size.z) / 2 + 0.05, Math.min(0.08, depth));
+    this.shadow.dirty = true;
   }
 
   /** first hit on the skin along a ray (world), with the world normal there */
@@ -564,7 +708,27 @@ export class Engine {
     return hits.length ? (hits[0].object.userData.region as RegionId) : null;
   }
 
+  /** pointer capture (throws for a pointer the browser does not know, e.g. a synthetic one) */
+  private capture(id: number) {
+    try { this.renderer.domElement.setPointerCapture(id); } catch { /* not a live pointer */ }
+  }
+
+  /** the angle (degrees, clockwise on screen) of the line between the first two touches */
+  private touchAngle(): number {
+    const [a, b] = [...this.touches.values()];
+    return (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+  }
+
   private onPointerDown = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    // a second finger while one holds the probe: twist (the probe turns about its beam)
+    if (this.drag && e.pointerType === 'touch' && this.touches.size === 2 && getState().region) {
+      this.twist = { angle: this.touchAngle(), acc: 0 };
+      this.dragHit = null;
+      this.capture(e.pointerId);
+      e.preventDefault();
+      return;
+    }
     this.down = { x: e.clientX, y: e.clientY, t: performance.now() };
     if (!getState().region || !this.probe.group.visible) return;
     this.setPointer(e);
@@ -577,7 +741,7 @@ export class Engine {
     if (grab) {
       this.drag = { pointerId: e.pointerId };
       this.rig.controls.enabled = false;
-      this.renderer.domElement.setPointerCapture(e.pointerId);
+      this.capture(e.pointerId);
       this.renderer.domElement.style.cursor = 'grabbing';
       this.setTooltip(null);
       e.preventDefault();
@@ -585,6 +749,22 @@ export class Engine {
   };
 
   private onPointerMove = (e: PointerEvent) => {
+    if (e.pointerType === 'touch' && this.touches.has(e.pointerId)) this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.twist) {
+      if (this.touches.size < 2) return;
+      const a = this.touchAngle();
+      let d = a - this.twist.angle;
+      d = ((d + 540) % 360) - 180;
+      this.twist.angle = a;
+      this.twist.acc += d;
+      // screen clockwise is a right-handed turn about the camera's forward axis; the engine's rot
+      // turns the indicator the other way about the beam (measured: .checks/rotsign.mjs)
+      const fwd = this.rig.camera.getWorldDirection(new THREE.Vector3());
+      const sense = this.beam.dot(fwd) >= 0 ? 1 : -1;
+      const step = Math.trunc(this.twist.acc);
+      if (step) { this.twist.acc -= step; this.us.nudge('rot', -sense * step); }
+      return;
+    }
     this.setPointer(e);
     if (this.drag) {
       const s = this.hitSkin();
@@ -617,6 +797,17 @@ export class Engine {
   };
 
   private onPointerUp = (e: PointerEvent) => {
+    this.touches.delete(e.pointerId);
+    if (this.twist) {
+      // the twist ends with either finger; the probe stays held by the one left on it
+      this.twist = null;
+      if (this.drag && this.drag.pointerId !== e.pointerId) return;
+      if (this.drag && this.touches.size) {
+        // the holding finger lifted first: the other finger now holds the probe
+        this.drag = { pointerId: [...this.touches.keys()][0] };
+        return;
+      }
+    }
     const d = this.down;
     this.down = null;
     if (this.drag) {

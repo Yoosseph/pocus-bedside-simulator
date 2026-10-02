@@ -105,6 +105,8 @@ export type WorkerRequest =
   | { type: 'locate'; win: EngineWindow; point: V3; v: number }
   /** engine geometry for the alignment: skin at the given window states, kidneys, bladder */
   | { type: 'geometry'; grid: { win: EngineWindow; u: number; v: number }[] }
+  /** the engine's own solids for the 3D cut-away: ribs, bladder, Foley balloon and shaft */
+  | { type: 'solids' }
   /** dragging: find the (u, v) under a skin point and image it coarse, in one round trip */
   | { type: 'drag'; win: EngineWindow; point: V3; state: ProbeState; depth: number; lim: { u: [number, number]; v: [number, number] } };
 
@@ -124,4 +126,16 @@ export interface EngineGeometry {
   kidneyRight: EngineKidney;
   kidneyLeft: EngineKidney;
   bladder: { c: V3; ax: V3; mL: number };
+}
+
+/**
+ * The engine's solids, engine frame (mm). Ribs: runs of rib bands, 4 corners per sample (outer
+ * cranial, outer caudal, inner caudal, inner cranial). Bladder: the lumen and outer wall as
+ * lat-long grids (rows × cols points). Balloon: a sphere; shaft: a segment with a radius.
+ */
+export interface EngineSolids {
+  ribs: { k: number; side: 1 | -1; pts: number[] }[];
+  bladder: { rows: number; cols: number; lumen: number[]; outer: number[]; mL: number; shape: string } | null;
+  balloon: { c: V3; r: number } | null;
+  shaft: { a: V3; b: V3; r: number } | null;
 }

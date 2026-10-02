@@ -56,6 +56,47 @@ const MAT = (() => {
   };
 })();
 
+// ------------------------------------------------------------------ the dent under the probe
+/**
+ * Where the probe presses into the mattress (the flanks' posterior-axillary approach points the
+ * handle down at it), the mattress gives way instead of the probe passing through it: a dense
+ * sheet top is pushed down around the probe (vertex shader), and the boxy sheet and mattress
+ * below are cut away where the dent is (fragment shader). World frame.
+ * uDent = (x, z, radius, depth); depth 0 = no dent.
+ */
+export const DENT = { uDent: { value: new THREE.Vector4(0, 0, 0.1, 0) } };
+const DENT_GLSL = `uniform vec4 uDent;
+float dentAt(vec2 xz) { return uDent.w <= 0.0 ? 0.0 : uDent.w * (1.0 - smoothstep(uDent.z * 0.35, uDent.z, distance(xz, uDent.xy))); }`;
+/** the sheet top: displaced down by the dent */
+function dentDisplace(m: THREE.MeshStandardMaterial) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uDent = DENT.uDent;
+    sh.vertexShader = sh.vertexShader
+      .replace('void main() {', `${DENT_GLSL}\nvoid main() {`)
+      // the dent's slope tilts the normal (the sheet's geometry is world-aligned: y up)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+  { vec2 q = (modelMatrix * vec4(position, 1.0)).xz; float e = 0.004;
+    objectNormal = normalize(vec3((dentAt(q + vec2(e, 0.0)) - dentAt(q - vec2(e, 0.0))) / (2.0 * e), 1.0, (dentAt(q + vec2(0.0, e)) - dentAt(q - vec2(0.0, e))) / (2.0 * e))); }`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  { vec4 wp = modelMatrix * vec4(transformed, 1.0); transformed.y -= dentAt(wp.xz); }`);
+  };
+  m.customProgramCacheKey = () => 'dent-displace';
+}
+/** the boxes under the sheet top: cut away above the dent's surface */
+function dentCut(m: THREE.MeshStandardMaterial, topY: number) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uDent = DENT.uDent;
+    sh.vertexShader = sh.vertexShader
+      .replace('void main() {', 'varying vec3 vDentW;\nvoid main() {')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vDentW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `${DENT_GLSL}
+varying vec3 vDentW;
+void main() {
+  { float d = dentAt(vDentW.xz); if (d > 0.0005 && vDentW.y > ${topY.toFixed(5)} - d - 0.0006) discard; }`);
+  };
+  m.customProgramCacheKey = () => 'dent-cut';
+}
+
 function roundedRect(w: number, h: number, r: number, x = -w / 2, y = -h / 2): THREE.Shape {
   const s = new THREE.Shape();
   s.moveTo(x + r, y);
@@ -138,9 +179,23 @@ export function buildBed(): THREE.Group {
     z += len + gap;
   }
   // a fitted sheet over the top, tucked down the sides
-  const sheet = rbox(W + 0.006, 0.035, total + 0.006, 0.016, MAT.sheet);
+  const sheetTop = top - 0.013 + 0.0175;
+  const cutSheet = MAT.sheet.clone(), cutMattress = MAT.mattress.clone();
+  dentCut(cutSheet, sheetTop + 0.0004);
+  dentCut(cutMattress, sheetTop + 0.0004);
+  g.traverse((o) => { if (o.name === 'mattress') (o as THREE.Mesh).material = cutMattress; });
+  const sheet = rbox(W + 0.006, 0.035, total + 0.006, 0.016, cutSheet);
   sheet.position.set(0, top - 0.013, 0);
-  g.add(sheet);
+  // its top as a dense surface that can dent (1 cm grid, inside the rounded edges)
+  const topMat = MAT.sheet.clone();
+  dentDisplace(topMat);
+  const topGeo = new THREE.PlaneGeometry(W - 0.03, total - 0.03, Math.round((W - 0.03) / 0.01), Math.round((total - 0.03) / 0.01));
+  topGeo.rotateX(-Math.PI / 2);
+  const sheetTopMesh = new THREE.Mesh(topGeo, topMat);
+  sheetTopMesh.position.set(0, sheetTop + 0.0004, 0);
+  sheetTopMesh.receiveShadow = true;
+  sheetTopMesh.name = 'sheet-top';
+  g.add(sheet, sheetTopMesh);
 
   // ---------- deck and chassis
   const deckY = top - t - 0.02;
@@ -236,6 +291,10 @@ export class FoleyKit {
   private tubeMat = new THREE.MeshPhysicalMaterial({ color: '#f3e7bd', roughness: 0.2, transmission: 0.3, transparent: true, opacity: 0.85, clearcoat: 0.6 });
   readonly bagPort: THREE.Vector3;
   private static readonly BAG = { w: 0.2, h: 0.27, d: 0.035 };
+  /** the drainage tube's radius (m) */
+  static readonly R = 0.0035;
+  /** the routed centreline (world), kept for fitting it under the gown */
+  private path: THREE.Vector3[] = [];
   private yTop: number;
 
   constructor() {
@@ -297,7 +356,7 @@ export class FoleyKit {
    */
   connect(meatus: THREE.Vector3, dir: THREE.Vector3, height?: (x: number, z: number) => number | null) {
     if (this.tube) { this.group.remove(this.tube); this.tube.geometry.dispose(); }
-    const R = 0.0045, LIFT = R + 0.0015, top = BED.mattressTop + R + 0.001;
+    const R = FoleyKit.R, LIFT = R + 0.0015, top = BED.mattressTop + R + 0.001;
     const p0 = this.bagPort.clone(), d = dir.clone().normalize();
     const out = meatus.clone().addScaledVector(d, 0.014);
     const h = (x: number, z: number) => (height ? height(x, z) : null);
@@ -357,9 +416,33 @@ export class FoleyKit {
         }
       }
     }
-    this.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 220, R, 12, false), this.tubeMat);
+    this.path = pts;
+    this.build(pts);
+  }
+
+  private build(pts: THREE.Vector3[]) {
+    if (this.tube) { this.group.remove(this.tube); this.tube.geometry.dispose(); }
+    this.tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 220, FoleyKit.R, 12, false), this.tubeMat);
     this.tube.castShadow = true;
     this.tube.name = 'catheter';
     this.group.add(this.tube);
+  }
+
+  /**
+   * Keep the tube under the gown: where the cloth (its lowest height over a point, world) is
+   * less than the tube's top plus 2 mm above it, the tube goes down. The skin is at least 12 mm
+   * under the cloth, so there is room between them.
+   */
+  under(cloth: (x: number, z: number) => number | null) {
+    if (!this.path.length) return;
+    const pts = this.path.map((p) => p.clone());
+    let n = 0;
+    for (let i = 2; i < pts.length; i++) {
+      const c = cloth(pts[i].x, pts[i].z);
+      if (c == null) continue;
+      const max = c - FoleyKit.R - 0.002;
+      if (pts[i].y > max) { pts[i].y = Math.max(BED.mattressTop + FoleyKit.R, max); n++; }
+    }
+    if (n) this.build(pts);
   }
 }
