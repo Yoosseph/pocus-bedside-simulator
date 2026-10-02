@@ -19,6 +19,7 @@
  */
 import * as THREE from 'three';
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
+import { fitHands } from './hands.mjs';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
@@ -445,6 +446,7 @@ export async function buildFemale({ atlasF, chunksF, atlasM, chunksM, partArrays
   }
   // arm rings: shoulder joint → elbow → wrist (his from the bones; hers from the posed arm's
   // joints, the forearm's length in his proportion)
+  const joints = {};
   for (const [side, s] of [['Right', 1], ['Left', -1]]) {
     const hum = byNameM(`${side} humerus`).P, rad = byNameM(`${side} radius`).P;
     const shM = V(extreme(hum, [0, 0, 1])).add(new THREE.Vector3(0, 0, -0.025)), elM = V(extreme(hum, [0, 0, -1])).add(new THREE.Vector3(0, 0, 0.015)), wrM = V(extreme(rad, [0, 0, -1]));
@@ -456,6 +458,7 @@ export async function buildFemale({ atlasF, chunksF, atlasM, chunksM, partArrays
       rM.forEach((p, i) => add(p, rH[i], 'arm'));
     }
     add(elM, elH, 'arm'); add(wrM, wrH, 'arm');
+    joints[s] = { elM, wrM, elH, forearmH: a.forearm.clone(), armLenH: shH.distanceTo(elH), armLenM: shM.distanceTo(elM) };
   }
   // head rings: C3 → top of the head
   {
@@ -535,6 +538,19 @@ export async function buildFemale({ atlasF, chunksF, atlasM, chunksM, partArrays
     // HRA's "heart left ventricle" etc. are the chambers' walls, not BodyParts3D's cavities
     if (p.system === 'cardiac' && parts[parts.length - 1].style === 'cavity') parts[parts.length - 1].style = 'heart';
   }
+  // the hands: placed rigidly in hers (hands.mjs), blended into the spline across the wrist
+  const hands = fitHands({ skinM, skinH, armSideH: armsH.side, armWeightH: armsH.weight, joints, log });
+  const hq = [0, 0, 0];
+  const warp = (x, y, z, o) => {
+    f(x, y, z, o);
+    for (const s of [1, -1]) {
+      const w = hands[s].weight(x, y, z);
+      if (w <= 0) continue;
+      hands[s].map(x, y, z, hq);
+      o[0] += (hq[0] - o[0]) * w; o[1] += (hq[1] - o[1]) * w; o[2] += (hq[2] - o[2]) * w;
+    }
+    return o;
+  };
   const t1 = Date.now();
   let nv = 0;
   for (const p of atlasM.parts) {
@@ -543,8 +559,8 @@ export async function buildFemale({ atlasF, chunksF, atlasM, chunksM, partArrays
     const P = g.P, N = g.N, q = [0, 0, 0], q2 = [0, 0, 0], eps = 0.002;
     for (let i = 0; i < P.length; i += 3) {
       const x = P[i], y = P[i + 1], z = P[i + 2];
-      f(x, y, z, q);
-      f(x + N[i] * eps, y + N[i + 1] * eps, z + N[i + 2] * eps, q2);
+      warp(x, y, z, q);
+      warp(x + N[i] * eps, y + N[i + 1] * eps, z + N[i + 2] * eps, q2);
       P[i] = q[0]; P[i + 1] = q[1]; P[i + 2] = q[2];
       const nx = q2[0] - q[0], ny = q2[1] - q[1], nz = q2[2] - q[2], l = Math.hypot(nx, ny, nz) || 1;
       N[i] = nx / l; N[i + 1] = ny / l; N[i + 2] = nz / l;
