@@ -57,6 +57,9 @@ const STATES = [
   { name: 'right-flank-isolate-desktop', viewport: DESKTOP, act: (a) => { a.selectRegion('right-flank'); a.toggleIsolate(); }, us: true },
   // "Reset view" from an inspected region with the camera moved: must equal the opening view
   { name: 'reset-desktop', viewport: DESKTOP, act: (a) => { a.selectRegion('left-flank'); a.setLayer('skin', true); a.resetView(); } },
+  // "Reset view" after the region has opened (probe on, cut-away compiled in): the body must be
+  // whole again — the shot fails if any layer still carries the cut-away
+  { name: 'reset-after-region-desktop', viewport: DESKTOP, enter: 'right-flank', act: (a) => a.resetView(), noCut: true },
   // the gown is on by default; this is the body without it
   { name: 'bedside-nogown-desktop', viewport: DESKTOP, act: (a) => a.toggleGown() },
   // the Foley toggle in the Layers panel (the reset between states takes it out again)
@@ -108,6 +111,10 @@ for (const list of groups.values()) {
       b.actions.bedside(); b.actions.resetLayers(); b.actions.select(null);
       b.store.setState({ isolate: false, nearest: null, peelDepth: 4 });
     });
+    if (s.enter) {
+      await page.evaluate((id) => window.__bedside.actions.selectRegion(id), s.enter);
+      await page.waitForFunction(() => { const st = window.__bedside.getState(); return st.usReady && st.nearest && window.__bedside.engine.probe.group.visible; }, null, { timeout: 180_000 });
+    }
     if (s.act) await page.evaluate(`(${s.act.toString()})(window.__bedside.actions)`);
     await page.waitForTimeout(200);
     await page.waitForFunction(() => window.__bedside.engine.idle, null, { timeout: 120_000 });
@@ -123,6 +130,10 @@ for (const list of groups.values()) {
       return { region: st.region, cam: c.position.toArray().map((v) => +v.toFixed(3)), hScroll: scroll,
         nearest: st.nearest?.view ? `${st.nearest.view.id} ${st.nearest.stars}*` : st.nearest ? 'none' : '', sim: e.sim ? `s=${e.sim.s.toFixed(3)} res=${JSON.stringify(e.sim.residualMm)}` : '' };
     });
+    if (s.noCut) {
+      const cut = await page.evaluate(() => [...window.__bedside.engine.anatomy.layers.values()].filter((l) => l.cut.value > 0 || 'ANATOMY_CUT' in (l.mesh.material.defines ?? {})).map((l) => l.id));
+      if (cut.length) errors.push(`cut-away still on after reset: ${cut.join(', ')}`);
+    }
     const ok = errors.length === 0 && !info.hScroll;
     if (!ok) failed++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${s.name.padEnd(30)} ${((Date.now() - t0) / 1000).toFixed(1)}s  region=${info.region} cam=${info.cam.join(',')}${info.nearest ? ' view=' + info.nearest : ''}${info.hScroll ? ' HORIZONTAL SCROLL' : ''}`);
