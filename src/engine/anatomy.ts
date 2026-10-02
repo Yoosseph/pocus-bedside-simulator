@@ -36,7 +36,7 @@ export interface PartHit {
   layer: LayerId;
 }
 
-const STATE = { VISIBLE: 0, HIGHLIGHT: 1, EXEMPT: 2 } as const;
+const STATE = { VISIBLE: 0, HIGHLIGHT: 1, EXEMPT: 2, REPLACED: 3 } as const;
 
 export class Anatomy {
   readonly root = new THREE.Group();
@@ -178,8 +178,9 @@ float anNoise(vec3 x) {
 void main() {
   float cutD = 2.0;
 #ifdef ANATOMY_CUT
-  // only a layer being cut is compiled with discard (it costs the early depth test)
-  if (vState.z < 0.5) {
+  // only a layer being cut (or holding parts the engine's solids replace in the cut) is compiled
+  // with discard (it costs the early depth test)
+  if (vState.z < 0.5 && (uCut > 0.5 || vState.w > 0.5)) {
     cutD = distance(vBodyPos, uCutCenter) / uCutRadius;
     if (cutD < 1.0) discard;
   }
@@ -255,11 +256,28 @@ void main() {
     return this.state[i * 4 + STATE.VISIBLE] > 0.5;
   }
 
+  /** layers holding parts that the engine's solids replace inside the cut (setReplaced) */
+  private replacedLayers = new Set<LayerId>();
+
+  /**
+   * Parts the engine's own solids stand in for inside the cut-away (the ribs on the flanks):
+   * removed inside the cut sphere even when their layer is not cut.
+   */
+  setReplaced(keys: Set<string>) {
+    this.replacedLayers.clear();
+    this.manifest.parts.forEach((p, i) => {
+      const on = keys.has(p.key);
+      this.state[i * 4 + STATE.REPLACED] = on ? 1 : 0;
+      if (on) this.replacedLayers.add(p.layer);
+    });
+    this.flush();
+  }
+
   /** cut-away on a layer: everything of it inside the sphere is removed (in body RAS) */
   setCut(layers: Set<LayerId>, center: THREE.Vector3 | null, radius: number) {
     for (const e of this.layers.values()) {
-      const on = !!center && layers.has(e.id);
-      e.cut.value = on ? 1 : 0;
+      e.cut.value = center && layers.has(e.id) ? 1 : 0;
+      const on = !!center && (layers.has(e.id) || this.replacedLayers.has(e.id));
       // presence of the define, not its value: it is set to '' and '' is falsy (that bug left the
       // cut-away compiled in after leaving a region)
       const m = e.mesh.material, has = !!m.defines && 'ANATOMY_CUT' in m.defines;
@@ -328,6 +346,41 @@ void main() {
     return true;
   }
 
+  /**
+   * Deform one part vertex by vertex (from its original vertices): `f` rewrites each position and
+   * normal in place (body RAS). For parts that follow a moved organ only partly — the renal
+   * vessels and the ureter near the kidney. null restores the part.
+   */
+  warpPart(key: string, f: ((p: THREE.Vector3, n: THREE.Vector3) => void) | null) {
+    const part = this.part(key), e = part && this.layers.get(part.layer);
+    const r = e?.ranges.get(key);
+    if (!e || !r) return false;
+    const g = e.mesh.geometry, pos = g.getAttribute('position') as THREE.BufferAttribute, nor = g.getAttribute('normal') as THREE.BufferAttribute;
+    let o = this.original.get(key);
+    if (!o) {
+      o = { p: (pos.array as Float32Array).slice(r.start * 3, (r.start + r.count) * 3), n: (nor.array as Float32Array).slice(r.start * 3, (r.start + r.count) * 3) };
+      this.original.set(key, o);
+    }
+    const v = new THREE.Vector3(), n = new THREE.Vector3();
+    for (let i = 0; i < r.count; i++) {
+      v.fromArray(o.p, i * 3); n.fromArray(o.n, i * 3);
+      if (f) f(v, n);
+      v.toArray(pos.array as Float32Array, (r.start + i) * 3);
+      n.toArray(nor.array as Float32Array, (r.start + i) * 3);
+    }
+    pos.needsUpdate = true;
+    nor.needsUpdate = true;
+    g.computeBoundingSphere();
+    g.computeBoundingBox();
+    (g as THREE.BufferGeometry & { boundsTree?: { refit(): void } }).boundsTree?.refit();
+    return true;
+  }
+
+  /** a part's original vertices (before any move), or the current ones if never moved */
+  originalVertices(key: string): Float32Array | null {
+    return this.original.get(key)?.p.slice() ?? this.partVertices(key);
+  }
+
   // ------------------------------------------------------------------ picking
   /** build the raycast acceleration structure of a layer (call when idle) */
   prepareRaycast(id: LayerId) {
@@ -351,7 +404,7 @@ void main() {
       const i = attr.getX(h.face.a);
       if (!this.isPartShown(i)) continue;
       const entry = this.layers.get(mesh.userData.layer as LayerId)!;
-      if (entry.cut.value > 0.5 && this.state[i * 4 + STATE.EXEMPT] < 0.5) {
+      if ((entry.cut.value > 0.5 || this.state[i * 4 + STATE.REPLACED] > 0.5) && this.state[i * 4 + STATE.EXEMPT] < 0.5) {
         local.copy(h.point).applyMatrix4(inv);
         if (local.distanceTo(this.uniforms.uCutCenter.value) < this.uniforms.uCutRadius.value) continue;
       }

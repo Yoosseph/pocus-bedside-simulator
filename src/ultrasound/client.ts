@@ -2,7 +2,7 @@
  * The one thin typed adapter between the app and Yuriy's engine, which runs unchanged in a
  * Web Worker (engine.worker.ts). The main thread never waits on it: every call is a promise.
  */
-import type { EngineGeometry, EngineCase, EngineWindow, FrameResult, InitResult, NearestResult, PoseInfo, ProbeState, Quality, V3, WorkerRequest } from './types';
+import type { EngineGeometry, EngineSolids, EngineCase, EngineWindow, FrameResult, InitResult, NearestResult, PoseInfo, ProbeState, Quality, V3, WorkerRequest } from './types';
 
 type Pending = { resolve: (v: any) => void; reject: (e: Error) => void };
 
@@ -62,6 +62,9 @@ export class EngineClient {
   }
   geometry(grid: { win: EngineWindow; u: number; v: number }[]) {
     return this.call<EngineGeometry>({ type: 'geometry', grid });
+  }
+  solids() {
+    return this.call<EngineSolids>({ type: 'solids' });
   }
   setCase(c: Partial<EngineCase>) {
     return this.call<EngineCase>({ type: 'setCase', c });

@@ -20,6 +20,7 @@ type ProbeState = import('./types').ProbeState;
 type Quality = import('./types').Quality;
 type V3 = import('./types').V3;
 type WorkerRequest = import('./types').WorkerRequest;
+type EngineSolids = import('./types').EngineSolids;
 
 const scope = self as unknown as DedicatedWorkerGlobalScope & { TEE: any };
 
@@ -166,6 +167,60 @@ function geometry(grid: { win: EngineWindow; u: number; v: number }[]) {
   return { skin, kidneyRight: kid('right'), kidneyLeft: kid('left'), bladder: { c: v3(b.c), ax: v3(b.ax), mL: b.mL } };
 }
 
+/**
+ * The engine's ribs, bladder, balloon and shaft as geometry, so the 3D cut-away shows what the
+ * image is computed from. Read from the engine's own functions; every rib sample is checked
+ * against the engine's classifier (a rib band where Body.foreground answers RIB).
+ */
+function solids(): EngineSolids {
+  const B = T.Body, P = B.P, DEG = Math.PI / 180, mid = (P.dFat + P.ribDeep) / 2;
+  const ribs: EngineSolids['ribs'] = [];
+  for (let k = 0; k < P.ribN + P.ribLowN; k++) {
+    for (const side of [1, -1] as const) {
+      let pts: number[] = [];
+      const flush = () => { if (pts.length >= 24) ribs.push({ k, side, pts }); pts = []; };
+      for (let aphi = 0; aphi <= 165; aphi += 1.5) {
+        const phiDeg = side * aphi, phi = phiDeg * DEG, dx = P.AX * Math.sin(phi);
+        let z: number;
+        if (k < P.ribN) {
+          const zA = P.ribZ0 - k * P.ribPitch - P.ribSlope * Math.abs(dx);
+          z = B.by(zA) * Math.cos(phi) > -30 ? zA : B.ribAt(k, dx, phiDeg);
+        } else z = B.ribAt(k, dx, phiDeg);
+        const s = B.surfaceAt(phi, z), p = s.p, n = s.n;
+        const code = B.foreground(p[0] + n[0] * mid, p[1] + n[1] * mid, p[2] + n[2] * mid);
+        if (!code || (code & 255) !== B.SID.RIB) { flush(); continue; }
+        const at = (d: number, dz: number) => [p[0] + n[0] * d, p[1] + n[1] * d, p[2] + n[2] * d + dz];
+        pts.push(...at(P.dFat, P.ribHalf), ...at(P.dFat, -P.ribHalf), ...at(P.ribDeep, -P.ribHalf), ...at(P.ribDeep, P.ribHalf));
+      }
+      flush();
+    }
+  }
+  const b = T.Renal.bladder();
+  let bladder: EngineSolids['bladder'] = null;
+  if (b) {
+    // the lumen (shapeQ = 1) along rays from the centre, and the outer wall `wall` mm beyond it
+    const rows = 28, cols = 48, lumen: number[] = [], outer: number[] = [];
+    for (let i = 0; i <= rows; i++) {
+      const th = (Math.PI * i) / rows;
+      for (let j = 0; j < cols; j++) {
+        const ph = (2 * Math.PI * j) / cols;
+        const d = [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)];
+        let lo = 0, hi = 2 * b.br;
+        for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (T.Renal.shapeQ(b, b.c[0] + d[0] * m, b.c[1] + d[1] * m, b.c[2] + d[2] * m) <= 1) lo = m; else hi = m; }
+        const r = (lo + hi) / 2;
+        lumen.push(b.c[0] + d[0] * r, b.c[1] + d[1] * r, b.c[2] + d[2] * r);
+        outer.push(b.c[0] + d[0] * (r + b.wall), b.c[1] + d[1] * (r + b.wall), b.c[2] + d[2] * (r + b.wall));
+      }
+    }
+    bladder = { rows, cols, lumen, outer, mL: b.mL, shape: b.shape };
+  }
+  return {
+    ribs, bladder,
+    balloon: b?.balloon ? { c: v3(b.balloon.c), r: b.balloon.r } : null,
+    shaft: b?.shaft ? { a: v3(b.shaft.a), b: v3(b.shaft.b), r: b.shaft.r } : null,
+  };
+}
+
 /** a drag step: locate the skin point, then a coarse image of the probe there */
 async function drag(req: Extract<WorkerRequest, { type: 'drag' }>, gen: number) {
   const { u, v } = locate(req.win, req.point, req.state.v);
@@ -206,6 +261,7 @@ scope.onmessage = (ev: MessageEvent<{ rid: number; req: WorkerRequest }>) => {
         case 'pose': { const p = T.TTE.pose(req.win, req.state); result = p ? poseInfo(p) : null; break; }
         case 'locate': result = locate(req.win, req.point, req.v); break;
         case 'geometry': result = geometry(req.grid); break;
+        case 'solids': result = solids(); break;
         case 'drag':
           if (gen !== frameGen) { result = { superseded: true }; break; }
           result = await drag(req, gen);
