@@ -8,6 +8,7 @@ export function LayersPanel() {
   const loaded = useApp((s) => s.loaded);
   const open = useApp((s) => s.layersOpen);
   const selected = useApp((s) => s.selected);
+  const foley = useApp((s) => s.foley);
   return (
     <section className={`panel layers ${open ? 'open' : ''}`} aria-label="Anatomy layers">
       <button type="button" className="layers-toggle" onClick={() => actions.toggleLayersSheet()} aria-expanded={open}>
@@ -35,6 +36,25 @@ export function LayersPanel() {
               </button>
             </li>
           ))}
+        </ul>
+        <div className="panel-head equipment-head">
+          <h2 className="panel-title">Equipment</h2>
+        </div>
+        <ul className="layer-list">
+          <li>
+            <button
+              type="button"
+              className={`layer ${foley ? 'on' : ''}`}
+              aria-pressed={foley}
+              onClick={() => actions.toggleFoley()}
+              title={foley ? 'Remove the Foley catheter' : 'Put in a Foley catheter (the balloon shows in the bladder image)'}
+            >
+              <span className="depth" />
+              <span className="swatch" style={{ background: '#e5bd3e' }} />
+              <span className="layer-name">Foley catheter</span>
+              <Icon name={foley ? 'eye' : 'eye-off'} />
+            </button>
+          </li>
         </ul>
         <div className="peel-row">
           <button type="button" className="btn" onClick={() => actions.peel()} title="Remove the outermost visible layer (P)">
