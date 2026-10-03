@@ -34,10 +34,13 @@ Touch: hold the probe with one finger, turn it with a second (two-finger twist).
 
 ## Deploy (Vercel)
 
-The engine in `js/` is proprietary (`LICENSE.txt`) and is served as `/engine/*.js`, so the site
-must not be public. `middleware.ts` puts every request behind HTTP Basic auth:
+The site is a public demo. Everything the browser runs is downloadable by visitors, including the
+engine in `js/` (served unchanged as `/engine/*.js`); it stays proprietary under `LICENSE.txt`
+(the protection is the licence, not the site). `middleware.ts` can still put the site behind a
+login:
 
 1. Import the GitHub repo in Vercel (framework Vite; `vercel.json` sets `npm run build` → `dist/`).
-2. Project → Settings → Environment Variables: `SITE_PASSWORD` (required) and `SITE_USER`
-   (optional, default `trainee`). Without `SITE_PASSWORD` the site answers 503 (fails closed).
-3. Deploy, open the URL, log in with the user and password.
+2. Deploy. The site is public by default.
+3. Optional password: Project → Settings → Environment Variables: `SITE_PASSWORD` and `SITE_USER`
+   (default `trainee`), then redeploy. With `SITE_PASSWORD` set, `middleware.ts` asks every
+   request for that login (HTTP Basic auth); remove it and redeploy to make the site public again.

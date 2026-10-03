@@ -1,11 +1,10 @@
 /**
- * Vercel Routing Middleware: the whole site behind a password (HTTP Basic auth).
+ * Vercel Routing Middleware: an optional password (HTTP Basic auth) on the whole site.
  *
- * The ultrasound engine (js/, served as /engine/*.js) is Yuriy's proprietary code
- * (LICENSE.txt): a public deployment would hand it to anyone with the URL. So every request,
- * the engine files and the models included, needs the password set in the Vercel project's
- * environment variables SITE_USER and SITE_PASSWORD. Without them the site answers 503: it
- * fails closed, never open.
+ * The site is a public demo (Yoseph, 3 Oct 2026): with no SITE_PASSWORD in the Vercel project's
+ * environment variables every request goes through. Set SITE_PASSWORD (and optionally
+ * SITE_USER, default `trainee`) to put every request — engine files and models included —
+ * behind a login again.
  */
 import { next } from '@vercel/functions';
 
@@ -13,7 +12,7 @@ export const config = { runtime: 'nodejs' };
 
 export default function middleware(request: Request) {
   const user = process.env.SITE_USER ?? 'trainee', pass = process.env.SITE_PASSWORD;
-  if (!pass) return new Response('Not configured: set SITE_PASSWORD in the Vercel project.', { status: 503 });
+  if (!pass) return next();
   const auth = request.headers.get('authorization') ?? '';
   if (auth.startsWith('Basic ')) {
     const [u, ...rest] = Buffer.from(auth.slice(6), 'base64').toString('utf8').split(':');

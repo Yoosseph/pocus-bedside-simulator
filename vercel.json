@@ -4,8 +4,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "headers": [
-    { "source": "/models/(.*)", "headers": [{ "key": "Cache-Control", "value": "private, max-age=86400" }] },
-    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "private, max-age=31536000, immutable" }] },
-    { "source": "/engine/(.*)", "headers": [{ "key": "Cache-Control", "value": "private, no-cache" }] }
+    { "source": "/models/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] },
+    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/engine/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, no-cache" }] }
   ]
 }
