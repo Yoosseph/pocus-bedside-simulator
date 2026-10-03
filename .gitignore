@@ -6,3 +6,4 @@ dist/
 tools/pipeline/raw/
 tools/pipeline/.cache/
 __pycache__/
+Claude outputs/
