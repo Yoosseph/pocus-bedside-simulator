@@ -244,8 +244,11 @@ Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`,
   `public`.
 - Layout: desktop, tablet, 390 px phone; no horizontal scroll in tested states.
 - Engine untouched: `verify.js` all views pass (2 known warnings), `test-coach.js` 73/73,
-  `engine-lock.js` unchanged (14 files). `npm test` 14 tests (incl. the alignment test for
-  both bodies), `tsc` clean, build OK, 32 screenshot states OK (2 Oct, `npm run shots`).
+  `engine-lock.js` unchanged (14 files + the scans' 24). `npm test` 22 tests (incl. the
+  alignment test for both bodies and the scans' regions against their engines), `tsc` clean,
+  build OK, 46 screenshot states OK (4 Oct, `npm run shots`, 12 of them the scans'); the renal
+  states pixel-compared with the run before the scans: identical except the dock's new scan
+  row (and the "Live" dot's pulse). `npm run scans:verify`: all four scans same as their apps.
 Not yet: measured on a real GPU; deployed; her armpit skin (blended by the arm lowering).
 
 ## Decisions (Y = Yoseph, A = agent)
