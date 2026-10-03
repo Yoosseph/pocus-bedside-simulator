@@ -1,0 +1,7 @@
+R1 — required rendered landmarks and physical plane pass
+R2 — required rendered landmarks and physical plane pass
+R3 — required rendered landmarks and physical plane pass
+L1 — required rendered landmarks and physical plane pass
+L2 — required rendered landmarks and physical plane pass
+L3 — required rendered landmarks and physical plane pass
+All six views pass. 194 checks passed.

@@ -1,0 +1,8 @@
+{
+  "id": "dvt",
+  "name": "DVT",
+  "source": "thefyuriy/DVT-sim v0.5 (a99c3f8)",
+  "namespace": "TEE",
+  "files": ["vec", "anatomy", "leg", "echo", "tte", "windows", "views", "canonical", "ladder"],
+  "shared": ["vec", "anatomy"]
+}

@@ -1,0 +1,8 @@
+{
+  "id": "lung",
+  "name": "Lung",
+  "source": "thefyuriy/lung-POCUS v0.10 (a23615c)",
+  "namespace": "TEE",
+  "files": ["vec", "lung", "basal", "echo", "phenotypes"],
+  "shared": ["vec"]
+}

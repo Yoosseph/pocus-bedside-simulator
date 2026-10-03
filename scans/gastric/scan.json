@@ -1,0 +1,8 @@
+{
+  "id": "gastric",
+  "name": "Gastric",
+  "source": "thefyuriy/gastric-simulator v0.7 (a3f084e)",
+  "namespace": "TEE",
+  "files": ["vec", "anatomy", "body", "gastric", "echo", "tte", "windows", "views", "canonical", "cases"],
+  "shared": ["vec", "echo", "tte"]
+}

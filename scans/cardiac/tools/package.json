@@ -1,0 +1,4 @@
+{
+  "//": "The engine proof tools are CommonJS; the app root is an ES module package.",
+  "type": "commonjs"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "cardiac",
+  "name": "Cardiac",
+  "source": "thefyuriy/pocus-simulator v0.11 (5fb42cd)",
+  "namespace": "TEE",
+  "files": ["vec", "anatomy", "body", "echo", "tte", "views", "canonical"],
+  "shared": ["vec"]
+}

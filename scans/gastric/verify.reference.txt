@@ -1,0 +1,32 @@
+— views —
+ok   ant-sag-sup  basic    supine robust 30/30  shadow 18%  centre clear  nearest=ant-sag-sup
+ok   ant-sag-rld  basic    rld    robust 30/30  shadow 17%  centre clear  nearest=ant-sag-rld
+ok   ant-ivc      advanced supine robust 28/30  shadow 23%  centre clear  nearest=ant-ivc
+ok   ant-trans    advanced supine robust 30/30  shadow  0%  centre clear  nearest=ant-trans
+ok   body-lsc     advanced supine robust 30/30  shadow 20%  centre clear  nearest=body-lsc
+ok   pyl-duod     advanced supine robust 30/30  shadow  7%  centre clear  nearest=pyl-duod
+— case model —
+ok   rendered antral area within 5 % of the designed area across 46 case renderings (worst 0.2 % at fluid 100 mL/60y supine)
+ok   grade: 0 mL is Grade 0 at every age
+ok   grade: 50 mL is Grade 1 at every age
+ok   grade: 100 mL is Grade 1 at 40 and Grade 2 at 60
+ok   grade: 200 and 400 mL are Grade 2 at every age
+ok   grade: solid content counts as full
+ok   floor: 0 mL at age 20 renders at the floor, not at a negative area
+ok   secretions (v0.6): a fasting stomach with 15 mL is Grade 1, at the floor, fluid in RLD only
+ok   secretions: 0 mL stays Grade 0, dry in both positions
+ok   Grade 1 case: supine shows a sliver of secretions, RLD shows the fluid
+ok   antrum at the aorta level (4.5 cm²) is well over the pylorus at the IVC level (2.2 cm²)
+ok   formula: 100 mL at 40 y → 8.51 cm² in RLD
+ok   formula: 50 mL/80 y → 8.59 cm²; 400 mL/40 y → 29.05 cm²
+— feedback quantities —
+ok   shadow fraction is counted: 26 % of the wedge over colon gas
+ok   centre ray blocked at 30.5 mm over colon gas
+ok   centre ray clear to 80 mm at the supine canonical state
+ok   a footprint over the colon does not pass the supine antral view
+ok   a stored RLD pose renders the RLD antrum after the supine plane was rendered (17.54 vs 17.54 cm²)
+raster interactive 66.7 ms/frame
+raster settled     333.3 ms/frame
+6/6 views shown to the learner (2 basic + 4 advanced)
+dist/ is current (built from all 22 published sources)
+all views pass (0 warnings)
