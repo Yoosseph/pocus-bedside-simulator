@@ -67,10 +67,12 @@ Source zips (Yoseph): gastric-simulator v0.7 (a3f084e), pocus-simulator (cardiac
   scan's markers only. The "All" tab (Yoseph, 4 Oct) shows every scan's regions at once, grouped
   per scan, and every marker on the body (labels stacked so they don't cover each other); while
   a region is open with All, the dock keeps only that scan's group. The app opens on All
-  (Yoseph, 4 Oct; `store.dockScan`). Dock look: scan tabs in a grey track, the chosen one a
-  solid accent pill (regions keep the dark pill); each All group in its own tinted card with
-  its scan name in accent mono; darker region text (`--dock-ink`). Seen: desktop, tablet
-  (key hints hidden, dock kept clear of Reset view), phone.
+  (Yoseph, 4 Oct; `store.dockScan`). The dock is a column on the right (Yoseph, 4 Oct: "move it
+  to the right … stack it above each other"; was a bar at the bottom): Bedside, the scan filter
+  as a 3×2 pill grid (chosen one solid accent; regions keep the dark pill), then each scan's
+  regions stacked in a tinted card under its name. Inspecting: it sits left of the ultrasound
+  panel. Tablet: 200 px, no key hints. Phone (≤ 680 px): still the bottom bar (CSS grid over the
+  same markup). Seen: desktop, tablet, phone, bedside and inspecting.
 - Site name: "Temporary Placeholder Name" (Yoseph, 4 Oct: no name decided yet): `index.html`
   title, top-bar brand, Basic-auth realm, README. The brand subtitle reads "All scans · pick a
   region" on All.
