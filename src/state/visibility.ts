@@ -14,6 +14,8 @@ export interface VisibilityContext {
   /** the gown is on: the external genitalia are not drawn at all (the gown covers them too,
    * but with the skin off the camera could look under it) */
   gown?: boolean;
+  /** an arm hidden as well (the patient is turned on its side: the upper arm is raised out of the way) */
+  hideArm?: 'right' | 'left' | null;
 }
 
 /** external genitalia and pubic hair (hidden while the gown is on) */
@@ -23,7 +25,8 @@ export const GENITAL = /penis|glans|scrot|testis|epididym|spermatic cord|pubic h
 /** a predicate for the parts shown (layer visibility is applied per layer mesh, not here) */
 export function partFilter(ctx: VisibilityContext): (p: Pick<PartInfo, 'key' | 'arm' | 'name'>) => boolean {
   const covered = ctx.gown ? (p: Pick<PartInfo, 'name'>) => GENITAL.test(p.name) : () => false;
-  if (!ctx.region) return (p) => !covered(p);
+  const raised = ctx.hideArm ?? null;
+  if (!ctx.region) return (p) => !covered(p) && !(raised && p.arm === raised);
   const r = ctx.regions[ctx.region] ?? { targets: [], isolate: [] };
   const arm = REGION_BY_ID[ctx.region]?.arm;
   if (ctx.isolate) {
@@ -31,7 +34,7 @@ export function partFilter(ctx: VisibilityContext): (p: Pick<PartInfo, 'key' | '
     return (p) => keep.has(p.key) && !covered(p);
   }
   // the arm on the inspected side is moved out of the way (hidden)
-  return (p) => !(arm && p.arm === arm) && !covered(p);
+  return (p) => !(arm && p.arm === arm) && !(raised && p.arm === raised) && !covered(p);
 }
 
 /** the layers cut away around the probe while a region is inspected */

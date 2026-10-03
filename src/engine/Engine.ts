@@ -77,6 +77,8 @@ export class Engine {
   /** the other scans: each engine's alignment (engine → body RAS), its hotspot anchors, its solids */
   private scanFit = new Map<ScanId, { sim: Similarity; fit: FitResult }>();
   private scanAnchors = new Map<RegionId, { point: Vec3; normal: Vec3 }>();
+  /** every window of a region's scan, where its footprint starts ("<region>:<window>"), for the camera */
+  private winAnchors = new Map<string, { point: Vec3; normal: Vec3 }>();
   private scanSolids = new Map<ScanId, ScanSolids3D>();
   /** the alignment report for every scan (tests and the handoff read it) */
   scanReport: Record<string, { scale: number; skin: Record<string, { meanMm: number; sdMm: number; rmsMm: number; hits: number; samples: number }>; landmarksMm: Record<string, number> }> = {};
@@ -373,6 +375,16 @@ export class Engine {
       const anchor = { point: this.toRAS(point), normal: [nRAS.x, nRAS.y, nRAS.z] as Vec3 };
       this.scanAnchors.set(r.id, anchor);
       this.hotspots.add(r.id, this.toLocal(anchor.point), this.dirToLocal(anchor.normal));
+      // the region's other windows (the camera goes there when the probe does)
+      for (const w of Object.values(info.windows)) {
+        if (w.id === r.window || (scan === 'lung' && w.id !== r.window)) continue;
+        const pw = await client.pose(w.id, w.home);
+        if (!pw) continue;
+        const q = this.toWorld(engineToRAS(fit.sim, pw.surf)), m = this.dirToWorld(engineDirToRAS(fit.sim, pw.n)).normalize().negate();
+        const h2 = this.castSkin(q.clone().addScaledVector(m, 0.1), m.clone().negate(), 0.25);
+        const nn = (h2 ? h2.normal : m).clone().transformDirection(new THREE.Matrix4().copy(this.bodyRoot.matrixWorld).invert());
+        this.winAnchors.set(`${r.id}:${w.id}`, { point: this.toRAS(h2 ? h2.point : q), normal: [nn.x, nn.y, nn.z] });
+      }
     }
     this.showDrape(getState());
     // the engine takes the app's case (the store's), then its solids follow (onScanSetup)
@@ -704,6 +716,9 @@ export class Engine {
       const pos = s.positions.cardiac ?? this.us.infoFor('cardiac')?.windows[s.win]?.pos ?? 'supine';
       return pos === 'decubitus' ? ROLL.lld : 0;
     }
+    // the back of the knee: the patient on the other side, the scanned leg uppermost (the DVT
+    // app scans it with the knee bent; the 3D legs do not bend)
+    if (scan === 'dvt' && s.win === 'popliteal') return s.dvtCase.leg === 'left' ? ROLL.knee : -ROLL.knee;
     return 0;
   }
   private updateRoll(s: AppState) {
@@ -712,6 +727,9 @@ export class Engine {
     this.rollTarget = to;
     const from = this.roll;
     this.hotspots.suppressed = to !== 0;
+    this.applyVisibility(s);
+    // the camera follows the patient over, unless the learner has taken it
+    if (s.region && !this.userMoved) this.flyToRegion(s.region, 1.1);
     this.animator.run('roll', 0.9, (k) => this.setRoll(from + (to - from) * k), {
       done: () => { const last = this.us.lastFrame; if (last && getState().region) this.onFrame(last, this.us.screen?.image ?? document.createElement('canvas'), getState().scan); },
     });
@@ -749,7 +767,9 @@ export class Engine {
     if (s.dvtCase !== prev.dvtCase) void this.us.setScanCase('dvt', { ...s.dvtCase });
     if (s.lung !== prev.lung) void this.us.setScanCase('lung', { case: s.lung.case }, { probe: s.lung.probe, gain: s.lung.gain });
     if (s.gown !== prev.gown || s.region !== prev.region) this.showDrape(s);
-    if (s.region !== prev.region || s.positions !== prev.positions || s.win !== prev.win || s.scan !== prev.scan) this.updateRoll(s);
+    if (s.region !== prev.region || s.positions !== prev.positions || s.win !== prev.win || s.scan !== prev.scan || s.dvtCase !== prev.dvtCase) this.updateRoll(s);
+    // the probe went to another window of the same region: the camera follows it there
+    if (s.region && s.region === prev.region && s.win !== prev.win && !this.userMoved) this.flyToRegion(s.region, 1.1);
     if (s.dockScan !== prev.dockScan || !this.hotspots.only) this.hotspots.only = new Set(REGIONS.filter((r) => r.scan === s.dockScan).map((r) => r.id));
     if (s.region !== prev.region) {
       if (s.region) {
@@ -778,7 +798,9 @@ export class Engine {
     const a = this.anatomy;
     if (!a || !this.manifest) return;
     for (const id of LAYER_IDS) a.setLayerVisible(id, s.layers[id]);
-    const show = partFilter({ region: s.region, isolate: s.isolate, regions: this.manifest.regions, gown: s.gown });
+    // turned on its side, the patient's upper arm is raised out of the way (hidden)
+    const hideArm = this.rollTarget > 0 ? 'left' : this.rollTarget < 0 ? 'right' : null;
+    const show = partFilter({ region: s.region, isolate: s.isolate, regions: this.manifest.regions, gown: s.gown, hideArm });
     // the suprapubic window shows the engine's bladder (the case's shape and volume) instead
     const engineBladder = s.region === 'suprapubic' && !!this.solids.data?.bladder;
     const bl = engineBladder ? this.bladderKeys() : null;
@@ -963,8 +985,9 @@ export class Engine {
 
   flyToRegion(id: RegionId, duration = 1.2) {
     this.userMoved = false;
-    const a = this.anchorOf(id);
     const region = REGION_BY_ID[id];
+    const win = getState().win, other = win !== region.window ? this.winAnchors.get(`${id}:${win}`) : undefined;
+    const a = other ?? this.anchorOf(id);
     // where the patient will lie once a turn that is under way has finished
     const roll = this.rollMatrix(this.rollTarget);
     const at = (p: Vec3) => this.toLocal(p).applyMatrix4(roll);
@@ -975,8 +998,9 @@ export class Engine {
       return;
     }
     const p = at(a.point), n = along(a.normal);
-    const center = p.addScaledVector(n, -0.06);
-    const dir = along(region.frame.dir).normalize();
+    const center = p.clone().addScaledVector(n, -0.06);
+    // another window of the region: look along its skin normal, lifted toward the ceiling
+    const dir = other ? n.clone().add(new THREE.Vector3(0, 0.6, 0)).normalize() : along(region.frame.dir).normalize();
     // the ultrasound panel covers the right of a wide screen: aim a little to its left
     this.rig.focusSphere(center, region.frame.radius, { direction: dir, duration, padding: 1.05 });
   }
@@ -1265,7 +1289,7 @@ export class Engine {
 }
 
 /** how far the patient is turned for a lateral decubitus position, and about which line */
-const ROLL = { rld: (55 * Math.PI) / 180, lld: (-55 * Math.PI) / 180, pivotX: 0.17, pivotY: 0.03 };
+const ROLL = { rld: (55 * Math.PI) / 180, lld: (-55 * Math.PI) / 180, knee: (80 * Math.PI) / 180, pivotX: 0.17, pivotY: 0.03 };
 
 /** a similarity whose engine frame is shifted by d (engine mm) first: p ↦ sim(p + d) */
 function offsetSimilarity(sim: Similarity, d: V3): Similarity {

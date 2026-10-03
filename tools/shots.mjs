@@ -76,6 +76,19 @@ const STATES = [
   { name: 'case-drawer-phone', viewport: PHONE, touch: true, act: (a) => a.toggleCaseDrawer(true) },
   { name: 'suprapubic-phone', viewport: PHONE, touch: true, act: (a) => a.selectRegion('suprapubic'), us: true },
   { name: 'bedside-ao-desktop', viewport: DESKTOP, ao: true },
+  // the other scans (scans/, each in its own engine): a region of each, a position, a case
+  { name: 'scan-gastric-desktop', viewport: DESKTOP, act: (a) => a.selectRegion('epigastric'), us: true },
+  { name: 'scan-gastric-rld-desktop', viewport: DESKTOP, act: (a) => { a.selectRegion('epigastric'); window.__bedside.engine.us.goToView('ant-sag-rld', 200); }, us: true },
+  { name: 'scan-cardiac-parasternal-desktop', viewport: DESKTOP, act: (a) => a.selectRegion('parasternal'), us: true },
+  { name: 'scan-cardiac-subcostal-desktop', viewport: DESKTOP, act: (a) => a.selectRegion('subcostal'), us: true },
+  { name: 'scan-lung-right-desktop', viewport: DESKTOP, act: (a) => { a.setLung({ case: 'b', probe: 'linear' }); a.selectRegion('right-chest'); }, us: true },
+  { name: 'scan-dvt-right-desktop', viewport: DESKTOP, act: (a) => a.selectRegion('right-leg'), us: true },
+  { name: 'scan-dvt-popliteal-desktop', viewport: DESKTOP, act: (a) => { a.selectRegion('left-leg'); window.__bedside.engine.us.goToView('p5', 200); }, us: true },
+  { name: 'scan-bedside-cardiac-desktop', viewport: DESKTOP, act: (a) => a.setDockScan('cardiac') },
+  { name: 'scan-case-drawer-dvt-desktop', viewport: DESKTOP, act: (a) => { a.setDockScan('dvt'); a.toggleCaseDrawer(true); } },
+  { name: 'scan-cardiac-apical-tablet', viewport: TABLET, touch: true, act: (a) => a.selectRegion('apical'), us: true },
+  { name: 'scan-gastric-phone', viewport: PHONE, touch: true, act: (a) => a.selectRegion('epigastric'), us: true },
+  { name: 'scan-dvt-phone', viewport: PHONE, touch: true, act: (a) => a.selectRegion('right-leg'), us: true },
   // the female body (own page: ?sex=female)
   { name: 'female-bedside-desktop', viewport: DESKTOP, female: true },
   { name: 'female-bedside-skin-desktop', viewport: DESKTOP, female: true, act: (a) => a.setLayer('skin', true) },
@@ -115,12 +128,15 @@ for (const list of groups.values()) {
   await page.goto(g.ao ? `${url}${process.env.SHOT_QUERY ?? ''}` : `${url}?quality=low${g.female ? '&sex=female' : ''}`);
   await page.waitForFunction(() => window.__bedside?.getState().ready && !window.__bedside.getState().loading, null, { timeout: 300_000 });
   console.log(`     ${g.viewport.width}×${g.viewport.height}: body loaded in ${((Date.now() - tLoad) / 1000).toFixed(0)} s`);
+  // the other scans' engines start once the renal one is aligned; wait for them when a state uses one
+  if (list.some((s) => /^scan-/.test(s.name))) await page.waitForFunction(() => Object.keys(window.__bedside.engine.scanReport).length >= 4, null, { timeout: 400_000, polling: 1000 });
   for (const s of list) {
     const t0 = Date.now();
     await page.evaluate(() => {
       const b = window.__bedside;
       b.actions.bedside(); b.actions.applyPreset('normal'); b.actions.toggleCaseDrawer(false); b.actions.resetLayers(); b.actions.select(null);
       b.store.setState({ isolate: false, nearest: null, peelDepth: 4 });
+      if (b.getState().dockScan !== 'renal' || b.getState().lung.case !== 'normal') { b.actions.setDockScan('renal'); b.actions.setLung({ case: 'normal', probe: 'sector' }); b.engine.us.setPosition('gastric', 'supine'); b.engine.us.setPosition('cardiac', null); }
     });
     if (s.enter) {
       await page.evaluate((id) => window.__bedside.actions.selectRegion(id), s.enter);
