@@ -72,7 +72,7 @@ function scanCaseShort(scan: ScanId): string {
   return '';
 }
 
-const POS_LABEL: Record<string, string> = { supine: 'Supine', rld: 'Right lateral', decubitus: 'Left lateral', trend: 'Trendelenburg', knee: 'On the side, leg up' };
+const POS_LABEL: Record<string, string> = { supine: 'Supine', rld: 'Right lateral', decubitus: 'Left lateral', trend: 'Trendelenburg', knee: 'Leg up' };
 
 export class UltrasoundController {
   /** the renal engine (the app's first): the alignment, the kidneys, the bladder and the Foley */
