@@ -258,6 +258,20 @@ Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`,
   build OK, 46 screenshot states OK (4 Oct, `npm run shots`, 12 of them the scans'); the renal
   states pixel-compared with the run before the scans: identical except the dock's new scan
   row (and the "Live" dot's pulse). `npm run scans:verify`: all four scans same as their apps.
+- Stability pass (4 Oct, Yoseph: "no new functions until what we have is stable"):
+  1. Male/Female switch released nothing on the GPU and kept the old engine in memory: a
+     `prefers-reduced-motion` listener held it, and so did three.js' module-level DFG LUT
+     texture (shared by every renderer; its 'dispose' listener held the old renderer → canvas
+     → engine; found with a heap snapshot). `Engine.dispose` now removes the listener, disposes
+     every geometry/material/texture incl. the program's own uniforms (`disposeScene`), the
+     composers and contact shadow, then `renderer.forceContextLoss()`.
+  2. WebGL context loss: the toast says so, nothing is drawn while lost, and on restore three.js
+     re-uploads, the shadow is redone and the scene redraws (`onContextLost/Restored`).
+  3. A scan engine that does not start (any scan, incl. renal) shows its error while that scan
+     is active (toast + "Not running" in the panel); another scan's region clears it
+     (`UltrasoundController.fail`, per-scan `failed`). Before: console only, "Starting…" forever.
+  Checked by `npm run stability` (`tools/stability.mjs`, built app, SwiftShader): all pass; the
+  build before the fix fails "old context released" and "old engine garbage-collected".
 Not yet: measured on a real GPU; deployed; her armpit skin (blended by the arm lowering).
 
 ## Decisions (Y = Yoseph, A = agent)
@@ -347,6 +361,9 @@ committed, so the app runs without the asset pipeline.
   `CONTAIN_DEBUG=1` lists the head's offenders). The manifest records `contain`.
 - Deploy: see README "Deploy (Vercel)": import the repo and deploy (public); `SITE_PASSWORD`
   (+ optional `SITE_USER`) and a redeploy put it behind a login. Keep the GitHub repo private.
+- `npm run stability` (after build): a scan engine that fails to load, WebGL context loss and
+  restore, the old engine freed after a Male/Female switch (`only=scanfail,ctxloss,sexswitch`,
+  `dist=` another build; ~10 min on SwiftShader).
 - `npm run shots` (after build): 12 states grouped per viewport → `.checks/shots/*.png`; fails on
   page/console errors or horizontal scroll. Needs Chromium (`CHROMIUM=` or
   `PLAYWRIGHT_BROWSERS_PATH`); `SHOT_QUERY` adds URL params; `only=a,b` to batch. Headless

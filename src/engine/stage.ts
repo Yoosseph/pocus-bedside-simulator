@@ -117,6 +117,15 @@ export class ContactShadow {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   }
 
+  dispose() {
+    this.rt.dispose();
+    this.rtBlur.dispose();
+    this.depthMat.dispose();
+    this.blurH.dispose();
+    this.blurV.dispose();
+    this.quad.geometry.dispose();
+  }
+
   private blur(renderer: THREE.WebGLRenderer, amount: number) {
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.quad.material = this.blurH;
@@ -192,6 +201,12 @@ export class Pipeline {
       this.moving.addPass(new RenderPass(scene, camera));
       this.moving.addPass(new OutputPass());
     }
+  }
+
+  dispose() {
+    this.composer.dispose();
+    this.gtao.dispose();
+    this.moving?.dispose();
   }
 
   /** the render targets the scene is drawn into besides the canvas (for shader warm-up) */

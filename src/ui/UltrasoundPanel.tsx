@@ -24,6 +24,7 @@ export function UltrasoundPanel() {
   const engine = useEngine();
   const region = useApp((s) => s.region)!;
   const usReady = useApp((s) => s.usReady);
+  const usError = useApp((s) => s.usError);
   const win = useApp((s) => s.win);
   const lungProbe = useApp((s) => s.lung.probe);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -53,7 +54,7 @@ export function UltrasoundPanel() {
           <span className="eyebrow">Ultrasound · {PROBE_LABEL[probe]}</span>
           <strong>{r.label}</strong>
         </div>
-        <span className={`live ${usReady ? '' : 'wait'}`}>{usReady ? 'Live' : 'Starting…'}</span>
+        <span className={`live ${usError ? 'failed' : usReady ? '' : 'wait'}`} title={usError ?? undefined}>{usError ? 'Not running' : usReady ? 'Live' : 'Starting…'}</span>
       </div>
 
       <div className="us-screen">

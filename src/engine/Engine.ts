@@ -109,6 +109,10 @@ export class Engine {
   private bvh = new BVHBuilder();
   private perf: PerfHud | null = null;
   private disposed = false;
+  private reduceMotionQuery: MediaQueryList | null = null;
+  private onReduceMotion = (e: MediaQueryListEvent) => { this.animator.reducedMotion = e.matches; };
+  /** the GPU dropped the WebGL context (driver reset, out of memory, too many contexts) */
+  private contextLost = false;
   private tooltip: HTMLDivElement;
   private hoverT = 0;
   private hoverKey: string | null = null;
@@ -138,7 +142,10 @@ export class Engine {
 
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     this.animator.reducedMotion = !!reduce?.matches;
-    reduce?.addEventListener?.('change', (e) => (this.animator.reducedMotion = e.matches));
+    // removed in dispose(): a listener left on the media query would keep this whole engine
+    // (its scene, its geometry arrays) alive after a Male/Female switch
+    this.reduceMotionQuery = reduce ?? null;
+    reduce?.addEventListener?.('change', this.onReduceMotion);
     const camera = new THREE.PerspectiveCamera(34, 1, 0.02, 40);
     this.rig = new CameraRig(camera, this.renderer.domElement, this.animator);
     this.rig.controls.addEventListener('change', () => { this.needsRender = true; this.motion(); });
@@ -177,6 +184,8 @@ export class Engine {
     el.addEventListener('pointerleave', () => { actions.setHover(null); this.setTooltip(null); });
     el.addEventListener('wheel', this.onWheel, { capture: true, passive: false });
     window.addEventListener('keydown', this.onKey);
+    el.addEventListener('webglcontextlost', this.onContextLost);
+    el.addEventListener('webglcontextrestored', this.onContextRestored);
     this.resizeObs = new ResizeObserver(() => this.resize());
     this.resizeObs.observe(container);
     this.resize();
@@ -1251,6 +1260,7 @@ export class Engine {
     // the contact shadow (a full extra pass over the body) is redrawn once things are still
     const shadowNow = still && this.shadow.dirty;
     if (!(this.needsRender || animating || moved || spots || aoNow || shadowNow || (this.lowShown && still))) return;
+    if (this.contextLost) return; // nothing to draw into; restore asks for a frame
     this.needsRender = false;
     if (shadowNow) {
       const t0 = performance.now();
@@ -1272,22 +1282,78 @@ export class Engine {
     return !this.animator.active && !getState().loading;
   }
 
+  /**
+   * The context can be lost on a real GPU (a driver reset, memory pressure on a tablet). Without
+   * preventDefault the browser never gives it back; three.js re-uploads everything on restore.
+   */
+  private onContextLost = (e: Event) => {
+    e.preventDefault();
+    if (this.disposed) return; // dispose() drops it on purpose
+    this.contextLost = true;
+    console.error('3D view: WebGL context lost');
+    setState({ error: 'The 3D view lost its graphics context (GPU reset or out of memory). Waiting for it to come back; reload the page if it does not.' });
+  };
+  private onContextRestored = () => {
+    if (this.disposed) return;
+    this.contextLost = false;
+    console.info('3D view: WebGL context restored');
+    if (getState().error?.startsWith('The 3D view lost')) setState({ error: null });
+    this.shadow.dirty = true;
+    this.lowShown = false;
+    this.needsRender = true;
+    this.motion();
+  };
+
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     this.unsub.forEach((u) => u());
     this.resizeObs?.disconnect();
     window.removeEventListener('keydown', this.onKey);
+    this.reduceMotionQuery?.removeEventListener?.('change', this.onReduceMotion);
     this.hotspots.dispose();
     this.rig.controls.dispose();
     clearTimeout(this.caseTimer);
     this.us.dispose();
     this.bvh.dispose();
     this.perf?.dispose();
+    // free the GPU side now instead of whenever the old canvas is collected: every Male/Female
+    // switch makes a new renderer, and browsers cap live WebGL contexts (~16) and GPU memory
+    disposeScene(this.scene, this.renderer);
+    this.pipeline.dispose();
+    this.shadow.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
     this.tooltip.remove();
   }
+}
+
+/**
+ * Every geometry, material and texture under the scene (and its environment map). The textures
+ * three.js adds to a material's program itself count too: its DFG LUT is one module-level
+ * texture shared by every renderer, whose 'dispose' listener would otherwise keep the old
+ * renderer — and through its canvas this whole engine — alive after a Male/Female switch.
+ */
+function disposeScene(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
+  const textures = new Set<THREE.Texture>();
+  const materials = new Set<THREE.Material>();
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    m.geometry?.dispose?.();
+    const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+    if (mat) for (const x of Array.isArray(mat) ? mat : [mat]) materials.add(x);
+  });
+  for (const m of materials) {
+    for (const v of Object.values(m)) if (v && (v as THREE.Texture).isTexture) textures.add(v as THREE.Texture);
+    const program = (renderer.properties.get(m) as { uniforms?: Record<string, { value: unknown }> }).uniforms;
+    for (const u of [(m as THREE.ShaderMaterial).uniforms, program]) {
+      if (u) for (const k in u) { const v = u[k]?.value; if (v && (v as THREE.Texture).isTexture) textures.add(v as THREE.Texture); }
+    }
+    m.dispose();
+  }
+  if (scene.environment) textures.add(scene.environment);
+  for (const t of textures) t.dispose();
 }
 
 /** the regions whose markers the body shows for the dock's choice ('all': every scan's) */
