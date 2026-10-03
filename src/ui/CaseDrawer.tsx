@@ -16,7 +16,7 @@ const GROUPS = [...new Set(PRESETS.map((p) => p.group))];
 const HYDRO: Hydro[] = ['none', 'mild', 'moderate', 'severe'];
 
 /** the scan whose case the drawer edits: the inspected region's, else the dock's */
-const useCaseScan = (): ScanId => useApp((s) => (s.region ? s.scan : s.dockScan));
+const useCaseScan = (): ScanId => useApp((s) => (s.region || s.dockScan === 'all' ? s.scan : s.dockScan));
 
 /** top bar: the current case, opens the drawer */
 export function CaseButton() {

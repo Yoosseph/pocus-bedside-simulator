@@ -63,6 +63,8 @@ const FLOWS = {
   'renal-after-scans': async () => { await enter('right-flank'); },
   'bedside-lung': async () => { await ev(() => { const b = window.__bedside; b.actions.bedside(); b.actions.setDockScan('lung'); }); await page.waitForTimeout(2500); },
   'bedside-cardiac': async () => { await ev(() => { const b = window.__bedside; b.actions.bedside(); b.actions.setDockScan('cardiac'); }); await page.waitForTimeout(2500); },
+  'bedside-all': async () => { await ev(() => { const b = window.__bedside; b.actions.bedside(); b.actions.setDockScan('all'); }); await page.waitForTimeout(2500); },
+  'all-apical': async () => { await ev(() => window.__bedside.actions.setDockScan('all')); await enter('apical'); },
   'bedside-dvt': async () => { await ev(() => { const b = window.__bedside; b.actions.bedside(); b.actions.setDockScan('dvt'); }); await page.waitForTimeout(2500); },
 };
 for (const [name, fn] of Object.entries(FLOWS)) {

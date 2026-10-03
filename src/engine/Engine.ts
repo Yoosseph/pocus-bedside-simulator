@@ -153,7 +153,7 @@ export class Engine {
     this.bodyRoot.matrixAutoUpdate = false;
     this.hotspots = new Hotspots(labelLayer, (id) => actions.selectRegion(id), (id) => actions.setHover(id));
     this.scene.add(this.hotspots.group);
-    this.hotspots.only = new Set(REGIONS.filter((r) => r.scan === getState().dockScan).map((r) => r.id));
+    this.hotspots.only = dockRegions(getState().dockScan);
     const mobile = window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent);
     this.pipeline = new Pipeline(this.renderer, this.scene, camera, !low && !mobile, this.dpr.moving < this.dpr.full ? this.dpr.moving : null);
     if (params.get('perf') === '1') this.perf = new PerfHud(container, this.renderer);
@@ -772,7 +772,7 @@ export class Engine {
     if (s.region !== prev.region || s.positions !== prev.positions || s.win !== prev.win || s.scan !== prev.scan || s.dvtCase !== prev.dvtCase) this.updateRoll(s);
     // the probe went to another window of the same region: the camera follows it there
     if (s.region && s.region === prev.region && s.win !== prev.win && !this.userMoved) this.flyToRegion(s.region, 1.1);
-    if (s.dockScan !== prev.dockScan || !this.hotspots.only) this.hotspots.only = new Set(REGIONS.filter((r) => r.scan === s.dockScan).map((r) => r.id));
+    if (s.dockScan !== prev.dockScan || !this.hotspots.only) this.hotspots.only = dockRegions(s.dockScan);
     if (s.region !== prev.region) {
       if (s.region) {
         const r = REGION_BY_ID[s.region];
@@ -1288,6 +1288,11 @@ export class Engine {
     this.renderer.domElement.remove();
     this.tooltip.remove();
   }
+}
+
+/** the regions whose markers the body shows for the dock's choice ('all': every scan's) */
+function dockRegions(dock: ScanId | 'all'): Set<RegionId> {
+  return new Set(REGIONS.filter((r) => dock === 'all' || r.scan === dock).map((r) => r.id));
 }
 
 /** how far the patient is turned for a lateral decubitus position, and about which line */
