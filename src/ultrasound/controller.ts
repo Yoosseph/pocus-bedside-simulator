@@ -101,6 +101,8 @@ export class UltrasoundController {
   private t0 = performance.now();
   private live = 0;
   private lastNearest = 0;
+  /** scans whose engine did not start, with the message to show while that scan is active */
+  private failed = new Map<ScanId, string>();
 
   constructor() {
     this.sex = getState().sex === 'female' ? 'f' : 'm';
@@ -110,7 +112,7 @@ export class UltrasoundController {
       this.infos.set('renal', info);
       setState({ usReady: true });
       if (getState().scan === 'renal') this.request('settled');
-    }).catch((e) => setState({ usError: `The ultrasound engine did not start: ${e.message}` }));
+    }).catch((e) => this.fail('renal', e));
     let prev = getState();
     this.unsub = store.subscribe((s) => {
       if (s.labels !== prev.labels && this.screen) { this.screen.labels = s.labels; this.screen.draw(); }
@@ -128,9 +130,17 @@ export class UltrasoundController {
       c.ready.then((info) => {
         this.infos.set(scan, info);
         if (getState().scan === scan) { setState({ usReady: true }); this.request('settled'); }
-      }).catch((e) => console.error(`${scan} engine:`, e));
+      }).catch((e) => this.fail(scan, e));
     }
     return c.ready;
+  }
+
+  /** an engine that did not start: say so while its scan is the active one (not only in the console) */
+  private fail(scan: ScanId, e: unknown) {
+    const msg = `The ${scan === 'renal' ? '' : `${SCANS[scan].label.toLowerCase()} `}ultrasound engine did not start: ${(e instanceof Error ? e.message : String(e)).split('\n')[0]}`;
+    console.error(`${scan} engine:`, e);
+    this.failed.set(scan, msg);
+    if (getState().scan === scan) setState({ usError: msg, usReady: false });
   }
   clientFor(scan: ScanId): EngineClient | null { return this.clients.get(scan) ?? null; }
   infoFor(scan: ScanId): InitResult | null { return this.infos.get(scan) ?? null; }
@@ -215,13 +225,14 @@ export class UltrasoundController {
   enterWindow(win: EngineWindow, viewId?: string, scan: ScanId = this.scan) {
     if (scan !== getState().scan) {
       this.last = null;
-      setState({ scan, nearest: null, inImage: '', usReady: this.infos.has(scan), measure: null });
+      setState({ scan, nearest: null, inImage: '', usReady: this.infos.has(scan), usError: this.failed.get(scan) ?? null, measure: null });
     }
     const info = this.infos.get(scan);
     if (!info) {
       // its engine is still starting: open on the window's home once it is in
       setState({ win, targetView: viewId ?? null, frozen: false });
-      this.startScan(scan).then(() => { if (getState().scan === scan && getState().win === win) this.enterWindow(win, viewId, scan); });
+      // a failure is reported by startScan (usError); nothing to open then
+      this.startScan(scan).then(() => { if (getState().scan === scan && getState().win === win) this.enterWindow(win, viewId, scan); }, () => {});
       return;
     }
     const w = info.windows[win];

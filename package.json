@@ -11,6 +11,7 @@
     "typecheck": "tsc -b tsconfig.json tsconfig.node.json --noEmit",
     "test": "vitest run",
     "shots": "node tools/shots.mjs",
+    "stability": "node tools/stability.mjs",
     "engine:verify": "node tools/verify.js && node tools/engine-lock.js",
     "scans:verify": "node tools/scans-verify.js && node tools/engine-lock.js",
     "assets:fetch": "node tools/pipeline/fetch_atlas.mjs",
