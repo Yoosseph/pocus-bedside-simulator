@@ -64,7 +64,9 @@ Source zips (Yoseph): gastric-simulator v0.7 (a3f084e), pocus-simulator (cardiac
 - **Regions** (`src/anatomy/regions.ts`): epigastric (4); parasternal, apical, subcostal (5–7);
   right/left chest (8, 9); right/left leg. Markers come from each engine's start footprint
   (the manifest's anchors stay for renal). The dock has scan tabs; the body shows the dock
-  scan's markers only.
+  scan's markers only. The "All" tab (Yoseph, 4 Oct) shows every scan's regions at once, grouped
+  per scan, and every marker on the body (labels stacked so they don't cover each other); while
+  a region is open with All, the dock keeps only that scan's group.
 - **Positions**: gastric RLD and cardiac LLD (parasternal/apical, as authored) turn the 3D
   patient 55° on the bed (`Engine.patient` group, pivot on the down-side flank; the raised arm
   hidden; markers hidden while turned); the DVT popliteal window turns the patient 80° with the

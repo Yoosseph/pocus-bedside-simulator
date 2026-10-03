@@ -219,6 +219,16 @@ kbd {
 .dock-scan:hover { color: var(--ink); background: rgba(17, 24, 39, 0.05); }
 .dock-scan.on { color: var(--accent); background: var(--accent-soft); }
 .dock-scan:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* All: every scan's regions at once, in labelled groups */
+.dock-groups { display: flex; flex-wrap: wrap; gap: 4px 10px; max-width: 920px; }
+.dock-group { display: flex; align-items: center; gap: 1px; }
+.dock-group + .dock-group { padding-left: 10px; border-left: 1px solid var(--line-2); }
+.dock-group-label { font: 700 10px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); margin-right: 3px; }
+.dock-item.compact { padding: 6px 8px; font-size: 12.5px; gap: 5px; }
+.dock-item.compact kbd { font-size: 10px; }
+/* inspecting with All: only the open region's scan group stays in the dock (the panel takes the room) */
+.app.inspecting .dock.all .dock-group:not(:has(.active)) { display: none; }
+.app.inspecting .dock.all .dock-group { border: 0; padding: 0; }
 .dock-item:focus-visible, .layer:focus-visible, .btn:focus-visible, .tbtn:focus-visible, .view-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- reset view (bottom left) ---------- */
@@ -371,6 +381,7 @@ kbd {
   .readouts { grid-column: 1 / -1; grid-template-columns: repeat(2, 1fr); }
   .dock-item span { display: none; }
   .dock-item.active span { display: inline; }
+  .dock.all .dock-item.compact span { display: inline; }
   .reset-view span, .reset-view kbd { display: none; }
   .reset-view { padding: 10px; }
   .case-btn { max-width: 220px; }
@@ -410,6 +421,9 @@ kbd {
   .dock-scans { justify-content: space-between; }
   .dock-scan { padding: 4px 7px; }
   .app.inspecting .dock .dock-scans { display: none; }
+  .dock-groups { flex-wrap: nowrap; max-width: none; }
+  .app.inspecting .dock .dock-group-label, .app.inspecting .dock .dock-group { border: 0; padding: 0; }
+  .app.inspecting .dock .dock-group:not(:has(.active)) { display: none; }
   .app.inspecting .dock { left: 10px; bottom: auto; top: 58px; right: auto; }
   .app.inspecting .dock .dock-item:not(.active) { display: none; }
   .app.inspecting .dock .dock-sep { display: none; }

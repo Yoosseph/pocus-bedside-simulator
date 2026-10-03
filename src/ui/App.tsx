@@ -55,7 +55,7 @@ export function App() {
 
 function TopBar() {
   const sex = useApp((s) => s.sex);
-  const scan = useApp((s) => (s.region ? s.scan : s.dockScan));
+  const scan = useApp((s) => (s.region || s.dockScan === 'all' ? s.scan : s.dockScan));
   return (
     <header className="topbar">
       <div className="brand">

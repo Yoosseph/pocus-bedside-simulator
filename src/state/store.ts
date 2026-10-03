@@ -68,8 +68,8 @@ export interface AppState {
   // ----- the other scans
   /** the scan whose engine the probe drives (the inspected region's) */
   scan: ScanId;
-  /** the scan whose regions the dock (and the body's markers) offer */
-  dockScan: ScanId;
+  /** the scan whose regions the dock (and the body's markers) offer; 'all': every scan's at once */
+  dockScan: ScanId | 'all';
   /** the patient's position per scan's engine (gastric: 'supine' | 'rld'; cardiac: 'decubitus' | 'supine' | null = each window's own) */
   positions: Partial<Record<ScanId, string | null>>;
   gastricCase: GastricCase;
@@ -149,10 +149,11 @@ function presetFoley(): boolean {
 
 export const actions = {
   selectRegion(id: RegionId) {
-    setState({ region: id, layersOpen: false, isolate: false, dockScan: REGION_BY_ID[id].scan, calipers: null });
+    const dock = getState().dockScan;
+    setState({ region: id, layersOpen: false, isolate: false, dockScan: dock === 'all' ? 'all' : REGION_BY_ID[id].scan, calipers: null });
   },
   /** the dock shows another scan's regions (and the body its markers) */
-  setDockScan(scan: ScanId) {
+  setDockScan(scan: ScanId | 'all') {
     setState({ dockScan: scan });
   },
   /** switch the patient: the 3D engine and the ultrasound engine restart with the other body */
