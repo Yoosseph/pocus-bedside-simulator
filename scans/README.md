@@ -62,7 +62,9 @@ The engine files we take from `js/` instead (see the table) were not copied.
 
 Kept per scan: `js/` (above), `tools/` (verify, calibrate, case, trace, tte-sheet, sheet.py as
 the scan had them; `load.js` rewritten to resolve own-first, then `js/`), `SPEC.md` (the
-clinical reference). Their README/STATUS/HANDOFF/DECISIONS/CLAUDE and contact sheets are in
+clinical reference), `LICENSE.txt` (the original's own licence, verbatim — gastric, lung and DVT:
+proprietary, all rights reserved; the cardiac v0.11 one predates that and reads "a free
+educational tool… please share it", still © Yuriy, all rights reserved). Their README/STATUS/HANDOFF/DECISIONS/CLAUDE and contact sheets are in
 `docs/legacy/<id>/` for reference only.
 
 ## Engine changes
