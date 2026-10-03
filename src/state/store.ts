@@ -117,7 +117,7 @@ export const initialState: AppState = {
   presetId: 'normal',
   caseOpen: false,
   scan: 'renal',
-  dockScan: 'renal',
+  dockScan: 'all',
   positions: { gastric: 'supine', cardiac: null },
   gastricCase: GASTRIC_NORMAL,
   gastricTargets: null,
