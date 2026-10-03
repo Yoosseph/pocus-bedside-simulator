@@ -1,7 +1,9 @@
 /**
- * The ultrasound view for the inspected region: the engine's image as Yuriy's original app
+ * The ultrasound view for the inspected region: the engine's image as Yuriy's original apps
  * drew it (sector, depth scale, orientation dot, labels, nearest-view line), with its probe
- * controls and readouts, the standard views of the region, and the inspection layers.
+ * controls and readouts, the standard views of the region, the inspection layers, and what the
+ * region's scan adds: the patient's position (gastric, cardiac), the probe and gain (lung), the
+ * compression call (DVT) and the antral measurement (gastric).
  */
 import { useEffect, useRef } from 'react';
 import { REGION_BY_ID } from '../anatomy/regions';
@@ -10,15 +12,20 @@ import { actions, getState, setState, useApp } from '../state/store';
 import { useEngine } from './context';
 import { Icon } from './icons';
 import { TiltPad, RotateKnob, PressSlider } from './ProbeControls';
+import { ScanControls } from './ScanControls';
+import type { ProbeKind } from '../scans/registry';
 
 const fmtRot = (f: number) => (Math.abs(f) < 0.5 ? '0°' : `${f > 0 ? '↺' : '↻'} ${Math.abs(f).toFixed(0)}°`);
 const fmtTilt = (f: number, pos: string, neg: string) => (Math.abs(f) < 0.5 ? '0°' : `${f > 0 ? pos : neg} ${Math.abs(f).toFixed(0)}°`);
 const stars = (n: number) => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
+const PROBE_LABEL: Record<ProbeKind, string> = { curvilinear: 'curvilinear 2–5 MHz', phased: 'phased array 1–5 MHz', linear: 'linear 5–13 MHz' };
 
 export function UltrasoundPanel() {
   const engine = useEngine();
   const region = useApp((s) => s.region)!;
   const usReady = useApp((s) => s.usReady);
+  const win = useApp((s) => s.win);
+  const lungProbe = useApp((s) => s.lung.probe);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const r = REGION_BY_ID[region];
 
@@ -33,27 +40,33 @@ export function UltrasoundPanel() {
   }, [engine]);
 
   const us = engine?.us;
-  const views = us?.info?.views.filter((v) => r.views.includes(v.id)) ?? [];
+  const info = us?.infoFor(r.scan);
+  const views = r.views.map((id) => info?.views.find((v) => v.id === id)).filter((v): v is NonNullable<typeof v> => !!v);
+  const w = info?.windows[win];
+  const probe: ProbeKind = r.scan === 'lung' ? (lungProbe === 'linear' ? 'linear' : lungProbe === 'curved' ? 'curvilinear' : 'phased') : w?.probe ?? 'curvilinear';
+  const viewName = (v: { id: string; name: string; short: string }) => (r.scan === 'renal' ? v.name.replace(/^(Right|Left) kidney, |^Bladder, /, '') : v.short);
   return (
     <aside className="us-panel" aria-label="Ultrasound">
       <div className="us-head">
         <button type="button" className="icon-btn" onClick={() => actions.bedside()} aria-label="Back to the bedside"><Icon name="back" /></button>
         <div className="us-title">
-          <span className="eyebrow">Ultrasound · curvilinear 2–5 MHz</span>
+          <span className="eyebrow">Ultrasound · {PROBE_LABEL[probe]}</span>
           <strong>{r.label}</strong>
         </div>
         <span className={`live ${usReady ? '' : 'wait'}`}>{usReady ? 'Live' : 'Starting…'}</span>
       </div>
 
       <div className="us-screen">
-        <canvas ref={canvasRef} className="us-canvas" aria-label="Ultrasound image" />
+        <canvas ref={canvasRef} className="us-canvas" aria-label="Ultrasound image" onPointerDown={(e) => engine?.us.caliperAt(e.nativeEvent)} />
       </div>
 
       <Toolbar />
 
-      <div className="us-views" role="group" aria-label="Standard views">
-        {views.map((v) => <ViewButton key={v.id} id={v.id} name={v.name.replace(/^(Right|Left) kidney, |^Bladder, /, '')} />)}
+      <div className={`us-views ${views.length > 4 ? 'many' : ''}`} role="group" aria-label="Standard views">
+        {views.map((v) => <ViewButton key={v.id} id={v.id} name={viewName(v)} />)}
       </div>
+
+      <ScanControls scan={r.scan} />
 
       <div className="us-controls">
         <div className="pad-wrap">
@@ -63,7 +76,7 @@ export function UltrasoundPanel() {
         <div className="knob-wrap">
           <span className="ctl-label">Rotate</span>
           <RotateKnob />
-          {r.window === 'pelvis' && <PressSlider />}
+          {w?.press && r.scan !== 'dvt' && <PressSlider max={w.press[1]} />}
         </div>
         <Readouts />
       </div>
@@ -71,7 +84,7 @@ export function UltrasoundPanel() {
       <Nearest />
 
       <InspectControls />
-      <p className="us-hint">Drag the probe on the body to slide it · wheel over it to rotate · keys: arrows slide, Q/E rotate, W/S fan, A/D rock, [ ] depth, F freeze</p>
+      <p className="us-hint">Drag the probe on the body to slide it · wheel over it to rotate · keys: arrows slide, Q/E rotate, W/S fan, A/D rock, [ ] depth, F freeze{r.scan !== 'renal' && w?.press ? ' · Z/X press' : ''}</p>
     </aside>
   );
 }
@@ -123,9 +136,22 @@ function ViewButton({ id, name }: { id: string; name: string }) {
 function Readouts() {
   const probe = useApp((s) => s.probe);
   const win = useApp((s) => s.win);
+  const scan = useApp((s) => s.scan);
   const indicator = useApp((s) => s.indicator);
-  const flank = win !== 'pelvis';
-  const pos = flank ? `${probe.u >= 0 ? '+' : ''}${Math.round(probe.u)} fwd · ${Math.round(-probe.v - 62)} ↓xiph` : `${Math.round(probe.u + 12)} · ${Math.round(-probe.v - 62)} ↓xiph`;
+  let pos: string, press: string | null = null;
+  if (scan === 'renal') {
+    const flank = win !== 'pelvis';
+    pos = flank ? `${probe.u >= 0 ? '+' : ''}${Math.round(probe.u)} fwd · ${Math.round(-probe.v - 62)} ↓xiph` : `${Math.round(probe.u + 12)} · ${Math.round(-probe.v - 62)} ↓xiph`;
+    if (!flank) press = `${Math.round(probe.press)} mm`;
+  } else if (scan === 'lung') {
+    pos = `θ ${Math.round(probe.u)}° · z ${Math.round(probe.v)}`;
+  } else if (scan === 'dvt') {
+    pos = `${Math.round(-probe.v)} mm ↓crease · ${probe.u >= 0 ? '+' : ''}${Math.round(probe.u)}`;
+    press = `${Math.round(probe.press)} mm`;
+  } else {
+    pos = `${Math.round(probe.u + 12)} · ${Math.round(-probe.v - 62)} ↓xiph`;
+    if (probe.press) press = `${Math.round(probe.press)} mm`;
+  }
   const rows: [string, string][] = [
     ['Footprint', pos],
     ['Indicator', indicator || '—'],
@@ -133,7 +159,7 @@ function Readouts() {
     ['Fan', fmtTilt(probe.fan, '+', '−')],
     ['Rock', fmtTilt(probe.rock, '▲ head', '▼ feet')],
   ];
-  if (!flank) rows.push(['Press', `${Math.round(probe.press)} mm`]);
+  if (press) rows.push(['Press', press]);
   return (
     <dl className="readouts">
       {rows.map(([k, v]) => (

@@ -30,13 +30,15 @@ export interface Manifest {
   layers: LayerId[];
   files: Record<LayerId, { file: string; bytes: number; parts: number; triangles: number }>;
   parts: PartInfo[];
-  anchors: Record<RegionId, { point: Vec3; normal: Vec3 }>;
+  /** the renal regions' hotspots (the other scans' are placed from their engines) */
+  anchors: Partial<Record<RegionId, { point: Vec3; normal: Vec3 }>>;
   landmarks: {
     kidneyRight: Vec3; kidneyLeft: Vec3; bladder: Vec3; xiphoidTip: Vec3; symphysisTop: Vec3;
     /** external urethral meatus (the Foley's entry) and the direction the catheter leaves it */
     meatus?: Vec3; meatusDir?: Vec3;
   };
-  regions: Record<RegionId, { targets: string[]; isolate: string[] }>;
+  /** renal regions from the pipeline; the other scans' regions are added at load (Engine.resolveRegions) */
+  regions: Partial<Record<RegionId, { targets: string[]; isolate: string[] }>>;
   /** parts that move together in the alignment (a kidney with its internal parts, the bladder's pieces) */
   groups?: { kidneyRight: string[]; kidneyLeft: string[]; bladder: string[] };
 }
