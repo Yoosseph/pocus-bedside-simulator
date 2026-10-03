@@ -66,7 +66,14 @@ Source zips (Yoseph): gastric-simulator v0.7 (a3f084e), pocus-simulator (cardiac
   (the manifest's anchors stay for renal). The dock has scan tabs; the body shows the dock
   scan's markers only. The "All" tab (Yoseph, 4 Oct) shows every scan's regions at once, grouped
   per scan, and every marker on the body (labels stacked so they don't cover each other); while
-  a region is open with All, the dock keeps only that scan's group.
+  a region is open with All, the dock keeps only that scan's group. The app opens on All
+  (Yoseph, 4 Oct; `store.dockScan`). Dock look: scan tabs in a grey track, the chosen one a
+  solid accent pill (regions keep the dark pill); each All group in its own tinted card with
+  its scan name in accent mono; darker region text (`--dock-ink`). Seen: desktop, tablet
+  (key hints hidden, dock kept clear of Reset view), phone.
+- Site name: "Temporary Placeholder Name" (Yoseph, 4 Oct: no name decided yet): `index.html`
+  title, top-bar brand, Basic-auth realm, README. The brand subtitle reads "All scans · pick a
+  region" on All.
 - **Positions**: gastric RLD and cardiac LLD (parasternal/apical, as authored) turn the 3D
   patient 55° on the bed (`Engine.patient` group, pivot on the down-side flank; the raised arm
   hidden; markers hidden while turned); the DVT popliteal window turns the patient 80° with the

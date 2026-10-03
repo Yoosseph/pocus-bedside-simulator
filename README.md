@@ -1,4 +1,4 @@
-# Bedside Ultrasound (yoseph-renal)
+# Temporary Placeholder Name (yoseph-renal)
 
 A layered 3D adult patient (skin, muscles, vessels, nerves, organs, skeleton) on a hospital bed
 in a light studio. Pick a scan — renal, gastric, cardiac, lung, DVT — and one of its regions, and
