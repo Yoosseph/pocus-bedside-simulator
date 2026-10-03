@@ -1,8 +1,10 @@
 /**
- * The one thin typed adapter between the app and Yuriy's engine, which runs unchanged in a
- * Web Worker (engine.worker.ts). The main thread never waits on it: every call is a promise.
+ * The thin typed adapter between the app and one of Yuriy's engines, which runs unchanged in a
+ * Web Worker (engine.worker.ts) — one worker per scan. The main thread never waits on it:
+ * every call is a promise.
  */
-import type { EngineGeometry, EngineSolids, EngineCase, EngineWindow, FrameResult, InitResult, NearestResult, PoseInfo, ProbeState, Quality, V3, WorkerRequest } from './types';
+import type { EngineGeometry, EngineSolids, EngineCase, EngineWindow, FrameResult, InitResult, NearestResult, PoseInfo, ProbeState, Quality, ScanSetup, V3, WorkerRequest } from './types';
+import { SCANS, type ScanId } from '../scans/registry';
 
 type Pending = { resolve: (v: any) => void; reject: (e: Error) => void };
 
@@ -12,8 +14,8 @@ export class EngineClient {
   private pending = new Map<number, Pending>();
   readonly ready: Promise<InitResult>;
 
-  constructor(sex: 'm' | 'f' = 'm') {
-    this.worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'classic', name: 'ultrasound-engine' });
+  constructor(sex: 'm' | 'f' = 'm', readonly scan: ScanId = 'renal') {
+    this.worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'classic', name: scan === 'renal' ? 'ultrasound-engine' : `ultrasound-${scan}` });
     this.worker.onmessage = (ev: MessageEvent<{ rid: number; ok: boolean; result?: unknown; error?: string }>) => {
       const p = this.pending.get(ev.data.rid);
       if (!p) return;
@@ -30,7 +32,7 @@ export class EngineClient {
       this.pending.clear();
     };
     const base = new URL(import.meta.env.BASE_URL, location.href).href;
-    this.ready = this.call<InitResult>({ type: 'init', base, sex });
+    this.ready = this.call<InitResult>({ type: 'init', base, sex, scan, files: SCANS[scan].files });
   }
 
   private call<T>(req: WorkerRequest): Promise<T> {
@@ -42,8 +44,8 @@ export class EngineClient {
   }
 
   /** an image; null when a newer frame replaced this one, or when the footprint is off the body */
-  async frame(win: EngineWindow, state: ProbeState, depth: number, quality: Quality): Promise<FrameResult | null> {
-    const r = await this.call<FrameResult | { superseded: true } | { offBody: true }>({ type: 'frame', win, state, depth, quality });
+  async frame(win: EngineWindow, state: ProbeState, depth: number, quality: Quality, time?: number): Promise<FrameResult | null> {
+    const r = await this.call<FrameResult | { superseded: true } | { offBody: true }>({ type: 'frame', win, state, depth, quality, time });
     return 'rgba' in r ? r : null;
   }
   nearest(win: EngineWindow, state: ProbeState) {
@@ -56,8 +58,8 @@ export class EngineClient {
     return this.call<{ u: number; v: number }>({ type: 'locate', win, point, v });
   }
   /** one drag step; null when a newer probe move superseded it */
-  async drag(win: EngineWindow, point: V3, state: ProbeState, depth: number, lim: { u: [number, number]; v: [number, number] }) {
-    const r = await this.call<{ u: number; v: number; clamped: boolean; frame: FrameResult | null } | { superseded: true }>({ type: 'drag', win, point, state, depth, lim });
+  async drag(win: EngineWindow, point: V3, state: ProbeState, depth: number, lim: { u: [number, number]; v: [number, number] }, time?: number) {
+    const r = await this.call<{ u: number; v: number; clamped: boolean; frame: FrameResult | null } | { superseded: true }>({ type: 'drag', win, point, state, depth, lim, time });
     return 'u' in r ? r : null;
   }
   geometry(grid: { win: EngineWindow; u: number; v: number }[]) {
@@ -68,6 +70,10 @@ export class EngineClient {
   }
   setCase(c: Partial<EngineCase>) {
     return this.call<EngineCase>({ type: 'setCase', c });
+  }
+  /** the scan's own case, the patient's position, the lung's probe and gain */
+  setup(s: ScanSetup) {
+    return this.call<{ position: string | null; scanCase?: Record<string, unknown>; targets?: Record<string, unknown> }>({ type: 'setup', s });
   }
   dispose() {
     this.worker.terminate();

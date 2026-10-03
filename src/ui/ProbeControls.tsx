@@ -70,13 +70,13 @@ export function RotateKnob() {
   );
 }
 
-export function PressSlider() {
+export function PressSlider({ max = 40, label = 'Press' }: { max?: number; label?: string }) {
   const engine = useEngine();
   const press = useApp((s) => s.probe.press);
   return (
     <label className="press">
-      <span className="ctl-label">Press</span>
-      <input type="range" min={0} max={40} step={1} value={press} onChange={(e) => engine?.us.set({ press: +e.target.value })} aria-label="Compression (mm)" />
+      <span className="ctl-label">{label}</span>
+      <input type="range" min={0} max={max} step={max > 20 ? 1 : 0.25} value={press} onChange={(e) => engine?.us.set({ press: +e.target.value })} aria-label="Compression (mm)" />
     </label>
   );
 }

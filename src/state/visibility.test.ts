@@ -67,15 +67,26 @@ describe('the gown', () => {
 });
 
 describe('regions', () => {
-  it('maps one-to-one onto the engine windows', () => {
-    expect(REGIONS.map((r) => r.window).sort()).toEqual(['luq', 'pelvis', 'ruq']);
+  it('keeps the three renal regions on the renal engine windows', () => {
+    expect(REGIONS.filter((r) => r.scan === 'renal').map((r) => r.window).sort()).toEqual(['luq', 'pelvis', 'ruq']);
     expect(REGION_BY_ID['suprapubic'].views).toEqual(['bl-trans', 'bl-sag']);
+    expect(REGIONS.filter((r) => r.scan === 'renal').flatMap((r) => r.views).sort()).toEqual(['bl-sag', 'bl-trans', 'lk-long', 'lk-short', 'rk-long', 'rk-short']);
   });
-  it('covers the six views', () => {
-    expect(REGIONS.flatMap((r) => r.views).sort()).toEqual(['bl-sag', 'bl-trans', 'lk-long', 'lk-short', 'rk-long', 'rk-short']);
+  it('gives every other scan its regions, each starting on one of its own views', () => {
+    for (const scan of ['gastric', 'cardiac', 'lung', 'dvt'] as const) {
+      const rs = REGIONS.filter((r) => r.scan === scan);
+      expect(rs.length).toBeGreaterThan(0);
+      for (const r of rs) { expect(r.views).toContain(r.startView); expect(r.parts).toBeTruthy(); }
+    }
   });
   it('has unique keyboard shortcuts', () => {
     expect(regionForKey('2')?.id).toBe('left-flank');
-    expect(new Set(REGIONS.map((r) => r.key)).size).toBe(REGIONS.length);
+    const keys = REGIONS.map((r) => r.key).filter(Boolean);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+  it('moves the near arm out of the way for the chest and apical windows too', () => {
+    const f = partFilter({ region: 'apical', isolate: false, regions });
+    expect(f({ key: 'a', arm: 'left', name: 'A' })).toBe(false);
+    expect(f({ key: 'b', arm: 'right', name: 'B' })).toBe(true);
   });
 });

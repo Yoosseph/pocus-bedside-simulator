@@ -4,13 +4,13 @@
  */
 import type { LayerId, PartInfo } from '../anatomy/manifest';
 import { LAYER_IDS, cutAt } from '../anatomy/layers';
-import type { RegionId } from '../anatomy/regions';
+import { REGION_BY_ID, type RegionId } from '../anatomy/regions';
 
 export interface VisibilityContext {
   region: RegionId | null;
   isolate: boolean;
   /** region → part keys to keep when isolating, and those never cut away */
-  regions: Record<RegionId, { targets: string[]; isolate: string[] }>;
+  regions: Partial<Record<RegionId, { targets: string[]; isolate: string[] }>>;
   /** the gown is on: the external genitalia are not drawn at all (the gown covers them too,
    * but with the skin off the camera could look under it) */
   gown?: boolean;
@@ -19,14 +19,13 @@ export interface VisibilityContext {
 /** external genitalia and pubic hair (hidden while the gown is on) */
 export const GENITAL = /penis|glans|scrot|testis|epididym|spermatic cord|pubic hair|vulva|labium|labia|clitor|mons pubis|prepuce|dartos|bulbospongios|ischiocavernos|cremaster/i;
 
-const ARM_SIDE: Partial<Record<RegionId, 'right' | 'left'>> = { 'right-flank': 'right', 'left-flank': 'left' };
 
 /** a predicate for the parts shown (layer visibility is applied per layer mesh, not here) */
 export function partFilter(ctx: VisibilityContext): (p: Pick<PartInfo, 'key' | 'arm' | 'name'>) => boolean {
   const covered = ctx.gown ? (p: Pick<PartInfo, 'name'>) => GENITAL.test(p.name) : () => false;
   if (!ctx.region) return (p) => !covered(p);
-  const r = ctx.regions[ctx.region];
-  const arm = ARM_SIDE[ctx.region];
+  const r = ctx.regions[ctx.region] ?? { targets: [], isolate: [] };
+  const arm = REGION_BY_ID[ctx.region]?.arm;
   if (ctx.isolate) {
     const keep = new Set([...r.isolate, ...r.targets]);
     return (p) => keep.has(p.key) && !covered(p);

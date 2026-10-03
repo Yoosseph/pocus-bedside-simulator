@@ -15,9 +15,22 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { FrameResult } from '../ultrasound/types';
+import type { ProbeKind } from '../scans/registry';
 
 const R = 0.06;
 const HALF = (32.5 * Math.PI) / 180;
+
+/** the phased array (cardiac sector) and the linear array (vascular, pleura): a flat face of
+ * the given width (m), the head tapering up to the same handle */
+function flatShape(w: number): THREE.Shape {
+  const s = new THREE.Shape(), h = w / 2, bow = w > 0.03 ? 0.0006 : 0.0012;
+  s.moveTo(-h, 0.002);
+  s.quadraticCurveTo(0, -bow, h, 0.002);
+  s.bezierCurveTo(h + 0.003, 0.016, 0.019, 0.04, 0.017, 0.06);
+  s.lineTo(-0.017, 0.06);
+  s.bezierCurveTo(-0.019, 0.04, -h - 0.003, 0.016, -h, 0.002);
+  return s;
+}
 
 function faceShape(): THREE.Shape {
   // the head's outline in its XY plane: the convex arc face at the bottom, tapering sides up to the handle
@@ -52,13 +65,10 @@ export class Probe {
     const lens = new THREE.MeshStandardMaterial({ color: '#2a2f36', roughness: 0.35, metalness: 0.1 });
     const accent = new THREE.MeshStandardMaterial({ color: '#f2ae2e', roughness: 0.4, emissive: '#5a3a00', emissiveIntensity: 0.4 });
 
-    const head = new THREE.Mesh(new THREE.ExtrudeGeometry(faceShape(), { depth: 0.022, bevelEnabled: true, bevelSize: 0.0025, bevelThickness: 0.0025, bevelSegments: 3, curveSegments: 16 }), shell);
-    head.geometry.translate(0, 0, -0.011);
-    // the acoustic lens: a dark strip on the arc face
-    const lensGeo = new THREE.CylinderGeometry(R + 0.0006, R + 0.0006, 0.02, 48, 1, true, -HALF, 2 * HALF);
-    lensGeo.rotateX(Math.PI / 2);
-    lensGeo.translate(0, R, 0);
-    const lensMesh = new THREE.Mesh(lensGeo, lens);
+    const head = new THREE.Mesh(this.headGeometry('curvilinear'), shell);
+    const lensMesh = new THREE.Mesh(this.lensGeometry('curvilinear'), lens);
+    this.head = head;
+    this.lens = lensMesh;
     const handle = new THREE.Mesh(new RoundedBoxGeometry(0.032, 0.085, 0.026, 4, 0.011), grip);
     handle.position.set(0, 0.1, 0);
     const neck = new THREE.Mesh(new RoundedBoxGeometry(0.036, 0.02, 0.028, 3, 0.008), shell);
@@ -69,6 +79,7 @@ export class Probe {
     const ridge = new THREE.Mesh(new RoundedBoxGeometry(0.004, 0.026, 0.008, 2, 0.0018), accent);
     ridge.position.set(R * Math.sin(HALF) + 0.0045, 0.035, 0);
     ridge.rotation.z = -0.12;
+    this.ridge = ridge;
     // cable: leaves the top and curves away
     const cablePath = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.165, 0), new THREE.Vector3(0, 0.23, 0.01), new THREE.Vector3(0.02, 0.3, 0.06), new THREE.Vector3(0.06, 0.34, 0.16)]);
     const cable = new THREE.Mesh(new THREE.TubeGeometry(cablePath, 40, 0.0045, 10, false), grip);
@@ -88,6 +99,44 @@ export class Probe {
     this.scan.visible = false;
   }
 
+  private head!: THREE.Mesh;
+  private lens!: THREE.Mesh;
+  private ridge!: THREE.Mesh;
+  kind: ProbeKind = 'curvilinear';
+
+  private headGeometry(kind: ProbeKind) {
+    const shape = kind === 'curvilinear' ? faceShape() : flatShape(kind === 'linear' ? 0.046 : 0.024);
+    const depth = kind === 'phased' ? 0.016 : kind === 'linear' ? 0.012 : 0.022;
+    const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelSize: 0.0025, bevelThickness: 0.0025, bevelSegments: 3, curveSegments: 16 });
+    g.translate(0, 0, -depth / 2);
+    return g;
+  }
+  private lensGeometry(kind: ProbeKind) {
+    if (kind === 'curvilinear') {
+      // the acoustic lens: a dark strip on the arc face
+      const g = new THREE.CylinderGeometry(R + 0.0006, R + 0.0006, 0.02, 48, 1, true, -HALF, 2 * HALF);
+      g.rotateX(Math.PI / 2);
+      g.translate(0, R, 0);
+      return g;
+    }
+    const w = kind === 'linear' ? 0.044 : 0.02, d = kind === 'linear' ? 0.009 : 0.013;
+    const g = new THREE.BoxGeometry(w, 0.0016, d);
+    g.translate(0, 0.0004, 0);
+    return g;
+  }
+  /** the probe in the hand: curvilinear (abdominal), phased (cardiac), linear (vascular, pleura) */
+  setKind(kind: ProbeKind) {
+    if (kind === this.kind) return;
+    this.kind = kind;
+    this.head.geometry.dispose();
+    this.head.geometry = this.headGeometry(kind);
+    this.lens.geometry.dispose();
+    this.lens.geometry = this.lensGeometry(kind);
+    const x = kind === 'curvilinear' ? R * Math.sin(HALF) + 0.0045 : kind === 'linear' ? 0.0275 : 0.0155;
+    this.ridge.position.set(x, kind === 'curvilinear' ? 0.035 : 0.022, 0);
+    this.ridge.rotation.z = kind === 'curvilinear' ? -0.12 : -0.2;
+  }
+
   /** place the probe: contact point, beam direction (into the body) and indicator direction, world */
   place(contact: THREE.Vector3, beam: THREE.Vector3, indicator: THREE.Vector3) {
     const y = beam.clone().negate().normalize();
@@ -100,7 +149,7 @@ export class Probe {
 
   /** the scan plane for a frame; `engineToWorld` maps engine millimetres to world */
   setFrame(f: FrameResult, image: HTMLCanvasElement, engineToWorld: THREE.Matrix4) {
-    const key = `${f.depth}|${f.R}|${f.half}|${f.W}|${f.H}|${f.px}`;
+    const key = `${f.depth}|${f.R}|${f.half}|${f.W}|${f.H}|${f.px}|${f.pxY ?? ''}|${f.lin ?? 0}`;
     if (key !== this.fanKey) { this.buildFan(f); this.fanKey = key; }
     // the pose: apex + n·y + L·x, as echo.js computes every pixel
     const { apex, n, L } = f.pose;
@@ -126,17 +175,21 @@ export class Probe {
     this.scan.visible = true;
   }
 
-  /** the image's annular sector (engine mm, apex-based x along L, y along the beam) */
+  /** the image's region (engine mm, apex-based x along L, y along the beam): an annular sector, or the linear array's rectangle */
   private buildFan(f: FrameResult) {
-    const segA = 48, segR = 16, D = f.depth, halfW = (f.W * f.px) / 2, hmm = f.H * f.px;
+    const segA = 48, segR = 16, D = f.depth, halfW = (f.W * f.px) / 2, wmm = f.W * f.px, hmm = f.H * (f.pxY ?? f.px);
+    const lin = f.lin || 0;
+    const at = (i: number, j: number): [number, number] => {
+      if (lin) return [-lin / 2 + (lin * i) / segA, (D * j) / segR];
+      const rho = f.R + (D * j) / segR, ang = -f.half + (2 * f.half * i) / segA;
+      return [rho * Math.sin(ang), rho * Math.cos(ang)];
+    };
     const pos: number[] = [], uv: number[] = [], idx: number[] = [];
     for (let j = 0; j <= segR; j++) {
-      const rho = f.R + (D * j) / segR;
       for (let i = 0; i <= segA; i++) {
-        const ang = -f.half + (2 * f.half * i) / segA;
-        const x = rho * Math.sin(ang), y = rho * Math.cos(ang);
+        const [x, y] = at(i, j);
         pos.push(x, y, 0);
-        uv.push((x + halfW) / (f.W * f.px), 1 - (y - f.yTop) / hmm);
+        uv.push((x + halfW) / wmm, 1 - (y - f.yTop) / hmm);
       }
     }
     for (let j = 0; j < segR; j++) for (let i = 0; i < segA; i++) {
@@ -150,8 +203,8 @@ export class Probe {
     this.fan.geometry.dispose();
     this.fan.geometry = g;
     const edge: number[] = [];
-    for (let i = 0; i <= segA; i++) { const ang = -f.half + (2 * f.half * i) / segA; edge.push(f.R * Math.sin(ang), f.R * Math.cos(ang), 0); }
-    for (let i = segA; i >= 0; i--) { const ang = -f.half + (2 * f.half * i) / segA; edge.push((f.R + D) * Math.sin(ang), (f.R + D) * Math.cos(ang), 0); }
+    for (let i = 0; i <= segA; i++) edge.push(...at(i, 0), 0);
+    for (let i = segA; i >= 0; i--) edge.push(...at(i, segR), 0);
     this.fanEdge.geometry.dispose();
     this.fanEdge.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(edge, 3));
   }

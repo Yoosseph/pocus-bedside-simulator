@@ -9,7 +9,7 @@
  */
 import * as THREE from 'three';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
-import { REGION_BY_ID, type RegionId } from '../anatomy/regions';
+import { REGIONS, REGION_BY_ID, regionForKey, type RegionId } from '../anatomy/regions';
 import { loadManifest, type LayerId, type Manifest, type Vec3 } from '../anatomy/manifest';
 import { LAYER_IDS, LOAD_ORDER } from '../anatomy/layers';
 import { actions, getState, setState, store, type AppState } from '../state/store';
@@ -32,6 +32,9 @@ import type { EngineCase, EngineGeometry, EngineKidney, FrameResult } from '../u
 import { engineCase } from '../state/cases';
 import { BVHBuilder } from './bvhBuilder';
 import { PerfHud } from './perf';
+import { ScanSolids3D } from './scanSolids';
+import { SCANS, SCAN_ORDER, type ScanId } from '../scans/registry';
+import type { EngineSolids, InitResult, V3 } from '../ultrasound/types';
 
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
@@ -57,11 +60,26 @@ export class Engine {
   /** engine → body RAS (rough fit, see alignment.ts) */
   sim: Similarity | null = null;
   readonly bodyRoot = new THREE.Group();
+  /**
+   * The patient and everything on or in it (the body, the gown, the Foley kit, the engines'
+   * solids): turned onto its side as a whole when a scan's position needs it (gastric: right
+   * lateral; cardiac: left lateral). Frames: toWorld / toRAS go through it (world), toLocal is
+   * the supine frame its children are built in.
+   */
+  readonly patient = new THREE.Group();
+  /** the patient's turn about the bed's long axis (radians; + = onto the right side) */
+  private roll = 0;
   readonly foley = new FoleyKit();
   readonly drape = new Drape();
   readonly probe = new Probe();
   /** the engine's ribs, bladder and Foley parts in the cut-away (solids.ts) */
   readonly solids = new EngineSolids3D();
+  /** the other scans: each engine's alignment (engine → body RAS), its hotspot anchors, its solids */
+  private scanFit = new Map<ScanId, { sim: Similarity; fit: FitResult }>();
+  private scanAnchors = new Map<RegionId, { point: Vec3; normal: Vec3 }>();
+  private scanSolids = new Map<ScanId, ScanSolids3D>();
+  /** the alignment report for every scan (tests and the handoff read it) */
+  scanReport: Record<string, { scale: number; skin: Record<string, { meanMm: number; sdMm: number; rmsMm: number; hits: number; samples: number }>; landmarksMm: Record<string, number> }> = {};
   private hotspots: Hotspots;
   private pipeline: Pipeline;
   private shadow = new ContactShadow();
@@ -125,10 +143,15 @@ export class Engine {
     this.rig.onUserInteract = () => { this.userMoved = true; actions.setHover(null); };
 
     ({ ground: this.ground } = buildStage(this.scene, this.renderer, this.shadow));
-    this.scene.add(this.shadow.group, buildBed(), this.foley.group, this.drape.group, this.bodyRoot, this.probe.group, this.probe.scan, this.solids.group);
+    this.patient.name = 'patient';
+    this.patient.matrixAutoUpdate = false;
+    this.patient.add(this.foley.group, this.drape.group, this.bodyRoot, this.solids.group);
+    for (const id of SCAN_ORDER) if (id !== 'renal') { const g = new ScanSolids3D(id); this.scanSolids.set(id, g); this.patient.add(g.group); }
+    this.scene.add(this.shadow.group, buildBed(), this.patient, this.probe.group, this.probe.scan);
     this.bodyRoot.matrixAutoUpdate = false;
     this.hotspots = new Hotspots(labelLayer, (id) => actions.selectRegion(id), (id) => actions.setHover(id));
     this.scene.add(this.hotspots.group);
+    this.hotspots.only = new Set(REGIONS.filter((r) => r.scan === getState().dockScan).map((r) => r.id));
     const mobile = window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent);
     this.pipeline = new Pipeline(this.renderer, this.scene, camera, !low && !mobile, this.dpr.moving < this.dpr.full ? this.dpr.moving : null);
     if (params.get('perf') === '1') this.perf = new PerfHud(container, this.renderer);
@@ -139,7 +162,8 @@ export class Engine {
     container.appendChild(this.tooltip);
 
     this.us = new UltrasoundController();
-    this.us.onFrame = (f, img) => this.onFrame(f, img);
+    this.us.onFrame = (f, img, scan) => this.onFrame(f, img, scan);
+    this.us.onScanSetup = (scan) => { void this.fetchScanSolids(scan); };
     this.us.onDrag = (clamped) => { this.dragClamped = clamped; };
     this.us.onCase = (c) => this.applyCase(c);
 
@@ -164,17 +188,18 @@ export class Engine {
       const manifest = await loadManifest(getState().sex);
       if (this.disposed) return;
       this.manifest = manifest;
+      this.resolveRegions(manifest);
       this.placeBody(manifest);
       const anatomy = new Anatomy(manifest, this.loader, `${import.meta.env.BASE_URL}models/${manifest.sex}/`);
       this.anatomy = anatomy;
       this.bodyRoot.add(anatomy.root);
       for (const id of Object.keys(manifest.anchors) as RegionId[]) {
-        const a = manifest.anchors[id];
-        this.hotspots.add(id, this.toWorld(a.point), this.dirToWorld(a.normal));
+        const a = manifest.anchors[id]!;
+        this.hotspots.add(id, this.toLocal(a.point), this.dirToLocal(a.normal));
       }
       // the Foley kit: catheter into the urethral meatus; shown only when the case has a Foley
       const lmk = manifest.landmarks;
-      if (lmk.meatus && lmk.meatusDir) this.foley.connect(this.toWorld(lmk.meatus), this.dirToWorld(lmk.meatusDir));
+      if (lmk.meatus && lmk.meatusDir) this.foley.connect(this.toLocal(lmk.meatus), this.dirToLocal(lmk.meatusDir));
       this.foley.group.visible = false;
       this.unsub.push(store.subscribe((st, prev) => this.onState(st, prev)));
       this.applyVisibility(getState());
@@ -244,7 +269,7 @@ export class Engine {
    * Until then a landmark fit stands in, so a region opened early still has a probe.
    */
   private async align() {
-    const info = this.us.info, m = this.manifest, skin = this.anatomy?.layers.get('skin');
+    const info = this.us.renalInfo, m = this.manifest, skin = this.anatomy?.layers.get('skin');
     if (!info || !m) return;
     const lm = m.landmarks, el = info.landmarks;
     if (!this.sim) {
@@ -274,7 +299,119 @@ export class Engine {
     this.moveOrgans();
     void this.fetchSolids();
     const last = this.us.lastFrame;
-    if (last && getState().region) this.onFrame(last, this.us.screen?.image ?? document.createElement('canvas'));
+    if (last && getState().region && getState().scan === 'renal') this.onFrame(last, this.us.screen?.image ?? document.createElement('canvas'), 'renal');
+    void this.startScans();
+  }
+
+  // ------------------------------------------------------------------ the other scans
+  /**
+   * The other scans' regions are not in the manifest: their part lists come from the region's
+   * part tests (regions.ts) over the manifest's names.
+   */
+  private resolveRegions(m: Manifest) {
+    for (const r of REGIONS) {
+      if (!r.parts || m.regions[r.id]) continue;
+      const t = r.parts.targets, iso = r.parts.isolate;
+      m.regions[r.id] = { targets: m.parts.filter((p) => t(p)).map((p) => p.key), isolate: m.parts.filter((p) => iso(p) || t(p)).map((p) => p.key) };
+    }
+  }
+
+  /**
+   * Start every other scan's engine, one after the other, once the renal engine is aligned; fit
+   * each engine's body to the windows' skin the same way (fit.ts), starting from the renal fit
+   * (they share the torso frame; the lung's chest is centred 12 mm further left and forward),
+   * then put its regions' hotspots on the skin where its windows start.
+   */
+  private async startScans() {
+    for (const scan of SCAN_ORDER) {
+      if (scan === 'renal' || this.scanFit.has(scan) || this.disposed) continue;
+      try {
+        const info = await this.us.startScan(scan);
+        if (this.disposed) return;
+        await this.alignScan(scan, info);
+      } catch (e) {
+        console.error(`${scan}: could not start or align`, e);
+      }
+    }
+  }
+
+  private async alignScan(scan: ScanId, info: InitResult) {
+    const m = this.manifest, rough0 = this.sim, client = this.us.clientFor(scan);
+    if (!m || !rough0 || !client) return;
+    // the lung's chest ellipse is centred on its own midline (x = 0, y = 0); the torso frame's
+    // midline is x = −12, y = −12 (js/body.js P.X0, P.YC)
+    const rough = scan === 'lung' ? offsetSimilarity(rough0, [-12, -12, 0]) : rough0;
+    const wins = Object.keys(info.windows);
+    const geo = await client.geometry(skinGrid(info.windows, wins, 6));
+    const cast = (o: Vec3, d: Vec3, far: number): Vec3 | null => {
+      const h = this.castSkin(this.toWorld(o), this.dirToWorld(d).normalize(), far);
+      return h ? this.toRAS(h.point) : null;
+    };
+    const lm = m.landmarks, el = info.landmarks as Partial<Record<string, V3>>, renal = this.us.renalInfo?.landmarks;
+    const marks: { key: string; engine: V3; body: Vec3; w: number }[] = [];
+    if (el.xiphoidTip) marks.push({ key: 'xiphoidTip', engine: el.xiphoidTip, body: lm.xiphoidTip, w: scan === 'lung' ? 0.1 : 0.25 });
+    if (scan === 'dvt' && renal) marks.push({ key: 'symphysisTop', engine: renal.symphysisTop, body: lm.symphysisTop, w: 0.25 });
+    // gastric and cardiac run on the very torso the renal engine has (js/body.js's surface, same
+    // numbers): they take the renal fit as it is — one placement for one torso — and the report
+    // only measures their windows' skin. The lung's chest and the DVT legs are their own
+    // shapes: fitted the same way as the renal torso (fit.ts).
+    const shared = scan === 'gastric' || scan === 'cardiac';
+    const fit = fitToSkin(rough, geo.skin, marks, cast, shared ? 0 : 8);
+    this.scanFit.set(scan, { sim: fit.sim, fit });
+    this.scanReport[scan] = { scale: +fit.sim.s.toFixed(3), skin: Object.fromEntries(Object.entries(fit.skin).map(([w, f]) => [w, { meanMm: f.meanMm, sdMm: f.sdMm, rmsMm: f.rmsMm, hits: f.hits, samples: f.samples }])), landmarksMm: fit.landmarksMm };
+    console.info(`${scan} engine → body alignment: scale`, fit.sim.s.toFixed(3), 'skin', JSON.stringify(this.scanReport[scan].skin), 'landmarks mm', fit.landmarksMm);
+    // the hotspots: each region's start view, its footprint on the skin
+    for (const r of REGIONS.filter((x) => x.scan === scan)) {
+      const c = info.canon[r.startView];
+      if (r.enter) await client.setup({ case: r.enter });
+      const pose = c ? await client.pose(c.window, c.state) : null;
+      if (!pose) continue;
+      const p = this.toWorld(engineToRAS(fit.sim, pose.surf)), n = this.dirToWorld(engineDirToRAS(fit.sim, pose.n)).normalize().negate();
+      const hit = this.castSkin(p.clone().addScaledVector(n, 0.1), n.clone().negate(), 0.25);
+      const point = hit ? hit.point : p, normal = hit ? hit.normal : n;
+      const nRAS = normal.clone().transformDirection(new THREE.Matrix4().copy(this.bodyRoot.matrixWorld).invert());
+      const anchor = { point: this.toRAS(point), normal: [nRAS.x, nRAS.y, nRAS.z] as Vec3 };
+      this.scanAnchors.set(r.id, anchor);
+      this.hotspots.add(r.id, this.toLocal(anchor.point), this.dirToLocal(anchor.normal));
+    }
+    this.showDrape(getState());
+    // the engine takes the app's case (the store's), then its solids follow (onScanSetup)
+    const st = getState();
+    if (scan === 'gastric') await this.us.setScanCase('gastric', { ...st.gastricCase });
+    else if (scan === 'dvt') await this.us.setScanCase('dvt', { ...st.dvtCase });
+    else if (scan === 'lung') await this.us.setScanCase('lung', { case: st.lung.case }, { probe: st.lung.probe, gain: st.lung.gain });
+    else await this.fetchScanSolids(scan);
+    this.needsRender = true;
+  }
+
+  /** a scan's engine geometry for the 3D scene (scanSolids.ts), placed with its alignment */
+  private solidsBusy = new Map<ScanId, boolean>();
+  private solidsAgain = new Set<ScanId>();
+  private async fetchScanSolids(scan: ScanId) {
+    const g = this.scanSolids.get(scan), fit = this.scanFit.get(scan), client = this.us.clientFor(scan);
+    if (!g || !fit || !client) return;
+    if (this.solidsBusy.get(scan)) { this.solidsAgain.add(scan); return; }
+    this.solidsBusy.set(scan, true);
+    try {
+      const d: EngineSolids = await client.solids();
+      if (this.disposed) return;
+      g.set(d.meshes ?? [], this.engineToLocalMatrix(fit.sim));
+      this.applyVisibility(getState());
+      this.shadow.dirty = true;
+      this.needsRender = true;
+    } finally {
+      this.solidsBusy.set(scan, false);
+      if (this.solidsAgain.delete(scan)) void this.fetchScanSolids(scan);
+    }
+  }
+
+  /** the engine → body map of a scan (renal: the main fit) */
+  private simFor(scan: ScanId): Similarity | null {
+    return scan === 'renal' ? this.sim : this.scanFit.get(scan)?.sim ?? null;
+  }
+  /** a region's hotspot anchor (renal: the manifest's; the others: from their engines) */
+  private anchorOf(id: RegionId): { point: Vec3; normal: Vec3 } | null {
+    return this.manifest?.anchors[id] ?? this.scanAnchors.get(id) ?? null;
   }
 
   // ------------------------------------------------------------------ the gown
@@ -297,12 +434,18 @@ export class Engine {
     };
     const crest = Math.max(...m.parts.filter((p) => /hip bone|ilium/i.test(p.name)).map((p) => p.bounds[1][2]));
     const sym = m.landmarks.symphysisTop[2];
-    const zAt = (rasZ: number) => this.toWorld([0, 0, rasZ]).z;
+    const zAt = (rasZ: number) => this.toLocal([0, 0, rasZ]).z;
     const zEnd = zAt(0) + 0.03;
     // the catheter lies on the right thigh: routed over the skin now that the skin is in
-    if (m.landmarks.meatus && m.landmarks.meatusDir) this.foley.connect(this.toWorld(m.landmarks.meatus), this.dirToWorld(m.landmarks.meatusDir), height);
+    if (m.landmarks.meatus && m.landmarks.meatusDir) this.foley.connect(this.toLocal(m.landmarks.meatus), this.dirToLocal(m.landmarks.meatusDir), height);
     this.drape.build('belt', zAt(crest), zEnd, height);
     this.drape.build('pubic', zAt(sym + 0.012), zEnd, height);
+    // the DVT legs: the cloth folded back off the leg being scanned, from just below the
+    // symphysis (the groin) down; the pelvis, the genitalia and the other leg stay covered.
+    // World x = −RAS x: the patient's right leg lies at world x < 0.
+    const xMid = this.toLocal([0, 0, sym]).x, zGroin = zAt(sym - 0.015);
+    this.drape.build('leg-right', zAt(crest), zEnd, height, { x: xMid - 0.045, dir: -1, z: zGroin });
+    this.drape.build('leg-left', zAt(crest), zEnd, height, { x: xMid + 0.045, dir: 1, z: zGroin });
     // the catheter runs under the gown (either fold)
     this.foley.under((x, z) => {
       // the lowest cloth around the point (the cloth is sampled on a 12 mm grid)
@@ -318,11 +461,11 @@ export class Engine {
 
   private showDrape(s: AppState) {
     if (!this.drape.built) return;
-    const key = s.gown ? (s.region === 'suprapubic' ? 'pubic' : 'belt') : null;
+    const key = s.gown ? (s.region === 'suprapubic' ? 'pubic' : s.region === 'right-leg' ? 'leg-right' : s.region === 'left-leg' ? 'leg-left' : 'belt') : null;
     this.drape.show(key);
     // markers the gown covers sit on the cloth instead
-    for (const id of Object.keys(this.manifest?.anchors ?? {}) as RegionId[]) {
-      const p = this.toWorld(this.manifest!.anchors[id].point);
+    for (const id of [...Object.keys(this.manifest?.anchors ?? {}), ...this.scanAnchors.keys()] as RegionId[]) {
+      const p = this.toLocal(this.anchorOf(id)!.point);
       const h = key ? this.drape.heightAt(key, p.x, p.z) : null;
       this.hotspots.placeOn(id, h != null && h > p.y - 0.004 ? new THREE.Vector3(p.x, h, p.z) : null);
     }
@@ -338,7 +481,7 @@ export class Engine {
   private pushCase(delay = 120) {
     clearTimeout(this.caseTimer);
     this.caseTimer = window.setTimeout(() => {
-      if (!this.us.info || this.disposed) return;
+      if (!this.us.renalInfo || this.disposed) return;
       const s = getState();
       void this.us.setCase(engineCase(s.patientCase, s.foley) as Partial<EngineCase>);
     }, delay);
@@ -350,8 +493,8 @@ export class Engine {
     this.foley.group.visible = foley;
     this.shadow.dirty = true;
     this.needsRender = true;
-    if (this.alignment && this.us.info) {
-      this.geometry = await this.us.client.geometry(skinGrid(this.us.info.windows, ['ruq', 'luq', 'pelvis']));
+    if (this.alignment && this.us.renalInfo) {
+      this.geometry = await this.us.client.geometry(skinGrid(this.us.renalInfo.windows, ['ruq', 'luq', 'pelvis']));
       this.moveOrgans();
       await this.fetchSolids();
     }
@@ -359,16 +502,16 @@ export class Engine {
 
   /** the engine's solids for the cut-away, placed with the current engine → world map */
   private async fetchSolids() {
-    if (!this.sim || !this.us.info) return;
+    if (!this.sim || !this.us.renalInfo) return;
     const d = await this.us.client.solids();
     if (this.disposed || !this.sim) return;
-    this.solids.set(d, this.engineToWorldMatrix());
+    this.solids.set(d, this.engineToLocalMatrix());
     const m = this.manifest, lm = m?.landmarks;
     if (lm?.meatus && lm.meatusDir) {
-      const meatus = this.toWorld(lm.meatus), dir = this.dirToWorld(lm.meatusDir).normalize();
+      const meatus = this.toLocal(lm.meatus), dir = this.dirToLocal(lm.meatusDir).normalize();
       const inner = meatus.clone().addScaledVector(dir, -0.03);
       // the male urethra bends forward under the pubic symphysis; the female one runs straight
-      const via = m!.sex === 'male' ? [this.toWorld([0, lm.symphysisTop[1] - 0.03, lm.symphysisTop[2] - 0.045])] : [];
+      const via = m!.sex === 'male' ? [this.toLocal([0, lm.symphysisTop[1] - 0.03, lm.symphysisTop[2] - 0.045])] : [];
       this.solids.linkTo(inner, via);
     }
     this.applyVisibility(getState());
@@ -516,22 +659,81 @@ export class Engine {
     this.bodyRoot.matrixWorldNeedsUpdate = true;
     this.bodyRoot.updateMatrixWorld(true);
   }
-  toWorld(p: Vec3, out = new THREE.Vector3()) { return out.set(p[0], p[1], p[2]).applyMatrix4(this.bodyRoot.matrix); }
-  dirToWorld(d: Vec3, out = new THREE.Vector3()) { return out.set(d[0], d[1], d[2]).transformDirection(this.bodyRoot.matrix); }
+  /** body RAS → world (the patient as it lies now, turned or not) */
+  toWorld(p: Vec3, out = new THREE.Vector3()) { return out.set(p[0], p[1], p[2]).applyMatrix4(this.bodyRoot.matrixWorld); }
+  dirToWorld(d: Vec3, out = new THREE.Vector3()) { return out.set(d[0], d[1], d[2]).transformDirection(this.bodyRoot.matrixWorld); }
   toRAS(w: THREE.Vector3): Vec3 {
-    const p = w.clone().applyMatrix4(new THREE.Matrix4().copy(this.bodyRoot.matrix).invert());
+    const p = w.clone().applyMatrix4(new THREE.Matrix4().copy(this.bodyRoot.matrixWorld).invert());
     return [p.x, p.y, p.z];
   }
+  /** body RAS → the patient group's own (supine) frame, for what is built inside it */
+  toLocal(p: Vec3, out = new THREE.Vector3()) { return out.set(p[0], p[1], p[2]).applyMatrix4(this.bodyRoot.matrix); }
+  dirToLocal(d: Vec3, out = new THREE.Vector3()) { return out.set(d[0], d[1], d[2]).transformDirection(this.bodyRoot.matrix); }
   /** engine millimetres → world (incl. the engine frame's reflection) */
-  engineToWorldMatrix(): THREE.Matrix4 {
-    const { R, s, t } = this.sim!;
+  engineToWorldMatrix(sim: Similarity = this.sim!): THREE.Matrix4 {
+    return this.engineMatrix(sim, this.bodyRoot.matrixWorld);
+  }
+  /** engine millimetres → the patient group's frame (the solids live in it) */
+  engineToLocalMatrix(sim: Similarity = this.sim!): THREE.Matrix4 {
+    return this.engineMatrix(sim, this.bodyRoot.matrix);
+  }
+  private engineMatrix(sim: Similarity, body: THREE.Matrix4): THREE.Matrix4 {
+    const { R, s, t } = sim;
     const m = new THREE.Matrix4().set(
       -s * R[0] / 1000, s * R[1] / 1000, s * R[2] / 1000, t[0],
       -s * R[3] / 1000, s * R[4] / 1000, s * R[5] / 1000, t[1],
       -s * R[6] / 1000, s * R[7] / 1000, s * R[8] / 1000, t[2],
       0, 0, 0, 1,
     );
-    return new THREE.Matrix4().multiplyMatrices(this.bodyRoot.matrix, m);
+    return new THREE.Matrix4().multiplyMatrices(body, m);
+  }
+
+  // ------------------------------------------------------------------ turning the patient
+  /**
+   * The position a scan's engine images in, on the 3D patient: gastric right lateral
+   * decubitus (the antrum's volume view) and cardiac left lateral decubitus (parasternal and
+   * apical windows, as the cardiac app authored them) turn the patient onto that side about the
+   * bed's long axis, pivoting on the flank that goes down. Supine everywhere else, and at the
+   * bedside.
+   */
+  private wantedRoll(s: AppState): number {
+    if (!s.region) return 0;
+    const scan = REGION_BY_ID[s.region].scan;
+    if (scan === 'gastric') return s.positions.gastric === 'rld' ? ROLL.rld : 0;
+    if (scan === 'cardiac') {
+      const pos = s.positions.cardiac ?? this.us.infoFor('cardiac')?.windows[s.win]?.pos ?? 'supine';
+      return pos === 'decubitus' ? ROLL.lld : 0;
+    }
+    return 0;
+  }
+  private updateRoll(s: AppState) {
+    const to = this.wantedRoll(s);
+    if (Math.abs(to - this.rollTarget) < 1e-6) return;
+    this.rollTarget = to;
+    const from = this.roll;
+    this.hotspots.suppressed = to !== 0;
+    this.animator.run('roll', 0.9, (k) => this.setRoll(from + (to - from) * k), {
+      done: () => { const last = this.us.lastFrame; if (last && getState().region) this.onFrame(last, this.us.screen?.image ?? document.createElement('canvas'), getState().scan); },
+    });
+  }
+  private rollTarget = 0;
+  /** the patient group's matrix for a turn of `a` radians: about the bed's long axis, pivoting on the down-side flank at the mattress */
+  private rollMatrix(a: number): THREE.Matrix4 {
+    if (!a) return new THREE.Matrix4();
+    const px = a > 0 ? -ROLL.pivotX : ROLL.pivotX, py = BED.mattressTop + ROLL.pivotY;
+    return new THREE.Matrix4().makeTranslation(px, py, 0).multiply(new THREE.Matrix4().makeRotationZ(a)).multiply(new THREE.Matrix4().makeTranslation(-px, -py, 0));
+  }
+  private setRoll(a: number) {
+    this.roll = a;
+    this.patient.matrix.copy(this.rollMatrix(a));
+    this.patient.matrixWorldNeedsUpdate = true;
+    this.patient.updateMatrixWorld(true);
+    this.shadow.dirty = true;
+    this.needsRender = true;
+    this.motion();
+    // the probe stays on the skin: carry the last image's pose with the patient
+    const last = this.us.lastFrame;
+    if (last && getState().region) this.onFrame(last, this.us.screen?.image ?? document.createElement('canvas'), getState().scan);
   }
 
   // ------------------------------------------------------------------ state
@@ -543,11 +745,19 @@ export class Engine {
     if (s.resetSeq !== prev.resetSeq && !s.region && !prev.region) this.frameBedside();
     if (s.foley !== prev.foley) this.pushCase(0);
     if (s.patientCase !== prev.patientCase) this.pushCase();
+    if (s.gastricCase !== prev.gastricCase) void this.us.setScanCase('gastric', { ...s.gastricCase });
+    if (s.dvtCase !== prev.dvtCase) void this.us.setScanCase('dvt', { ...s.dvtCase });
+    if (s.lung !== prev.lung) void this.us.setScanCase('lung', { case: s.lung.case }, { probe: s.lung.probe, gain: s.lung.gain });
     if (s.gown !== prev.gown || s.region !== prev.region) this.showDrape(s);
+    if (s.region !== prev.region || s.positions !== prev.positions || s.win !== prev.win || s.scan !== prev.scan) this.updateRoll(s);
+    if (s.dockScan !== prev.dockScan || !this.hotspots.only) this.hotspots.only = new Set(REGIONS.filter((r) => r.scan === s.dockScan).map((r) => r.id));
     if (s.region !== prev.region) {
       if (s.region) {
         const r = REGION_BY_ID[s.region];
-        this.us.enterWindow(r.window, r.startView);
+        // a region that sets its engine's case (DVT: which leg) does so before the first image
+        if (r.enter && r.scan === 'dvt') actions.setDvtCase(r.enter as Partial<AppState['dvtCase']>);
+        this.us.enterWindow(r.window, r.startView, r.scan);
+        this.updateRoll(getState());
         this.flyToRegion(s.region);
       } else {
         this.probe.hide();
@@ -572,26 +782,38 @@ export class Engine {
     // the suprapubic window shows the engine's bladder (the case's shape and volume) instead
     const engineBladder = s.region === 'suprapubic' && !!this.solids.data?.bladder;
     const bl = engineBladder ? this.bladderKeys() : null;
-    a.setPartsVisible(bl ? (p) => show(p) && !bl.has(p.key) : show);
-    if (s.region) a.setExempt(new Set(this.manifest.regions[s.region].targets));
+    // the other scans: the mesh parts their engine geometry replaces while the region is open
+    const region = s.region ? REGION_BY_ID[s.region] : null;
+    const scanG = region && region.scan !== 'renal' ? this.scanSolids.get(region.scan) : null;
+    const hide = scanG?.has && region?.parts?.hide ? region.parts.hide : null;
+    a.setPartsVisible(bl ? (p) => show(p) && !bl.has(p.key) : hide ? (p) => show(p) && !hide(p) : show);
+    if (s.region) a.setExempt(new Set(this.manifest.regions[s.region]?.targets ?? []));
     const ribSide = s.region === 'right-flank' ? 'Right' : s.region === 'left-flank' ? 'Left' : null;
-    a.setReplaced(ribSide && this.solids.data && s.layers.skeleton ? this.ribKeys(ribSide) : new Set());
+    const inCut = scanG?.has && region?.parts?.hideInCut ? region.parts.hideInCut : null;
+    a.setReplaced(ribSide && this.solids.data && s.layers.skeleton ? this.ribKeys(ribSide)
+      : inCut ? new Set(this.manifest.parts.filter((p) => inCut(p)).map((p) => p.key)) : new Set());
     this.updateCut();
   }
 
   private updateCut() {
     const a = this.anatomy, s = getState();
     if (!a) return;
-    const foley = !!this.us.info && !!this.us.info.case.bladder.foley && this.us.info.case.bladder.foley !== 'none';
+    const ri = this.us.renalInfo;
+    const foley = !!ri && !!ri.case.bladder.foley && ri.case.bladder.foley !== 'none';
     const solids = (cut: { center: THREE.Vector3; radius: number } | null) => this.solids.show({
       ribs: s.region === 'right-flank' ? 'right' : s.region === 'left-flank' ? 'left' : null,
       bladder: s.region === 'suprapubic' && s.layers.organs, foley, cut,
     });
-    if (!s.region || !this.probe.group.visible) { a.setCut(new Set(), null, CUT.radius); solids(null); return; }
+    const scan = s.region ? REGION_BY_ID[s.region].scan : null;
+    const scanSolids = (cut: { center: THREE.Vector3; radius: number } | null) => {
+      for (const [id, g] of this.scanSolids) g.show(id === scan && (g.inCut || s.layers.organs), cut);
+    };
+    if (!s.region || !this.probe.group.visible) { a.setCut(new Set(), null, CUT.radius); solids(null); scanSolids(null); return; }
     const c = this.contact.clone().addScaledVector(this.beam, CUT.depth);
     const r = this.toRAS(c);
     a.setCut(cutLayers(s.region, s.peelDepth), new THREE.Vector3(...r), CUT.radius);
     solids(s.layers.skeleton ? { center: c, radius: CUT.radius } : null);
+    scanSolids({ center: c, radius: CUT.radius });
   }
 
   // ------------------------------------------------------------------ the probe follows the engine
@@ -607,18 +829,31 @@ export class Engine {
   /** the pointer is past the window's edge: the probe waits at the edge instead of following */
   private dragClamped = false;
 
-  private onFrame(f: FrameResult, image: HTMLCanvasElement) {
-    if (!this.sim || !getState().region) return;
+  private onFrame(f: FrameResult, image: HTMLCanvasElement, scan: ScanId = 'renal') {
+    const sim = this.simFor(scan);
+    if (!sim || !getState().region) return;
     const p = f.pose;
-    const contact = this.toWorld(engineToRAS(this.sim, p.surf));
-    const beam = this.dirToWorld(engineDirToRAS(this.sim, p.n)).normalize();
-    const ind = this.dirToWorld(engineDirToRAS(this.sim, p.i)).normalize();
+    const contact = this.toWorld(engineToRAS(sim, p.surf));
+    const beam = this.dirToWorld(engineDirToRAS(sim, p.n)).normalize();
+    const ind = this.dirToWorld(engineDirToRAS(sim, p.i)).normalize();
+    // the probe in the hand follows the window's probe (the lung: the probe chosen)
+    const w = this.us.infoFor(scan)?.windows[f.win];
+    this.probe.setKind(scan === 'lung' ? (getState().lung.probe === 'linear' ? 'linear' : getState().lung.probe === 'curved' ? 'curvilinear' : 'phased') : w?.probe ?? SCANS[scan].probe);
+    // the DVT vessels follow the press: new sections once the image settles at a new pressure
+    if (scan === 'dvt' && f.quality === 'settled' && (f.state.press || 0) !== this.dvtPress) { this.dvtPress = f.state.press || 0; void this.fetchScanSolids('dvt'); }
     // sit the probe on the mesh skin: cast along the beam from outside
     let snapped = contact.clone();
     const normal = beam.clone().negate();
     const hit = this.castSkin(contact.clone().addScaledVector(beam, -0.12), beam, 0.3);
     if (hit) { snapped = hit.point; normal.copy(hit.normal); }
-    const toWorld = new THREE.Matrix4().makeTranslation(snapped.x - contact.x, snapped.y - contact.y, snapped.z - contact.z).multiply(this.engineToWorldMatrix());
+    const toWorld = new THREE.Matrix4().makeTranslation(snapped.x - contact.x, snapped.y - contact.y, snapped.z - contact.z).multiply(this.engineToWorldMatrix(sim));
+    // the scan's engine geometry rides with the scan plane: the same shift from the engine's
+    // skin to the mesh skin under the probe, so the cut-away shows the organ where the image does
+    const g = scan !== 'renal' ? this.scanSolids.get(scan) : null;
+    if (g) {
+      const d = snapped.clone().sub(contact).applyMatrix3(new THREE.Matrix3().setFromMatrix4(this.patient.matrix).transpose());
+      g.group.position.copy(d);
+    }
     // setFrame composes the image's own pose (apex, beam, lateral axis) with the engine → world map
     this.probe.setFrame(f, image, toWorld);
     this.framePose = { contact: snapped, normal, beam, ind, scan: this.probe.scan.matrix.clone() };
@@ -660,6 +895,8 @@ export class Engine {
   }
   private lastInd = new THREE.Vector3();
   private lastScan = new THREE.Matrix4();
+  /** the DVT press the vessels were last built at */
+  private dvtPress = 0;
 
   /** the mattress gives way where the probe presses into it (bed.ts DENT) */
   private dentBox = new THREE.Box3();
@@ -726,12 +963,20 @@ export class Engine {
 
   flyToRegion(id: RegionId, duration = 1.2) {
     this.userMoved = false;
-    const a = this.manifest?.anchors[id];
-    if (!a) return;
+    const a = this.anchorOf(id);
     const region = REGION_BY_ID[id];
-    const p = this.toWorld(a.point), n = this.dirToWorld(a.normal);
+    // where the patient will lie once a turn that is under way has finished
+    const roll = this.rollMatrix(this.rollTarget);
+    const at = (p: Vec3) => this.toLocal(p).applyMatrix4(roll);
+    const along = (d: Vec3) => this.dirToLocal(d).transformDirection(roll);
+    if (!a) {
+      // its engine is not aligned yet: frame the body part from the scan's rough place
+      this.rig.focusSphere(this.toWorld([0, 0, 1.1]), 0.45, { direction: this.dirToWorld(region.frame.dir).normalize(), duration });
+      return;
+    }
+    const p = at(a.point), n = along(a.normal);
     const center = p.addScaledVector(n, -0.06);
-    const dir = this.dirToWorld(region.frame.dir).normalize();
+    const dir = along(region.frame.dir).normalize();
     // the ultrasound panel covers the right of a wide screen: aim a little to its left
     this.rig.focusSphere(center, region.frame.radius, { direction: dir, duration, padding: 1.05 });
   }
@@ -816,7 +1061,8 @@ export class Engine {
         // the probe goes under the pointer now; the engine images it there as fast as it can
         this.dragHit = s;
         this.placeProbe();
-        if (this.sim) this.us.dragTo(rasToEngine(this.sim, this.toRAS(s.point)));
+        const sim = this.simFor(getState().scan);
+        if (sim) this.us.dragTo(rasToEngine(sim, this.toRAS(s.point)));
       }
       return;
     }
@@ -908,7 +1154,7 @@ export class Engine {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const s = getState(), k = e.key, f = e.shiftKey ? 0.5 : 2;
     let handled = true;
-    if (k === '1' || k === '2' || k === '3') actions.selectRegion((['right-flank', 'left-flank', 'suprapubic'] as RegionId[])[+k - 1]);
+    if (regionForKey(k)) actions.selectRegion(regionForKey(k)!.id);
     else if (k === '0' || k === 'Escape' || k === 'b' || k === 'B') actions.bedside();
     else if (k === 'Home' || k === 'h' || k === 'H') actions.resetView();
     else if (k === 'p') actions.peel();
@@ -1018,12 +1264,26 @@ export class Engine {
   }
 }
 
+/** how far the patient is turned for a lateral decubitus position, and about which line */
+const ROLL = { rld: (55 * Math.PI) / 180, lld: (-55 * Math.PI) / 180, pivotX: 0.17, pivotY: 0.03 };
+
+/** a similarity whose engine frame is shifted by d (engine mm) first: p ↦ sim(p + d) */
+function offsetSimilarity(sim: Similarity, d: V3): Similarity {
+  const a = engineAxesToRAS(d), { R, s: k } = sim;
+  const t: Vec3 = [
+    sim.t[0] + k * (R[0] * a[0] + R[1] * a[1] + R[2] * a[2]),
+    sim.t[1] + k * (R[3] * a[0] + R[4] * a[1] + R[5] * a[2]),
+    sim.t[2] + k * (R[6] * a[0] + R[7] * a[1] + R[8] * a[2]),
+  ];
+  return { ...sim, t, residualMm: {} };
+}
+
 function labelOf(id: LayerId): string {
   return { skin: 'Skin', muscles: 'Muscles', arteries: 'Arteries', veins: 'Veins', nerves: 'Nerves', organs: 'Organs', skeleton: 'Skeleton' }[id];
 }
 
 /** store fields only the panels read: a change to them alone needs no 3D redraw */
-const UI_ONLY = new Set<keyof AppState>(['indicator', 'nearest', 'inImage', 'loading', 'usReady', 'usError', 'targetView', 'frozen', 'ready', 'error']);
+const UI_ONLY = new Set<keyof AppState>(['indicator', 'nearest', 'inImage', 'loading', 'usReady', 'usError', 'targetView', 'frozen', 'ready', 'error', 'measure', 'gastricTargets', 'calipers']);
 function onlyUiChanged(s: AppState, prev: AppState): boolean {
   let any = false;
   for (const k of Object.keys(s) as (keyof AppState)[]) {

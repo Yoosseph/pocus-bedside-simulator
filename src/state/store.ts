@@ -5,11 +5,13 @@
  */
 import { createStore } from 'zustand/vanilla';
 import { useStore } from 'zustand';
-import type { RegionId } from '../anatomy/regions';
+import { REGION_BY_ID, type RegionId } from '../anatomy/regions';
 import type { LayerId } from '../anatomy/manifest';
 import { defaultLayers, peel, unpeel } from '../anatomy/layers';
 import type { EngineWindow, NearestResult, ProbeState } from '../ultrasound/types';
 import { NORMAL_CASE, PRESETS, presetCase, type CaseSpec } from './cases';
+import type { ScanId } from '../scans/registry';
+import { DVT_NORMAL, GASTRIC_NORMAL, LUNG_CASES, type DvtCase, type GastricCase } from './scanCases';
 
 export type Sex = 'male' | 'female';
 
@@ -62,6 +64,23 @@ export interface AppState {
   presetId: string | null;
   /** the case drawer is open */
   caseOpen: boolean;
+
+  // ----- the other scans
+  /** the scan whose engine the probe drives (the inspected region's) */
+  scan: ScanId;
+  /** the scan whose regions the dock (and the body's markers) offer */
+  dockScan: ScanId;
+  /** the patient's position per scan's engine (gastric: 'supine' | 'rld'; cardiac: 'decubitus' | 'supine' | null = each window's own) */
+  positions: Partial<Record<ScanId, string | null>>;
+  gastricCase: GastricCase;
+  /** what the gastric engine designed for the case (Gastric.targets(): areas, grade) */
+  gastricTargets: Record<string, number | string | boolean> | null;
+  dvtCase: DvtCase;
+  lung: { case: string; caseName: string; probe: 'linear' | 'sector' | 'curved'; gain: number };
+  /** the settled frame's scan-specific measurement (DVT compression call, gastric antral area) */
+  measure: Record<string, number | string | boolean> | null;
+  /** gastric Measure: the frozen image's calipers (screen mm) and the learner's grade */
+  calipers: { a: [number, number]; b: [number, number] }[] | null;
 }
 
 /** ?sex=female opens on the female body */
@@ -97,6 +116,15 @@ export const initialState: AppState = {
   patientCase: NORMAL_CASE,
   presetId: 'normal',
   caseOpen: false,
+  scan: 'renal',
+  dockScan: 'renal',
+  positions: { gastric: 'supine', cardiac: null },
+  gastricCase: GASTRIC_NORMAL,
+  gastricTargets: null,
+  dvtCase: DVT_NORMAL,
+  lung: { case: 'normal', caseName: LUNG_CASES.find((c) => c.id === 'normal')!.name, probe: 'sector', gain: 60 },
+  measure: null,
+  calipers: null,
 };
 // ?case=<preset id> opens on a preset
 {
@@ -121,7 +149,11 @@ function presetFoley(): boolean {
 
 export const actions = {
   selectRegion(id: RegionId) {
-    setState({ region: id, layersOpen: false, isolate: false });
+    setState({ region: id, layersOpen: false, isolate: false, dockScan: REGION_BY_ID[id].scan, calipers: null });
+  },
+  /** the dock shows another scan's regions (and the body its markers) */
+  setDockScan(scan: ScanId) {
+    setState({ dockScan: scan });
   },
   /** switch the patient: the 3D engine and the ultrasound engine restart with the other body */
   setSex(sex: Sex) {
@@ -175,6 +207,17 @@ export const actions = {
   },
   toggleCaseDrawer(open?: boolean) {
     setState({ caseOpen: open ?? !getState().caseOpen, layersOpen: false });
+  },
+  setGastricCase(patch: Partial<GastricCase>) {
+    setState({ gastricCase: { ...getState().gastricCase, ...patch } });
+  },
+  setDvtCase(patch: Partial<DvtCase>) {
+    setState({ dvtCase: { ...getState().dvtCase, ...patch } });
+  },
+  setLung(patch: Partial<AppState['lung']>) {
+    const l = { ...getState().lung, ...patch };
+    if (patch.case) l.caseName = LUNG_CASES.find((c) => c.id === patch.case)?.name ?? patch.case;
+    setState({ lung: l });
   },
   setPeelDepth(d: number) {
     setState({ peelDepth: Math.max(0, Math.min(4, Math.round(d))) });

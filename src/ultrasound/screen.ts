@@ -24,6 +24,8 @@ export class UltrasoundScreen {
   private imgCtx = this.img.getContext('2d')!;
   private frame: FrameResult | null = null;
   labels = true;
+  /** gastric Measure: caliper points in image millimetres (apex-based), in pairs */
+  calipers: [number, number][] = [];
   text: ScreenText = { title: '', sub: '', nearest: '', nearestOk: false, frozen: false };
   geo: Placement | null = null;
 
@@ -58,12 +60,16 @@ export class UltrasoundScreen {
     ctx.fillRect(0, 0, w, h);
     const f = this.frame;
     if (f) this.drawSector(ctx, f, w, h);
+    this.drawCalipers(ctx);
     this.drawText(ctx, w, h);
   }
 
   private placement(f: FrameResult, W: number, H: number): Placement {
     const top = 44, bot = 34, R = f.R || 0, half = f.half || Math.PI / 4, yTop = f.yTop || 0, D = f.depth;
-    const wmm = 2 * (R + D) * Math.sin(half), hmm = R + D - yTop;
+    // the imaged region's extent, from its own outline (curvilinear, sector, linear alike)
+    let xMax = 0, yMax = 0;
+    for (const q of f.outline) { xMax = Math.max(xMax, Math.abs(q[0])); yMax = Math.max(yMax, q[1]); }
+    const wmm = 2 * (xMax || (R + D) * Math.sin(half)), hmm = (yMax || R + D) - yTop;
     const s = Math.min((W - 72) / wmm, (H - top - bot) / hmm);
     return { ax: W / 2, ay: top - yTop * s, s, R, half, yTop, D };
   }
@@ -71,7 +77,7 @@ export class UltrasoundScreen {
   private drawSector(ctx: CanvasRenderingContext2D, f: FrameResult, W: number, H: number) {
     const g = this.placement(f, W, H);
     this.geo = g;
-    const { ax, ay, s } = g, halfW = (f.W * f.px) / 2;
+    const { ax, ay, s } = g, halfW = (f.W * f.px) / 2, pxY = f.pxY ?? f.px;
     ctx.save();
     // clip to the sector so the image's square corners never show
     ctx.beginPath();
@@ -80,7 +86,7 @@ export class UltrasoundScreen {
     ctx.clip();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(this.img, ax - halfW * s, ay + g.yTop * s, f.W * f.px * s, f.H * f.px * s);
+    ctx.drawImage(this.img, ax - halfW * s, ay + g.yTop * s, f.W * f.px * s, f.H * pxY * s);
     ctx.restore();
     // sector outline
     ctx.strokeStyle = 'rgba(160,175,190,.30)';
@@ -90,7 +96,9 @@ export class UltrasoundScreen {
     ctx.closePath();
     ctx.stroke();
     // depth scale: a tick every centimetre from the skin, numbers every 5
-    const sx = Math.min(W - 30, ax + (g.R + g.D) * Math.sin(g.half) * s + 12);
+    let xMax = 0;
+    for (const q of f.outline) xMax = Math.max(xMax, Math.abs(q[0]));
+    const sx = Math.min(W - 30, ax + xMax * s + 12);
     ctx.fillStyle = '#7f8a96';
     ctx.font = `10px ${MONO}`;
     ctx.textAlign = 'left';
@@ -100,11 +108,16 @@ export class UltrasoundScreen {
       ctx.fillRect(sx, y - 0.5, major ? 8 : 4, major ? 1.5 : 1);
       if (major && cm) ctx.fillText(String(cm), sx + 11, y);
     }
-    // orientation dot: the side of the screen the probe's indicator points to (abdominal: left)
-    const an = g.half * 0.8, rr = g.R + g.D * 0.06;
+    // orientation dot: the side of the screen the probe's indicator points to (abdominal: left;
+    // cardiology: right)
+    const side = f.marker === 'right' ? 1 : -1;
     ctx.fillStyle = '#f2ae2e';
     ctx.beginPath();
-    ctx.arc(ax - (Math.sin(an) * rr * s + 9), ay + Math.cos(an) * rr * s + 4, 4.5, 0, Math.PI * 2);
+    if (f.lin) ctx.arc(ax + side * ((f.lin / 2) * s + 9), ay + 6, 4.5, 0, Math.PI * 2);
+    else {
+      const an = g.half * 0.8, rr = g.R + g.D * 0.06;
+      ctx.arc(ax + side * (Math.sin(an) * rr * s + 9), ay + Math.cos(an) * rr * s + 4, 4.5, 0, Math.PI * 2);
+    }
     ctx.fill();
     if (this.labels) {
       ctx.font = '600 12px Inter, system-ui, sans-serif';
@@ -121,6 +134,33 @@ export class UltrasoundScreen {
     }
   }
 
+  /** screen pixels (CSS) → image millimetres (apex-based), or null before the first frame */
+  toImage(x: number, y: number): [number, number] | null {
+    const g = this.geo;
+    return g ? [(x - g.ax) / g.s, (y - g.ay) / g.s] : null;
+  }
+
+  private drawCalipers(ctx: CanvasRenderingContext2D) {
+    const g = this.geo;
+    if (!g || !this.calipers.length) return;
+    ctx.save();
+    ctx.strokeStyle = '#ffe680';
+    ctx.fillStyle = '#ffe680';
+    ctx.lineWidth = 1.2;
+    ctx.font = `600 11px ${MONO}`;
+    const P = this.calipers.map(([x, y]) => [g.ax + x * g.s, g.ay + y * g.s]);
+    P.forEach(([x, y]) => { ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y); ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5); ctx.stroke(); });
+    for (let k = 0; k + 1 < P.length; k += 2) {
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(P[k][0], P[k][1]); ctx.lineTo(P[k + 1][0], P[k + 1][1]); ctx.stroke();
+      ctx.setLineDash([]);
+      const a = this.calipers[k], b = this.calipers[k + 1];
+      const cm = Math.hypot(a[0] - b[0], a[1] - b[1]) / 10;
+      ctx.fillText(`${k ? 'd₂' : 'd₁'} ${cm.toFixed(2)} cm`, (P[k][0] + P[k + 1][0]) / 2 + 8, (P[k][1] + P[k + 1][1]) / 2 - 6);
+    }
+    ctx.restore();
+  }
+
   private drawText(ctx: CanvasRenderingContext2D, W: number, H: number) {
     const t = this.text, f = this.frame;
     ctx.textBaseline = 'alphabetic';
@@ -134,7 +174,7 @@ export class UltrasoundScreen {
     ctx.textAlign = 'right';
     ctx.fillStyle = '#cfd6de';
     ctx.font = `11px ${MONO}`;
-    ctx.fillText('◀ indicator left', W - 12, 20);
+    ctx.fillText(f?.marker === 'right' ? 'indicator right ▶' : '◀ indicator left', W - 12, 20);
     if (t.frozen) {
       ctx.fillStyle = '#7fd3ff';
       ctx.fillText('❚❚ FROZEN', W - 12, 35);

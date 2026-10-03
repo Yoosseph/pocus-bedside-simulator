@@ -22,6 +22,10 @@ interface Spot {
 export class Hotspots {
   readonly group = new THREE.Group();
   private spots = new Map<RegionId, Spot>();
+  /** no markers at all (the patient is turned on its side for a lateral position) */
+  suppressed = false;
+  /** only these regions' markers (the dock's scan); null: all */
+  only: Set<RegionId> | null = null;
   private v = new THREE.Vector3();
 
   constructor(private labelLayer: HTMLElement, private onPick: (id: RegionId) => void, private onHover: (id: RegionId | null) => void) {
@@ -29,6 +33,7 @@ export class Hotspots {
   }
 
   add(id: RegionId, point: THREE.Vector3, normal: THREE.Vector3) {
+    if (this.spots.has(id)) return;
     const g = new THREE.Group();
     g.position.copy(point).addScaledVector(normal, 0.006);
     g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
@@ -50,7 +55,7 @@ export class Hotspots {
     label.type = 'button';
     label.className = 'hotspot-label';
     label.dataset.region = id;
-    label.innerHTML = `<span class="hotspot-key">${region.key}</span>${region.label}`;
+    label.innerHTML = `${region.key ? `<span class="hotspot-key">${region.key}</span>` : ''}${region.label}`;
     label.addEventListener('click', () => this.onPick(id));
     label.addEventListener('pointerenter', () => this.onHover(id));
     label.addEventListener('pointerleave', () => this.onHover(null));
@@ -76,7 +81,7 @@ export class Hotspots {
     const camDir = new THREE.Vector3();
     for (const s of this.spots.values()) {
       // the inspected region's marker gives way to the probe
-      const show = s.id !== active;
+      const show = s.id !== active && !this.suppressed && (!this.only || this.only.has(s.id));
       s.group.visible = show;
       s.hit.visible = show;
       const target = s.id === hover ? 1.35 : 1;

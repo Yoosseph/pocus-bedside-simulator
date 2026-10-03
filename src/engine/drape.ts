@@ -7,7 +7,9 @@
  * heights dilated and blurred so the cloth bridges the legs and the gaps beside the hips rather
  * than following every fold, then kept at least 1.2 cm above the skin. Two edges: at the belt
  * line (the iliac crests) for the bedside and the flanks, folded down to just above the pubic
- * symphysis for the suprapubic window — the genitalia stay covered either way.
+ * symphysis for the suprapubic window — the genitalia stay covered either way. For a leg's
+ * compression scan (DVT) the cloth is folded back off that leg from the groin down (`open`),
+ * still covering the pelvis, the genitalia and the other leg.
  */
 import * as THREE from 'three';
 import { BED, fabricTexture } from './bed';
@@ -34,8 +36,12 @@ export class Drape {
     this.group.name = 'gown';
   }
 
-  /** build one variant: the gown from world z = zTop to the foot of the body (zEnd) */
-  build(key: string, zTop: number, zEnd: number, height: SkinHeight) {
+  /**
+   * build one variant: the gown from world z = zTop to the foot of the body (zEnd); `open`
+   * folds it back off one leg: no cloth where world x lies beyond `x` on that side (`dir` −1:
+   * x < open.x; +1: x > open.x) and z is past `z`
+   */
+  build(key: string, zTop: number, zEnd: number, height: SkinHeight, open?: { x: number; dir: 1 | -1; z: number }) {
     const old = this.meshes.get(key);
     if (old) { this.group.remove(old); old.traverse((o) => (o as THREE.Mesh).geometry?.dispose()); }
     const x0 = -BED.width / 2 - OUT, x1 = BED.width / 2 + OUT;
@@ -87,15 +93,21 @@ export class Drape {
 
     // 3. the surface: the top grid, then the two sides and the foot hanging down
     const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    /** the folded-back part (no cloth) */
+    const bare = (x: number, z: number) => !!open && z > open.z && (x - open.x) * open.dir > 0;
     const grid = (cols: number, rows: number, at: (c: number, r: number) => [number, number, number]) => {
       const start = pos.length / 3;
+      const P: [number, number, number][] = [];
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
         const p = at(c, r);
+        P.push(p);
         pos.push(p[0], p[1], p[2]);
         uv.push(p[0] * 2 + p[1], p[2] * 2 + p[1]);
       }
       for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) {
         const a = start + r * cols + c, b = a + 1, d = a + cols, e = d + 1;
+        const q = [P[a - start], P[b - start], P[d - start], P[e - start]];
+        if (open && bare((q[0][0] + q[3][0]) / 2, (q[0][2] + q[3][2]) / 2)) continue;
         idx.push(a, d, b, b, d, e);
       }
     };
@@ -123,13 +135,26 @@ export class Drape {
     hemMesh.castShadow = true;
     const v = new THREE.Group();
     v.add(cloth, hemMesh);
+    if (open) {
+      // the fold along the opening: across the groin, then down the inside of the other leg
+      const iz = Math.max(0, Math.min(nz - 1, Math.round((open.z - zTop) / ((zEnd - zTop) / (nz - 1)))));
+      const ix = Math.max(0, Math.min(nx - 1, Math.round((open.x - x0) / ((x1 - x0) / (nx - 1)))));
+      const across: THREE.Vector3[] = [], down: THREE.Vector3[] = [];
+      for (let i = open.dir < 0 ? 0 : nx - 1; open.dir < 0 ? i <= ix : i >= ix; i -= open.dir) across.push(new THREE.Vector3(X(i), h[iz * nx + i] + 0.004, Z(iz)));
+      for (let j = iz; j < nz; j++) down.push(new THREE.Vector3(X(ix), h[j * nx + ix] + 0.004, Z(j)));
+      for (const pts of [across, down]) if (pts.length > 1) {
+        const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.008, 8, false), material);
+        t.castShadow = true;
+        v.add(t);
+      }
+    }
     v.visible = false;
     this.group.add(v);
     this.meshes.set(key, v);
     // what the cloth's surface height is at a world point (for markers placed on it)
     v.userData.heightAt = (x: number, z: number) => {
       const i = Math.round((x - x0) / ((x1 - x0) / (nx - 1))), j = Math.round((z - zTop) / ((zEnd - zTop) / (nz - 1)));
-      return i < 0 || i >= nx || j < 0 || j >= nz ? null : h[j * nx + i];
+      return i < 0 || i >= nx || j < 0 || j >= nz || bare(x, z) ? null : h[j * nx + i];
     };
   }
 

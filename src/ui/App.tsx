@@ -7,6 +7,7 @@ import { RegionDock } from './RegionDock';
 import { UltrasoundPanel } from './UltrasoundPanel';
 import { Icon } from './icons';
 import { CaseButton, CaseDrawer } from './CaseDrawer';
+import { SCANS } from '../scans/registry';
 
 declare global {
   interface Window {
@@ -54,6 +55,7 @@ export function App() {
 
 function TopBar() {
   const sex = useApp((s) => s.sex);
+  const scan = useApp((s) => (s.region ? s.scan : s.dockScan));
   return (
     <header className="topbar">
       <div className="brand">
@@ -63,7 +65,7 @@ function TopBar() {
         </svg>
         <div className="brand-text">
           <span className="brand-name">Bedside Ultrasound</span>
-          <span className="brand-sub">Renal · bladder POCUS</span>
+          <span className="brand-sub">{scan === 'renal' ? 'Renal · bladder POCUS' : `${SCANS[scan].label} POCUS · ${SCANS[scan].sub.toLowerCase()}`}</span>
         </div>
       </div>
       <div className="topbar-right">
