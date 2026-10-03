@@ -192,52 +192,45 @@ kbd {
 }
 .icon-btn:hover { background: rgba(17, 24, 39, 0.06); }
 
-/* ---------- dock ---------- */
+/* ---------- dock: region navigation, a column on the right ---------- */
 .dock {
-  position: absolute; z-index: 3; left: 50%; bottom: 16px; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 2px; padding: 5px;
+  position: absolute; z-index: 3; top: 76px; right: 14px; width: 232px; max-height: calc(100% - 92px);
+  display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow-y: auto; scrollbar-width: thin;
   background: var(--panel); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-lg);
-  /* max-content: an absolutely placed box at left 50% would otherwise shrink to half the screen
-     and wrap the All groups into three rows */
-  width: max-content; max-width: calc(100vw - 24px);
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-lg);
 }
-.app.inspecting .dock { left: calc((100% - var(--us-w)) / 2); }
+/* inspecting: beside the ultrasound panel, under the top bar */
+.app.inspecting .dock { right: calc(var(--us-w) + 14px); }
 .dock-item {
-  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
-  padding: 8px 12px 8px 11px; border: 0; border-radius: 999px; background: transparent; cursor: pointer;
+  display: flex; align-items: center; gap: 8px; width: 100%; white-space: nowrap; text-align: left;
+  padding: 7px 9px; border: 0; border-radius: 10px; background: transparent; cursor: pointer;
   font-weight: 600; font-size: 13px; color: var(--dock-ink); transition: background 0.12s, color 0.12s;
 }
+.dock-item svg { flex: none; opacity: 0.7; }
+.dock-item kbd { margin-left: auto; }
 .dock-item:hover, .dock-item.hover { background: rgba(17, 24, 39, 0.08); color: var(--ink); }
 .dock-item.active { background: var(--ink); color: #fff; }
+.dock-item.active svg { opacity: 1; }
 .dock-item.active kbd { background: rgba(255, 255, 255, 0.14); border-color: transparent; color: #fff; }
-.dock-sep { width: 1px; height: 22px; background: var(--line-2); margin: 0 3px; }
-/* the scans (renal, gastric, cardiac, lung, DVT) above their regions */
-.dock { flex-direction: column; align-items: stretch; gap: 3px; border-radius: 20px; }
-.dock-row { display: flex; align-items: center; gap: 2px; justify-content: center; }
-.dock-scans {
-  display: flex; gap: 2px; justify-content: center; align-self: center; padding: 3px;
-  background: rgba(17, 24, 39, 0.07); border-radius: 999px; margin-bottom: 2px;
-}
+.dock-bed { padding: 9px 10px; border: 1px solid var(--line-2); }
+.dock-bed.active { border-color: var(--ink); }
+/* the scan filter: a 3 × 2 grid of pills in a grey track; the chosen one solid accent
+   (regions use the dark pill, so the two never look alike) */
+.dock-scans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; background: rgba(17, 24, 39, 0.07); border-radius: 12px; }
 .dock-scan {
-  border: 0; background: transparent; cursor: pointer; padding: 5px 13px; border-radius: 999px;
-  font-weight: 600; font-size: 12.5px; color: var(--dock-ink-2); letter-spacing: 0.01em; white-space: nowrap;
+  border: 0; background: transparent; cursor: pointer; padding: 6px 2px; border-radius: 9px;
+  font-weight: 600; font-size: 12px; color: var(--dock-ink-2); white-space: nowrap;
   transition: background 0.12s, color 0.12s, box-shadow 0.12s;
 }
 .dock-scan:hover { color: var(--ink); background: rgba(255, 255, 255, 0.7); }
-/* the chosen scan: solid accent pill (regions use the dark pill, so the two never look alike) */
 .dock-scan.on, .dock-scan.on:hover { color: #fff; background: var(--accent); box-shadow: 0 1px 3px rgba(42, 85, 201, 0.35); }
 .dock-scan:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* All: every scan's regions at once, in labelled groups */
-.dock-groups { display: flex; flex-wrap: wrap; gap: 5px; max-width: 940px; }
-/* each scan's regions sit in their own tinted card with the scan's name, so the groups read apart */
-.dock-group { display: flex; align-items: center; gap: 1px; padding: 2px 3px 2px 9px; border-radius: 13px; background: rgba(17, 24, 39, 0.045); }
-.dock-group-label { font: 700 10px/1 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent-ink); margin-right: 4px; }
-.dock-item.compact { padding: 6px 8px; font-size: 12.5px; gap: 5px; }
-.dock-item.compact kbd { font-size: 10px; }
-/* inspecting with All: only the open region's scan group stays in the dock (the panel takes the room) */
+/* each scan's regions stacked in their own tinted card under the scan's name */
+.dock-groups { display: flex; flex-direction: column; gap: 6px; }
+.dock-group { display: flex; flex-direction: column; gap: 1px; padding: 4px; border-radius: 12px; background: rgba(17, 24, 39, 0.045); }
+.dock-group-label { font: 700 10px/1 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent-ink); padding: 6px 6px 5px; }
+/* inspecting with All: only the open region's scan group stays */
 .app.inspecting .dock.all .dock-group:not(:has(.active)) { display: none; }
-.app.inspecting .dock.all .dock-group { background: transparent; padding: 0 0 0 6px; }
 .dock-item:focus-visible, .layer:focus-visible, .btn:focus-visible, .tbtn:focus-visible, .view-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- reset view (bottom left) ---------- */
@@ -390,12 +383,9 @@ kbd {
   .us-controls { grid-template-columns: 108px 1fr; }
   .tilt-pad { width: 108px; height: 108px; }
   .readouts { grid-column: 1 / -1; grid-template-columns: repeat(2, 1fr); }
-  .dock-item span { display: none; }
-  .dock-item.active span { display: inline; }
-  .dock.all .dock-item.compact span { display: inline; }
-  /* keep the dock clear of the Reset view button; touch screens don't need the key hints */
-  .dock { max-width: calc(100vw - 150px); }
-  .dock.all .dock-item.compact kbd { display: none; }
+  /* touch screens don't need the key hints */
+  .dock { width: 200px; }
+  .dock-item kbd { display: none; }
   .reset-view span, .reset-view kbd { display: none; }
   .reset-view { padding: 10px; }
   .case-btn { max-width: 220px; }
@@ -430,20 +420,27 @@ kbd {
   .layers-body { display: none; margin-top: 8px; padding: 10px 8px; width: 236px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg); }
   .layers.open .layers-body { display: block; }
   .app.inspecting .layers { display: block; }
-  .dock { bottom: 10px; left: 10px; right: 10px; width: auto; max-width: none; transform: none; justify-content: space-between; overflow-x: auto; scrollbar-width: none; }
-  .dock-row { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
-  .dock-scans { justify-content: space-between; }
-  .dock-scan { padding: 4px 7px; }
-  .app.inspecting .dock .dock-scans { display: none; }
-  .dock-groups { flex-wrap: nowrap; max-width: none; }
-  .app.inspecting .dock .dock-group { background: transparent; padding: 0; }
-  .app.inspecting .dock .dock-group:not(:has(.active)) { display: none; }
-  .app.inspecting .dock { left: 10px; bottom: auto; top: 58px; right: auto; }
-  .app.inspecting .dock .dock-item:not(.active) { display: none; }
-  .app.inspecting .dock .dock-sep { display: none; }
-  .dock-item { padding: 8px 10px; }
-  .dock-item span { display: inline; }
+  /* phone: a bar at the bottom — the scan filter on top, Bedside and the regions in one scrolling row */
+  .dock {
+    top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: none; overflow: hidden; padding: 5px;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'scans scans' 'bed groups'; gap: 4px 4px; border-radius: 20px;
+  }
+  .dock-scans { grid-area: scans; display: flex; justify-content: space-between; background: transparent; padding: 0 0 4px; border-bottom: 1px solid var(--line-2); border-radius: 0; }
+  .dock-scan { padding: 4px 7px; border-radius: 999px; }
+  .dock-bed { grid-area: bed; width: auto; border: 0; border-radius: 999px; padding: 8px 12px; }
+  .dock-groups { grid-area: groups; flex-direction: row; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .dock-group { flex-direction: row; align-items: center; flex: none; padding: 0 2px 0 4px; border-radius: 999px; }
+  .dock-group-label { padding: 0 4px; }
+  .dock-item { width: auto; border-radius: 999px; padding: 8px 10px; }
+  .dock-item svg { display: none; }
+  .dock-bed svg { display: inline; }
   .dock-item kbd { display: none; }
+  .app.inspecting .dock { left: 10px; bottom: auto; top: 58px; right: auto; display: flex; padding: 4px; }
+  .app.inspecting .dock .dock-scans { display: none; }
+  .app.inspecting .dock .dock-group { background: transparent; padding: 0; }
+  .app.inspecting .dock .dock-group-label { display: none; }
+  .app.inspecting .dock .dock-group:not(:has(.active)) { display: none; }
+  .app.inspecting .dock .dock-item:not(.active) { display: none; }
   .reset-view { bottom: 104px; left: 10px; }
   .app.inspecting .reset-view { bottom: auto; top: 106px; }
   .app.inspecting .scene { right: 0; bottom: 52vh; }
