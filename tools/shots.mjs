@@ -136,7 +136,7 @@ for (const list of groups.values()) {
       const b = window.__bedside;
       b.actions.bedside(); b.actions.applyPreset('normal'); b.actions.toggleCaseDrawer(false); b.actions.resetLayers(); b.actions.select(null);
       b.store.setState({ isolate: false, nearest: null, peelDepth: 4 });
-      if (b.getState().dockScan !== 'renal' || b.getState().lung.case !== 'normal') { b.actions.setDockScan('renal'); b.actions.setLung({ case: 'normal', probe: 'sector' }); b.engine.us.setPosition('gastric', 'supine'); b.engine.us.setPosition('cardiac', null); }
+      if (b.getState().dockScan !== 'all' || b.getState().lung.case !== 'normal') { b.actions.setDockScan('all'); b.actions.setLung({ case: 'normal', probe: 'sector' }); b.engine.us.setPosition('gastric', 'supine'); b.engine.us.setPosition('cardiac', null); }
     });
     if (s.enter) {
       await page.evaluate((id) => window.__bedside.actions.selectRegion(id), s.enter);

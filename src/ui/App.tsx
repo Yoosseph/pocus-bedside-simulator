@@ -56,6 +56,7 @@ export function App() {
 function TopBar() {
   const sex = useApp((s) => s.sex);
   const scan = useApp((s) => (s.region || s.dockScan === 'all' ? s.scan : s.dockScan));
+  const allScans = useApp((s) => !s.region && s.dockScan === 'all');
   return (
     <header className="topbar">
       <div className="brand">
@@ -64,8 +65,8 @@ function TopBar() {
           <path d="M5 12.6 12 21l7-8.4H5Z" fill="currentColor" opacity=".45" />
         </svg>
         <div className="brand-text">
-          <span className="brand-name">Bedside Ultrasound</span>
-          <span className="brand-sub">{scan === 'renal' ? 'Renal · bladder POCUS' : `${SCANS[scan].label} POCUS · ${SCANS[scan].sub.toLowerCase()}`}</span>
+          <span className="brand-name">Temporary Placeholder Name</span>
+          <span className="brand-sub">{allScans ? 'All scans · pick a region' : scan === 'renal' ? 'Renal · bladder POCUS' : `${SCANS[scan].label} POCUS · ${SCANS[scan].sub.toLowerCase()}`}</span>
         </div>
       </div>
       <div className="topbar-right">

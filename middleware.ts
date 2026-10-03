@@ -18,5 +18,5 @@ export default function middleware(request: Request) {
     const [u, ...rest] = Buffer.from(auth.slice(6), 'base64').toString('utf8').split(':');
     if (u === user && rest.join(':') === pass) return next();
   }
-  return new Response('Password required.', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Bedside Ultrasound", charset="UTF-8"' } });
+  return new Response('Password required.', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Temporary Placeholder Name", charset="UTF-8"' } });
 }
