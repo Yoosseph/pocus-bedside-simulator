@@ -1,0 +1,107 @@
+— the six points at their calibrated states —
+ok    p1 Common femoral vein          CFV 0.99  CFA 0.43
+ok    p2 Saphenofemoral junction      CFV 0.95  CFA 0.42  GSV 0.18
+ok    p3 Femoral artery bifurcation   CFV 0.86  SFA 0.34  PFA 0.17  PERF 0.03
+ok    p4 Femoral vein bifurcation     FV 0.55  DFV 0.12  SFA 0.33  PFA 0.06
+ok    p5 Popliteal vein               POPV 0.48  POPA 0.21
+ok    p6 Distal femoral vein          FV 0.45  SFA 0.25
+
+— the mirror: the right leg is the left leg reflected (SPEC dec. 2) —
+ok    p1 every required structure on both legs
+ok    p1 the artery is screen-right on the left leg and screen-left on the right (12.0 / -12.0 mm) — the mirror is the model, not a flag
+ok    p2 every required structure on both legs
+ok    p2 the artery is screen-right on the left leg and screen-left on the right (12.0 / -12.0 mm) — the mirror is the model, not a flag
+ok    p3 every required structure on both legs
+ok    p3 the artery is screen-right on the left leg and screen-left on the right (11.2 / -11.2 mm) — the mirror is the model, not a flag
+ok    p4 every required structure on both legs
+ok    p4 the artery is screen-right on the left leg and screen-left on the right (10.0 / -10.0 mm) — the mirror is the model, not a flag
+ok    p5 every required structure on both legs
+ok    p5 the popliteal vein lies OVER its artery on both legs (artery 9 / 9 mm deeper)
+ok    p6 every required structure on both legs
+ok    p6 the artery is screen-right on the left leg and screen-left on the right (6.3 / -6.6 mm) — the mirror is the model, not a flag
+
+— the pressure ladder, pixel-counted (SPEC §7) —
+ok    p1 normal CFV: lumen 0.99 cm² at rest -> 0.001 at p=0.6 (within 5 % of zero)
+ok    p1 normal CFV flattens to 11 % of its resting cross-section at p=1 (under the 25 % that reads as compressed)
+ok    p1 CFV still 50 % open at p=0.3 — the collapse is gradual, not a switch
+ok    p1 CFA indents 10.1 % at p=1 (locked 10 %)
+ok    p1 CFA indents 7.2 % at p=0.7 — the adequacy threshold of dec. 8
+ok    p1 a normal CFV is shut by p=0.6, at or before the adequate pressure 0.7 — so an adequate clip can never call a normal vein non-compressible
+ok    p2 normal CFV: lumen 0.95 cm² at rest -> 0.003 at p=0.6 (within 5 % of zero)
+ok    p2 normal CFV flattens to 11 % of its resting cross-section at p=1 (under the 25 % that reads as compressed)
+ok    p2 CFV still 50 % open at p=0.3 — the collapse is gradual, not a switch
+ok    p2 CFA indents 10.0 % at p=1 (locked 10 %)
+ok    p2 CFA indents 6.6 % at p=0.7 — the adequacy threshold of dec. 8
+ok    p2 a normal CFV is shut by p=0.6, at or before the adequate pressure 0.7 — so an adequate clip can never call a normal vein non-compressible
+ok    p3 normal CFV: lumen 0.86 cm² at rest -> 0.002 at p=0.6 (within 5 % of zero)
+ok    p3 normal CFV flattens to 11 % of its resting cross-section at p=1 (under the 25 % that reads as compressed)
+ok    p3 CFV still 50 % open at p=0.3 — the collapse is gradual, not a switch
+ok    p3 SFA indents 9.4 % at p=1 (locked 10 %)
+ok    p3 SFA indents 6.6 % at p=0.7 — the adequacy threshold of dec. 8
+ok    p3 a normal CFV is shut by p=0.6, at or before the adequate pressure 0.7 — so an adequate clip can never call a normal vein non-compressible
+ok    p4 normal FV: lumen 0.55 cm² at rest -> 0.001 at p=0.6 (within 5 % of zero)
+ok    p4 normal FV flattens to 14 % of its resting cross-section at p=1 (under the 25 % that reads as compressed)
+ok    p4 FV still 49 % open at p=0.3 — the collapse is gradual, not a switch
+ok    p4 SFA indents 10.0 % at p=1 (locked 10 %)
+ok    p4 SFA indents 7.2 % at p=0.7 — the adequacy threshold of dec. 8
+ok    p4 a normal FV is shut by p=0.6, at or before the adequate pressure 0.7 — so an adequate clip can never call a normal vein non-compressible
+ok    p5 normal POPV: lumen 0.48 cm² at rest -> 0.001 at p=0.6 (within 5 % of zero)
+ok    p5 normal POPV flattens to 11 % of its resting cross-section at p=1 (under the 25 % that reads as compressed)
+ok    p5 POPV still 48 % open at p=0.3 — the collapse is gradual, not a switch
+ok    p5 POPA indents 11.0 % at p=1 (locked 10 %)
+ok    p5 POPA indents 7.8 % at p=0.7 — the adequacy threshold of dec. 8
+ok    p5 a normal POPV is shut by p=0.6, at or before the adequate pressure 0.7 — so an adequate clip can never call a normal vein non-compressible
+ok    p6 normal FV: lumen 0.45 cm² at rest -> 0.001 at p=0.6 (within 5 % of zero)
+ok    p6 normal FV flattens to 16 % of its resting cross-section at p=1 (under the 25 % that reads as compressed)
+ok    p6 FV still 50 % open at p=0.3 — the collapse is gradual, not a switch
+ok    p6 SFA indents 9.7 % at p=1 (locked 10 %)
+ok    p6 SFA indents 7.3 % at p=0.7 — the adequacy threshold of dec. 8
+ok    p6 a normal FV is shut by p=0.6, at or before the adequate pressure 0.7 — so an adequate clip can never call a normal vein non-compressible
+
+— the call rule on real clips, computed from the frames (SPEC §7) —
+ok    negative               -> compressible      (want compressible); artery indented 10.1 %, the vein flattens to 11 % of its resting cross-section, echodensity none
+ok    occlusive clot at p1   -> non-compressible  (want non-compressible); artery indented 10.1 %, the vein flattens to 100 % of its resting cross-section, echodensity 0.99 cm²
+ok    non-occlusive at p1    -> non-compressible  (want non-compressible); artery indented 10.1 %, the vein flattens to 65 % of its resting cross-section, echodensity 0.45 cm²
+ok    invisible acute at p5  -> non-compressible  (want non-compressible); artery indented 11.0 %, the vein flattens to 59 % of its resting cross-section, echodensity none
+ok    occlusive at p4        -> non-compressible  (want non-compressible); artery indented 10.0 %, the vein flattens to 100 % of its resting cross-section, echodensity 0.55 cm²
+ok    long clot at p3        -> non-compressible  (want non-compressible); artery indented 9.2 %, the vein flattens to 100 % of its resting cross-section, echodensity 0.86 cm²
+
+— the third zone: an isolated mid-femoral clot is invisible at all six points —
+ok    all 6/6 named points read COMPRESSIBLE — this is the DVT the six points miss
+ok    the sweep down the thigh finds it at z -180 to -220 mm
+
+— an inadequate clip is INADEQUATE, not positive, even when a clot is visible —
+ok    negative         pressed only to p=0.4 -> inadequate (artery indented 4.0 %, under the 7.0 % needed)
+ok    occlusive clot   pressed only to p=0.4 -> inadequate (artery indented 4.0 %, under the 7.0 % needed)
+
+— the invisible clot really is invisible, and the others really are not —
+ok    invisible  clot: echodensity 0.00 cm² (the clot occupies 0.99 cm² either way — compression is the only sign of an acute one)
+ok    faint      clot: echodensity 0.99 cm² (the clot occupies 0.99 cm² either way — compression is the only sign of an acute one)
+ok    bright     clot: echodensity 0.99 cm² (the clot occupies 0.99 cm² either way — compression is the only sign of an acute one)
+
+— pressure is local: the vein collapses under the probe and not 5 cm away —
+ok    pressing at the point shuts the vein there
+ok    pressing 50 mm away leaves the vein at 100 % of its height at the point
+
+— the mimics render where they belong —
+ok    node   at p2: 0.38 cm² on screen
+ok    cyst   at p5: 1.09 cm² on screen
+ok    nerve  at p1: 0.19 cm² on screen
+ok    sec    at p1: 0.99 cm² on screen
+
+— the deep habitus is deeper and dimmer, and the curvilinear option rescues it —
+ok    deep habitus: the CFV is still found at 6 cm (0.99 cm²), mean grey 88
+
+— robustness under a hand tremor (±2 mm, ±4°) —
+ok    p1 robust 27/27
+ok    p2 robust 27/27
+ok    p3 robust 27/27
+warn  p4 robust 22/27
+ok    p5 robust 27/27
+ok    p6 robust 27/27
+
+— timing —
+raster interactive 54.8 ms/frame   settled 130.3 ms/frame
+
+6/6 points shown to the learner
+all views pass (1 warning)

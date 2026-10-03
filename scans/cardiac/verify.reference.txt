@@ -1,0 +1,23 @@
+ok   plax        basic    robust 19/30  nearest=plax
+ok   psax-mid    basic    robust 27/30  nearest=psax-mid
+ok   a4c         basic    robust 20/30  nearest=a4c
+FAIL sc4c        basic view, reference image not recognisable: RA 0.19 of 5 cm²
+     sc4c        basic    robust 16/30  nearest=sc4c
+ok   ivc-lax     basic    robust 19/30  nearest=ivc-lax
+ok   ivc-sax     basic    robust 30/30  nearest=ivc-sax
+WARN ps-rvin     advanced view hidden from Explore: RA 0.00 of 5 cm²; TV 0.00 of 0.5 cm²; IVC 0.00 of 1.5 cm²; self-score fails: missing RA,TV,IVC
+WARN ps-rvout    advanced robust 14/30  nearest=ps-rvout
+WARN psax-ao     advanced view hidden from Explore: self-score fails: missing AV
+WARN psax-basal  advanced view hidden from Explore: MV 0.00 of 0.5 cm²; self-score fails: missing MV
+ok   psax-apical advanced robust 29/30  nearest=psax-apical
+ok   a5c         advanced robust 25/30  nearest=a5c
+ok   a2c         advanced robust 29/30  nearest=a2c
+ok   a3c         advanced robust 30/30  nearest=a3c
+WARN sc-rvio     advanced view hidden from Explore: IVC 0.14 of 1.5 cm²; RA 1.12 of 4 cm²; self-score fails: missing IVC
+WARN sc-basal    advanced view hidden from Explore: MV 0.00 of 0.5 cm²; self-score fails: missing MV
+WARN sc-mid      advanced robust 10/30  nearest=sc-mid
+ok   sc-apical   advanced robust 22/30  nearest=sc-apical
+raster interactive 100.0 ms/frame
+raster settled     200.0 ms/frame
+13/18 views shown to the learner (6 basic + 7 advanced)
+1 FAILURES, 7 warnings
