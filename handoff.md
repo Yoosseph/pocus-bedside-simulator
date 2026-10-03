@@ -2,7 +2,7 @@
 
 Last updated: 3 Oct 2026 (night): lag fixes for inspecting the body (see Render cost; unmeasured
 on a real GPU — `?perf=1`). Before that, 2 Oct evening: phases 1-6 done, Phase 7 polished, the Vercel deploy
-prepared (not deployed: needs Yoseph's Vercel account and a password). Everything is on `main`;
+is on Yoseph's Vercel (public demo since 3 Oct). Everything is on `main`;
 Yoseph works on `main` only. Not yet measured on a real GPU (Yoseph: "a bit later").
 
 ## Product brief (what we are building — from Yoseph's original brief)
@@ -178,8 +178,9 @@ Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`,
   `store.foley` → `Engine.pushCase` (coalesced) → `Renal.setCase`; the image, kidney size and
   the engine bladder follow; the case survives the Male/Female switch. `?case=<id>`.
   Reset / Reset view put the Foley back to the current preset's (no preset: out).
-- Vercel: `vercel.json` + `middleware.ts` (HTTP Basic auth on every request; `SITE_PASSWORD`
-  required, else 503). Tested locally with a fake request (503 / 401 / pass).
+- Vercel: `vercel.json` + `middleware.ts`. Public by default; with `SITE_PASSWORD` set, HTTP
+  Basic auth on every request (3 Oct: no password → open, was 503). Static files cached
+  `public`.
 - Layout: desktop, tablet, 390 px phone; no horizontal scroll in tested states.
 - Engine untouched: `verify.js` all views pass (2 known warnings), `test-coach.js` 73/73,
   `engine-lock.js` unchanged (14 files). `npm test` 14 tests (incl. the alignment test for
@@ -238,8 +239,10 @@ Not yet: measured on a real GPU; deployed; her armpit skin (blended by the arm l
   the suprapubic window the engine's bladder replaces the mesh bladder (whole, see-through).
 - A: the patient case lives in the app store (`patientCase`, plus `foley`), not only in the
   worker, so it survives the sex switch and the UI can show it; presets are data in cases.ts.
-- A: Vercel deploy is password-protected by middleware (fails closed): the engine must not be
-  public. The actual deploy, the password and the domain are Yoseph's.
+- Y (3 Oct): the site is a public demo, no password, no obfuscation; not open source for now.
+  The engine stays proprietary under LICENSE.txt — copies are a licence matter to report, not
+  something the site prevents. Yuriy's permissions are Yoseph's business: don't ask about them.
+  (Superseded: the password-protected, fails-closed deploy.) The domain is Yoseph's.
 - A: so far the repo lived on Yoseph's Windows machine while the agent built/tested in a
   separate Linux workspace (no GPU there: screenshots use SwiftShader). Don't `npm install`
   from one OS into another OS's `node_modules` (native rolldown/esbuild binaries).
@@ -254,8 +257,8 @@ committed, so the app runs without the asset pipeline.
 - Pipeline containment report: `node tools/pipeline/build_atlas.mjs [sex=female] out=/tmp/x`
   prints "skin: … outer", "before/after: … vertices outside the skin" (`contain=0` skips it,
   `CONTAIN_DEBUG=1` lists the head's offenders). The manifest records `contain`.
-- Deploy: see README "Deploy (Vercel)": import the repo, set `SITE_PASSWORD` (and optionally
-  `SITE_USER`), deploy. Check first that the GitHub repo itself is private.
+- Deploy: see README "Deploy (Vercel)": import the repo and deploy (public); `SITE_PASSWORD`
+  (+ optional `SITE_USER`) and a redeploy put it behind a login. Keep the GitHub repo private.
 - `npm run shots` (after build): 12 states grouped per viewport → `.checks/shots/*.png`; fails on
   page/console errors or horizontal scroll. Needs Chromium (`CHROMIUM=` or
   `PLAYWRIGHT_BROWSERS_PATH`); `SHOT_QUERY` adds URL params; `only=a,b` to batch. Headless
@@ -364,7 +367,6 @@ Phase 2 rework (restore from `3c3b88b`):
 ## Open questions for Yoseph
 - Is the look now close enough to Human Atlas? Colour palette lives in `src/engine/styles.ts`.
 - Peel order (skin → muscles → vessels/nerves → organs → skeleton): right for the flanks?
-- Is the GitHub repo private? (The engine is proprietary; the Vercel site is password-gated.)
 - The engine's rib bands in the cut look like flat slats (that is the engine's model): keep, or
   show the mesh ribs and only tint the ones the beam hits?
 - Presets: which ones does a teacher want first (order/names in `src/state/cases.ts`)?
@@ -374,7 +376,7 @@ Phase 2 rework (restore from `3c3b88b`):
    on each flank, stop, peel, case change — the lag fixes are unmeasured. Then decide on AO
    (bake per-vertex AO in the pipeline instead of GTAO, if the AO frame is the hitch). If heavy: per-layer LOD or decimating muscles (8.9 MB),
    skipping layers fully hidden by the cut.
-2. Deploy to Vercel with the password (Yoseph's account).
+2. Check the public Vercel deploy after the push (no login, 200 on `/`).
 3. Female armpit skin; ears with the skin on (no ear skin in the source).
 4. Teaching on top of the cases: Acquire/Measure/Read (SPEC §1 decision 13) — the case drawer
    and the engine's scoring are in place.
