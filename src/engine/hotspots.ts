@@ -79,6 +79,7 @@ export class Hotspots {
   update(camera: THREE.PerspectiveCamera, width: number, height: number, hover: RegionId | null, active: RegionId | null, dt: number): boolean {
     let moving = false;
     const camDir = new THREE.Vector3();
+    const placed: { s: Spot; x: number; y: number }[] = [];
     for (const s of this.spots.values()) {
       // the inspected region's marker gives way to the probe
       const show = s.id !== active && !this.suppressed && (!this.only || this.only.has(s.id));
@@ -97,13 +98,25 @@ export class Hotspots {
       const visible = show && onScreen && facing > 0.05;
       s.label.style.display = visible ? '' : 'none';
       if (visible) {
-        const x = (this.v.x * 0.5 + 0.5) * width;
-        const y = (-this.v.y * 0.5 + 0.5) * height;
-        s.label.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${(y - 6).toFixed(1)}px)`;
+        placed.push({ s, x: (this.v.x * 0.5 + 0.5) * width, y: (-this.v.y * 0.5 + 0.5) * height - 6 });
         s.label.classList.toggle('is-hover', s.id === hover);
       }
       const op = visible ? 0.95 : 0.6;
       s.ring.material.opacity = op;
+    }
+    // labels of windows close together (the cardiac three) must not cover each other: stack
+    // them upward, nearest-first, keeping each over its marker's x
+    placed.sort((a, b) => b.y - a.y);
+    const W = 118, H = 26, done: { x: number; y: number }[] = [];
+    for (const p of placed) {
+      let y = p.y;
+      for (let guard = 0; guard < 8; guard++) {
+        const hit = done.find((q) => Math.abs(q.x - p.x) < W && Math.abs(q.y - y) < H);
+        if (!hit) break;
+        y = hit.y - H;
+      }
+      done.push({ x: p.x, y });
+      p.s.label.style.transform = `translate(-50%, -100%) translate(${p.x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
     return moving;
   }

@@ -1,9 +1,12 @@
 # Handoff — yoseph-renal
 
-Last updated: 3 Oct 2026 (night): lag fixes for inspecting the body (see Render cost; unmeasured
-on a real GPU — `?perf=1`). Before that, 2 Oct evening: phases 1-6 done, Phase 7 polished, the Vercel deploy
-is on Yoseph's Vercel (public demo since 3 Oct). Everything is on `main`;
-Yoseph works on `main` only. Not yet measured on a real GPU (Yoseph: "a bit later").
+Last updated: 3–4 Oct 2026 (night): **the four other simulators fused in as scans** — gastric,
+cardiac, lung and DVT, each stripped to what the renal engine lacks (`scans/`, `scans/README.md`)
+and running on the one patient next to renal (see "The scans" below). Before that the same
+night: lag fixes for inspecting the body (see Render cost; unmeasured on a real GPU —
+`?perf=1`). 2 Oct evening: phases 1-6 done, Phase 7 polished, the Vercel deploy is on Yoseph's
+Vercel (public demo since 3 Oct). Everything is on `main`; Yoseph works on `main` only. Not yet
+measured on a real GPU (Yoseph: "a bit later"). Yoseph and Yuriy will review the final version.
 
 ## Product brief (what we are building — from Yoseph's original brief)
 A new app built on Yuriy Bronshteyn's renal-GU POCUS ultrasound engine (`js/`, proprietary,
@@ -27,10 +30,68 @@ engine). The product:
   required; licensing is otherwise to be settled later by Yoseph).
 - Desktop and tablet first, nothing broken at 390 px, touch tested. Never claim something
   works without running or seeing it (screenshots, tests).
+- Scans (Yoseph, 3 Oct): "strip the 4 repos down to the logic that doesn't exist in our
+  combined anatomy, just like we did with renal, then fuse it in … what we have now is good, we
+  DON'T change that, we just integrate more scans on top of it." Done: renal untouched; gastric,
+  cardiac, lung, DVT added as scans (regions, engines, cases) on the same patient.
 - Phases: 1 survey/cleanup ✓, 2 stage and body ✓, 3 alignment ✓, 4 probe and image ✓,
   5 dive-in with the engine's ribs/bladder/balloon in the 3D cut ✓, 6 case presets + Edit case
   drawer ✓, 7 female body ✓ (armpit left), deploy to Vercel (prepared, see How to run).
 - Yoseph's working style: be direct, skip hand-holding, disagree when he is wrong.
+
+## The scans (3–4 Oct) — gastric, cardiac, lung, DVT
+Source zips (Yoseph): gastric-simulator v0.7 (a3f084e), pocus-simulator (cardiac) v0.11
+(5fb42cd), lung-POCUS v0.10 (a23615c), DVT-sim v0.5 (a99c3f8). All proprietary (Yuriy).
+- **Stripped, measured** (`scans/README.md`): every engine file a scan shares by name with
+  `js/` was swapped for ours and the scan's own `verify.js` re-run; a file was dropped only if
+  the output stayed identical. Result: gastric runs on our vec/echo/tte (+ `windows.js`, its
+  epigastric table copied out of its old tte.js); DVT on our vec/anatomy; cardiac and lung only
+  on our vec. `node tools/scans-verify.js`: all four identical to the original apps' output
+  (`scans/<id>/verify.reference.txt`; cardiac's includes its own SC4C failure). The lock
+  (`tools/engine-lock.js`) covers `scans/*/js` too. `js/` is byte-for-byte unchanged.
+- **One worker per scan** (`src/ultrasound/engine.worker.ts` takes the scan id and file list
+  from `src/scans/registry.ts` ← `scans/<id>/scan.json`; Vite serves `scans/<id>/js` at
+  `/engine/<id>/`). Their `body.js` differ, so they never share a worker. Renal starts with the
+  app; the others start one by one after the renal alignment (`Engine.startScans`).
+  `UltrasoundController` keeps a client per scan; the probe drives the active one (`store.scan`).
+- **Alignment**: gastric and cardiac have *the same torso surface* as renal (checked: identical
+  `Body.surface`), so they take the renal fit as is (their window skin is only measured:
+  epigastric 1.2 mm mean; parasternal 9.2, apical −1.8, subcostal 2.5 mm). The lung's chest
+  (an ellipse centred 12 mm off the torso frame) and the DVT legs are fitted the same way as the
+  renal torso (ICP on their windows' skin): lung scale 1.12, skin rms 7.6/10.6 mm (R/L);
+  DVT scale 0.91, groin rms 15, thigh 25–29, popliteal 9–10 mm (`engine.scanReport`).
+  The scan's engine geometry rides with the scan plane's snap to the mesh skin.
+- **Regions** (`src/anatomy/regions.ts`): epigastric (4); parasternal, apical, subcostal (5–7);
+  right/left chest (8, 9); right/left leg. Markers come from each engine's start footprint
+  (the manifest's anchors stay for renal). The dock has scan tabs; the body shows the dock
+  scan's markers only.
+- **Positions**: gastric RLD and cardiac LLD (parasternal/apical, as authored) turn the 3D
+  patient 55° on the bed (`Engine.patient` group, pivot on the down-side flank; the raised arm
+  hidden; markers hidden while turned); the DVT popliteal window turns the patient 80° with the
+  scanned leg up (the 3D knee cannot bend). Frames: `toWorld`/`toRAS` go through the turn,
+  `toLocal` is the supine frame things inside the patient group are built in.
+- **Engine geometry in 3D** (`src/engine/scanSolids.ts`): gastric stomach/pancreas/gallbladder
+  and the cardiac heart + great vessels are surface nets of the engine's own classifier
+  (worker `surfaceNets`, 3 mm grid; the mesh stomach/heart are hidden in those regions);
+  the lung's ribs, lung, liver/spleen, fluid, consolidation (inside the cut only, the mesh
+  ribs replaced there); DVT vessels and thrombus from `Leg.sectionAt`, rebuilt at each settled
+  press (they flatten when compressed).
+- **Probe**: curvilinear, phased (cardiac, lung sector) or linear (DVT, lung linear) head and
+  scan fan; the screen draws sector, curvilinear and rectangular images and puts the marker
+  right for cardiology (cardiac), left otherwise.
+- **Scan controls** (`src/ui/ScanControls.tsx`): gastric position + contents + Measure (freeze,
+  four clicks = d₁, d₂ → area π·d₁·d₂/4 → Perlas volume; the engine's antral area shown for
+  comparison); cardiac position (per window / left lateral / supine); lung probe, gain, case;
+  DVT compression slider and the call (`Views.callOnClip` against the same plane at rest:
+  rest / inadequate / compressible / NON-COMPRESSIBLE). Case drawer per scan with presets.
+- **Gown**: for a leg's scan it is folded back off that leg from the groin down (pelvis and
+  the other leg covered, `Drape.build(..., open)`).
+- Seen (SwiftShader, `.checks/scans-flows.mjs`): every region opens on its view at ★★★
+  (ant-sag-sup, ant-sag-rld, PLAX, A4C, SC4C, IVC-LAX, R1, L1, R3, p1 both legs, p5) — `tools/scans-flows.mjs`;
+  RLD antrum 8.5 cm² for 100 mL at 40 y (the gastric app's table: 8.51); DVT normal at full
+  press → compressible (artery 10 %, vein 11 %), CFV clot → non-compressible + echodensity.
+- Not done from the original apps: Acquire/Read/Phenotypes modes, profiles, the phone probe
+  (removed, as with renal), the lung's M-mode, the DVT artery pulsation (phase fixed at 0).
 
 ## Reading order for a new agent
 1. `handoff.md` (this file)  2. `CLAUDE.md` (rules)  3. `SOURCES.md`  4. `SPEC.md` (clinical
@@ -188,6 +249,15 @@ Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`,
 Not yet: measured on a real GPU; deployed; her armpit skin (blended by the arm lowering).
 
 ## Decisions (Y = Yoseph, A = agent)
+- Y (3 Oct): fuse the four other simulators in as scans on top of what we have; strip each like
+  renal; don't change what we have. Yoseph and Yuriy review the final version.
+- A: "what we don't have" decided by measurement (scans/README.md), not by guessing; a scan keeps
+  its own copy of a shared-name file when ours changes its verify output. No engine file edited.
+- A: gastric and cardiac share the renal torso fit (identical torso surface); lung and DVT get
+  their own fit.
+- A: lateral positions turn the whole patient group; the popliteal window too (no knee bend).
+- A: the 3D organ the scan images (stomach, heart) comes from the engine's classifier; the mesh
+  organ is hidden in that region (as the mesh bladder in the suprapubic window).
 - Y: new app on top of Yuriy's engine; old UI scrapped; old repo rules don't bind.
 - Y: engine loaded unchanged, in a Web Worker; coarse while moving, fine when settled; engine
   changes only after asking Yoseph.
@@ -252,7 +322,13 @@ Prerequisites: Node 22+, git. The built models (`public/models/{male,female}/`, 
 committed, so the app runs without the asset pipeline.
 - `npm install`, `npm run dev` → http://localhost:5173 (`?sex=female`, `?foley=1` work too). `?quality=low` disables AO
   and heavy passes; `?gtao=0` just AO.
-- `npm test` (vitest: visibility resolver, alignment math, worker BVH), `npm run build`.
+- `npm test` (vitest: visibility resolver, alignment math, worker BVH, the scans' regions vs
+  their engines), `npm run build`.
+- Scans: `npm run scans:verify` (each scan's own verify.js vs its original output + the lock);
+  a scan's tools run from its folder: `node scans/gastric/tools/calibrate.js` etc.
+  Headless flows through the scans (after build): `node tools/scans-flows.mjs [only=a,b]
+  [vp=phone]` → `.checks/flows/*.png` and one line of state per flow; `npm run shots` has a
+  `scan-*` state per scan too.
 - `?perf=1`: the performance overlay (see Render cost → Lag fixes).
 - Pipeline containment report: `node tools/pipeline/build_atlas.mjs [sex=female] out=/tmp/x`
   prints "skin: … outer", "before/after: … vertices outside the skin" (`contain=0` skips it,
@@ -370,6 +446,16 @@ Phase 2 rework (restore from `3c3b88b`):
 - The engine's rib bands in the cut look like flat slats (that is the engine's model): keep, or
   show the mesh ribs and only tint the ones the beam hits?
 - Presets: which ones does a teacher want first (order/names in `src/state/cases.ts`)?
+
+## Next, in order (scans)
+1. Yoseph + Yuriy review the scans: the 3D organ shapes come from the schematic engines (the
+   heart, the lung's straight rib rings, the DVT tapered leg) — keep, or tune toward the mesh?
+2. DVT: Yuriy's ⟨tune⟩ numbers are still unreviewed in his own repo; the popliteal screen
+   convention is open there (its STATUS gap 2).
+3. Cardiac: SC4C fails the original app's own health check (inherited); fix belongs in his repo,
+   then re-strip (copy the changed files into scans/cardiac/js, re-record the reference).
+4. The teaching modes of the originals (Acquire / Measure scoring / Read / Phenotypes) on top.
+5. Measure the 3D scene on a real GPU with all five engines started (five workers).
 
 ## Next, in order
 1. Measure the scene on a real GPU with `?perf=1` (and the Chrome performance panel): a drag

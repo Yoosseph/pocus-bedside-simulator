@@ -72,7 +72,7 @@ function scanCaseShort(scan: ScanId): string {
   return '';
 }
 
-const POS_LABEL: Record<string, string> = { supine: 'Supine', rld: 'Right lateral', decubitus: 'Left lateral', trend: 'Trendelenburg' };
+const POS_LABEL: Record<string, string> = { supine: 'Supine', rld: 'Right lateral', decubitus: 'Left lateral', trend: 'Trendelenburg', knee: 'On the side, leg up' };
 
 export class UltrasoundController {
   /** the renal engine (the app's first): the alignment, the kidneys, the bladder and the Foley */
@@ -391,7 +391,8 @@ export class UltrasoundController {
     if (!scr) return;
     const scan = this.scan, info = this.info;
     const winName = info?.windows[s.win]?.name ?? '';
-    const pos = scan === 'cardiac' ? (s.positions.cardiac ?? info?.windows[s.win]?.pos ?? 'supine') : scan === 'gastric' ? (s.positions.gastric ?? 'supine') : 'supine';
+    const pos = scan === 'cardiac' ? (s.positions.cardiac ?? info?.windows[s.win]?.pos ?? 'supine') : scan === 'gastric' ? (s.positions.gastric ?? 'supine')
+      : scan === 'dvt' && s.win === 'popliteal' ? 'knee' : 'supine';
     scr.text = {
       title: `${POS_LABEL[pos] ?? pos} · ${winName}`,
       sub: scan === 'renal' ? (this.renalInfo ? caseShort(this.renalInfo.case) : '') : scanCaseShort(scan),

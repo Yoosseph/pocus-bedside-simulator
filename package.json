@@ -12,6 +12,7 @@
     "test": "vitest run",
     "shots": "node tools/shots.mjs",
     "engine:verify": "node tools/verify.js && node tools/engine-lock.js",
+    "scans:verify": "node tools/scans-verify.js && node tools/engine-lock.js",
     "assets:fetch": "node tools/pipeline/fetch_atlas.mjs",
     "assets:build": "node tools/pipeline/build_atlas.mjs",
     "align": "vitest run src/ultrasound/align.node.test.ts --silent=false",

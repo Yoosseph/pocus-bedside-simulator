@@ -1,8 +1,10 @@
 # yoseph-renal — rules for agents
 
 A 3D bedside ultrasound trainer: an adult body supine on a hospital bed in a light studio; the
-learner picks a region (right flank, left flank, suprapubic), the camera dives in, and a probe on
-the skin drives Yuriy Bronshteyn's renal-GU ultrasound engine. Private fork; Yuriy knows and agrees.
+learner picks a scan (renal, gastric, cardiac, lung, DVT) and a region, the camera dives in, and a
+probe on the skin drives that scan's ultrasound engine — Yuriy Bronshteyn's renal-GU engine, or
+one of his other four simulators stripped to what the renal engine lacks (`scans/`). Private
+fork; Yuriy knows and agrees.
 
 Read first: `handoff.md` (current state, what to do next), then this file, `SOURCES.md`, `SPEC.md`.
 
@@ -13,6 +15,12 @@ Read first: `handoff.md` (current state, what to do next), then this file, `SOUR
   engine change, stop and ask Yoseph first, with what and why.
 - After an agreed engine change: `node tools/case.js px=1`, `node tools/calibrate.js`,
   `node tools/verify.js` (report its output), then `node tools/engine-lock.js --write`.
+- The same holds for the scans' engines, `scans/<id>/js/*.js` (and the shared files they take
+  from `js/`, listed in `scans/<id>/scan.json`). `node tools/scans-verify.js` must report every
+  scan identical to its original app's output (`scans/<id>/verify.reference.txt`); the cardiac
+  reference carries the original app's own SC4C failure. How the scans were stripped and what was
+  removed: `scans/README.md`. Each scan runs in its own worker; never load two scans' files into
+  one worker (their `body.js` differ).
 - The engine runs only in a Web Worker (classic worker, `importScripts`, same order as
   `tools/load.js` DEFAULT). The Three.js thread never waits on it. Coarse while moving, settled
   when still, then 2x/4x detail. One thin typed adapter talks to `TEE.*`.
