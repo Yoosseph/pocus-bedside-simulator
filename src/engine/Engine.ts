@@ -393,6 +393,8 @@ export class Engine {
     else if (scan === 'dvt') await this.us.setScanCase('dvt', { ...st.dvtCase });
     else if (scan === 'lung') await this.us.setScanCase('lung', { case: st.lung.case }, { probe: st.lung.probe, gain: st.lung.gain });
     else await this.fetchScanSolids(scan);
+    // a region of this scan opened before its alignment was in: its probe goes on now
+    if (getState().scan === scan && getState().region) this.us.request('settled');
     this.needsRender = true;
   }
 
