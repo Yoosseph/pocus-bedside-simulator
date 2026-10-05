@@ -90,18 +90,30 @@ export class Hotspots {
       s.scale += (target - s.scale) * k;
       if (Math.abs(target - s.scale) > 0.002) moving = true;
       s.group.scale.setScalar(s.scale);
-      // label: above the spot on screen, hidden when the spot faces away from the camera
+      // label: above the spot on screen. Every marker's label shows from any camera position
+      // (Yoseph: the user must see every region straight away): one on the far side of the body
+      // is dimmed, one off screen is pinned to the edge of the view, pointing the way to it.
       camDir.copy(camera.position).sub(s.point).normalize();
       const facing = camDir.dot(s.normal);
       this.v.copy(s.point).addScaledVector(s.normal, 0.05).project(camera);
-      const onScreen = this.v.z < 1 && Math.abs(this.v.x) < 1.1 && Math.abs(this.v.y) < 1.1;
-      const visible = show && onScreen && facing > 0.05;
+      let x = this.v.x, y = this.v.y;
+      if (this.v.z > 1) { x = -x; y = -y; } // behind the camera: the projection is mirrored
+      const off = this.v.z > 1 || Math.abs(x) > 1 || Math.abs(y) > 1;
+      if (off) {
+        const m = Math.max(Math.abs(x), Math.abs(y), 1e-6);
+        x /= m; y /= m;
+      }
+      const visible = show;
       s.label.style.display = visible ? '' : 'none';
       if (visible) {
-        placed.push({ s, x: (this.v.x * 0.5 + 0.5) * width, y: (-this.v.y * 0.5 + 0.5) * height - 6 });
+        const mx = 70, mt = 34, mb = 8; // keep the whole pill inside the view
+        const px = Math.min(width - mx, Math.max(mx, (x * 0.5 + 0.5) * width));
+        const py = Math.min(height - mb, Math.max(mt, (-y * 0.5 + 0.5) * height - 6));
+        placed.push({ s, x: px, y: py });
         s.label.classList.toggle('is-hover', s.id === hover);
+        s.label.classList.toggle('is-behind', facing <= 0.05 || off);
       }
-      const op = visible ? 0.95 : 0.6;
+      const op = visible && facing > 0.05 ? 0.95 : 0.6;
       s.ring.material.opacity = op;
     }
     // labels of windows close together (the cardiac three) must not cover each other: stack
