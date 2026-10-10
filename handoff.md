@@ -44,11 +44,15 @@ review the final version.
 - **Bed** (`bedDetails()` in `src/engine/bed.ts`): mattress seam + handles, rail latches and
   control pads, brake/steer pedals, CPR release, backrest angle scale, bag hooks, under-deck
   tray, IV pole with saline bag (patient's left head corner), chart holder.
-- **Female hair** (`tools/pipeline/female_hair.mjs`, run once; rewrites
-  `public/models/female/skin.glb` + `manifest.json`): head hair, eyebrows, pubic hair grown
-  from her skin (refined triangles offset along the normal, signed thickness so the edge dips
-  into the skin, ears kept out by an ellipsoid). Same names/FMA ids/style as the male parts, so
-  colour, the gown rule (GENITAL hides pubic hair) and the containment exemption apply. +0.15 MB.
+- **Female hair and lips** (`tools/pipeline/female_hair.mjs`, idempotent; rewrites
+  `public/models/female/skin.glb` + `manifest.json`): head hair, eyebrows, pubic hair and the
+  lips (style `lip`) grown from her skin (refined triangles offset along the normal, signed
+  thickness so the edge dips into the skin, ears kept out by an ellipsoid). Same names/FMA
+  ids/styles as the male parts (Hair of head, Eyebrow, Pubic hair, Lip), so colour, the gown
+  rule (GENITAL hides pubic hair) and the containment exemption apply. Long hair (Yoseph, later
+  on 10 Oct): a height field cast from above round the head, lying on the sheet (body's lowest
+  point + 12 mm sink + 4.5 mm sheet, the numbers of `Engine.placeBody`) and falling from the
+  side of the head as a curtain; it is part of `Hair of head`. skin.glb 1.79 → 2.48 MB.
 - **Tissue** (`src/engine/anatomy.ts` `TISSUE`, `styles.ts`): MeshPhysicalMaterial with a thin
   wet clearcoat per layer, per-part shade variation (not on skin: seams), low-frequency mottling,
   stronger silhouette edge on muscle; muscle grain 0.7; hair has grain. Not measured on a GPU:
