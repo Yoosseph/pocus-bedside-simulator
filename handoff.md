@@ -142,6 +142,15 @@ Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`,
   coarse frame). Any probe move aborts a running 2x/4x detail pass at once — before, a move
   waited behind the 4x pass (measured: 871 ms → 99 ms, `npm run perf:worker`). Past the
   window's edge the probe stops at the edge instead of following the pointer.
+- Mouse feel (10 Oct, after review "funky, glitchy, slow, too restricting"): skin hits use the
+  interpolated vertex normal (face normals tilted the probe in steps per triangle) and the drag
+  normal is smoothed (lerp 0.45 per move); off the trunk skin the drag drops onto the skin from
+  the last tangent plane instead of freezing; a mouse grabs the probe or skin within 2.5 cm
+  (touch keeps 7 cm), so dragging beside it orbits; camera rotateSpeed 1 (was 0.7), damping
+  scaled by frame time (0.2 at 60 fps; was 0.085 per frame), minDistance 0.12 m (was 0.25).
+  SwiftShader drag test (right flank, 40 mouse steps): max tilt per step 4° (old 15°); a 45 px
+  side drag now orbits (old: grabbed the probe). Feel not checked on a real GPU yet. The window
+  edge clamp (engine u/v range) is unchanged and is still the main "restricting" stop.
 - Render cost: hidden parts are dropped in the vertex shader instead of `discard` (keeps the
   GPU's early depth test); only layers being cut compile the cut-away `discard` (define
   ANATOMY_CUT); layers draw outer → inner; the grain's fine octaves fade with pixel size;

@@ -7,6 +7,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { Animator } from './animator';
 
+/** damping per frame at 60 fps (Phase 7 had 0.085 at rotateSpeed 0.7: reviewers found it slow) */
+const DAMPING_60 = 0.2;
+
 export interface FocusOptions {
   /** viewing direction (from target toward camera) */
   direction?: THREE.Vector3;
@@ -26,13 +29,14 @@ export class CameraRig {
     this.animator = animator;
     const c = new OrbitControls(camera, dom);
     c.enableDamping = true;
-    c.dampingFactor = 0.085;
-    c.rotateSpeed = 0.7;
-    c.zoomSpeed = 0.9;
-    c.panSpeed = 0.8;
+    // set per frame from the frame time (setFrameTime): the same glide at 30 fps as at 120
+    c.dampingFactor = DAMPING_60;
+    c.rotateSpeed = 1;
+    c.zoomSpeed = 1.1;
+    c.panSpeed = 1;
     c.screenSpacePanning = true;
     c.zoomToCursor = true;
-    c.minDistance = 0.25;
+    c.minDistance = 0.12;
     c.maxDistance = 9;
     // never under the studio floor
     c.maxPolarAngle = THREE.MathUtils.degToRad(86);
@@ -41,6 +45,15 @@ export class CameraRig {
       this.onUserInteract?.();
     });
     this.controls = c;
+  }
+
+  /**
+   * OrbitControls damps per frame, so at a low frame rate the camera glides on for longer and
+   * feels slow to answer. Scale the factor so the glide lasts the same time at any frame rate.
+   */
+  setFrameTime(dt: number) {
+    const frames = THREE.MathUtils.clamp(dt * 60, 0.25, 4);
+    this.controls.dampingFactor = 1 - Math.pow(1 - DAMPING_60, frames);
   }
 
   distanceFor(radius: number, padding = 1.25): number {

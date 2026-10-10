@@ -950,6 +950,27 @@ export class Engine {
     this.shadow.dirty = true;
   }
 
+  /**
+   * The skin point for the dragging pointer. Off the trunk's skin (over an arm, the gown's edge,
+   * the bed) the pointer ray meets the plane tangent at the last point and drops onto the skin
+   * from there, so the probe keeps following instead of freezing and then jumping. The normal is
+   * smoothed over the last few moves so the probe rolls over the skin instead of rocking.
+   */
+  private dragSkinHit(): { point: THREE.Vector3; normal: THREE.Vector3 } | null {
+    let s = this.hitSkin();
+    const last = this.dragHit;
+    if (!s && last) {
+      const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(last.normal, last.point);
+      const p = this.raycaster.ray.intersectPlane(plane, new THREE.Vector3());
+      if (p && p.distanceTo(last.point) < 0.15) s = this.castSkin(p.addScaledVector(last.normal, 0.08), last.normal.clone().negate(), 0.2);
+    }
+    if (!s) return null;
+    const n = this.dragNormal ? this.dragNormal.lerp(s.normal, 0.45).normalize() : s.normal.clone();
+    this.dragNormal = n;
+    return { point: s.point, normal: n.clone() };
+  }
+  private dragNormal: THREE.Vector3 | null = null;
+
   /** first hit on the skin along a ray (world), with the world normal there */
   private castSkin(origin: THREE.Vector3, dir: THREE.Vector3, far = Infinity) {
     const rc = this.skinRay;
@@ -974,7 +995,9 @@ export class Engine {
     const attr = skin.mesh.geometry.getAttribute('partIndex');
     const h = rc.intersectObject(skin.mesh, false).find((x) => x.face && attr.getX(x.face.a) === trunk);
     if (!h || !h.face) return null;
-    const n = h.face.normal.clone().transformDirection(skin.mesh.matrixWorld);
+    // the vertex normals interpolated across the triangle (flat face normals made the probe
+    // tilt in steps from one triangle to the next while sliding)
+    const n = (h.normal ?? h.face.normal).clone().transformDirection(skin.mesh.matrixWorld);
     // the ray comes from outside: the outward normal faces back along it
     if (n.dot(rc.ray.direction) > 0) n.negate();
     return { point: h.point.clone(), normal: n };
@@ -1056,11 +1079,12 @@ export class Engine {
     this.down = { x: e.clientX, y: e.clientY, t: performance.now() };
     if (!getState().region || !this.probe.group.visible) return;
     this.setPointer(e);
-    // grab the probe — or the skin within 7 cm of it — to slide it
+    // grab the probe — or the skin close to it — to slide it. A finger needs room (7 cm); a
+    // mouse gets 2.5 cm, so a drag beside the probe still turns the camera
     let grab = this.hitProbe();
     if (!grab) {
       const s = this.hitSkin();
-      grab = !!s && s.point.distanceTo(this.contact) < 0.07;
+      grab = !!s && s.point.distanceTo(this.contact) < (e.pointerType === 'mouse' ? 0.025 : 0.07);
     }
     if (grab) {
       this.drag = { pointerId: e.pointerId };
@@ -1091,7 +1115,7 @@ export class Engine {
     }
     this.setPointer(e);
     if (this.drag) {
-      const s = this.hitSkin();
+      const s = this.dragSkinHit();
       if (s) {
         // the probe goes under the pointer now; the engine images it there as fast as it can
         this.dragHit = s;
@@ -1139,6 +1163,7 @@ export class Engine {
       this.drag = null;
       this.dragHit = null;
       this.dragClamped = false;
+      this.dragNormal = null;
       this.rig.controls.enabled = true;
       this.renderer.domElement.style.cursor = '';
       return;
@@ -1251,6 +1276,7 @@ export class Engine {
     this.lastT = t;
     const animating = this.animator.active;
     this.animator.tick(dt);
+    this.rig.setFrameTime(dt);
     const moved = this.rig.controls.update();
     const s = getState();
     const spots = this.hotspots.update(this.rig.camera, this.size.w, this.size.h, s.hoverRegion, s.region, dt);
