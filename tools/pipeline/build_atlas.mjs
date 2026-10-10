@@ -49,6 +49,8 @@ export const LAYERS = ['skin', 'muscles', 'arteries', 'veins', 'nerves', 'organs
 function styleOf(p) {
   const n = p.name.toLowerCase();
   if (/^hepatovenous segment/.test(n) || /lobe of liver/.test(n)) return 'liver';
+  // the pinna (sensory system in the source) is skin to look at, not an eye-grey organ
+  if (/^external ear$/.test(n)) return 'skin';
   if (p.system === 'integumentary') return /hair|eyebrow/.test(n) ? 'hair' : /lip/.test(n) ? 'lip' : 'skin';
   if (p.system === 'skeletal') return /cartilage|disk|disc|meniscus/.test(n) ? 'cartilage' : /tooth/.test(n) ? 'tooth' : 'bone';
   if (p.system === 'muscular') return 'muscle';

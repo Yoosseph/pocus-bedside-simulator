@@ -23,6 +23,7 @@ import { Hotspots } from './hotspots';
 import { Drape } from './drape';
 import { Probe } from './probe';
 import { WindowMark } from './windowMark';
+import { buildPillow } from './pillow';
 import { UltrasoundMachine } from './usMachine';
 import { EngineSolids3D } from './solids';
 import { ContactShadow, Pipeline, buildStage } from './stage';
@@ -496,6 +497,13 @@ export class Engine {
   private buildDrape() {
     const a = this.anatomy, m = this.manifest, skin = a?.layers.get('skin');
     if (!a || !m || !skin) return;
+    // the pillow under the head, pressed into the shape of whatever lies on it (pillow.ts)
+    const trunkPart = m.parts.find((p) => p.name === 'Skin');
+    const trunkRange = trunkPart ? skin.ranges.get(trunkPart.key) : undefined;
+    if (trunkPart && trunkRange && !this.pillow) {
+      this.pillow = buildPillow(skin.mesh.geometry, trunkRange, trunkPart.bounds[0][1]);
+      if (this.pillow) { this.bodyRoot.add(this.pillow); this.shadow.dirty = true; }
+    }
     const attr = skin.mesh.geometry.getAttribute('partIndex');
     const arm = new Set(m.parts.map((p, i) => (p.arm ? i : -1)).filter((i) => i >= 0));
     const rc = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), o = new THREE.Vector3();
@@ -541,11 +549,15 @@ export class Engine {
   private cableSurface = (x: number, z: number): number | null => {
     const skin = this.anatomy?.layers.get('skin');
     let y: number | null = null;
+    this.cableRay.set(new THREE.Vector3(x, BED.mattressTop + 1, z), new THREE.Vector3(0, -1, 0));
+    this.cableRay.far = 1.2;
     if (skin?.bvh) {
-      this.cableRay.set(new THREE.Vector3(x, BED.mattressTop + 1, z), new THREE.Vector3(0, -1, 0));
-      this.cableRay.far = 1.2;
       const h = this.cableRay.intersectObject(skin.mesh, false)[0];
       if (h) y = h.point.y;
+    }
+    if (this.pillow) {
+      const h = this.cableRay.intersectObject(this.pillow, false)[0];
+      if (h) y = y == null ? h.point.y : Math.max(y, h.point.y);
     }
     if (this.drapeKey) {
       const c = this.drape.heightAt(this.drapeKey, x, z);
@@ -554,6 +566,7 @@ export class Engine {
     return y;
   };
   private drapeKey: string | null = null;
+  private pillow: THREE.Mesh | null = null;
 
   private showDrape(s: AppState) {
     if (!this.drape.built) return;
