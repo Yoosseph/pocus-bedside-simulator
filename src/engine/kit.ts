@@ -52,6 +52,39 @@ export class Batch {
   }
 }
 
+/**
+ * Merge a built group's static meshes per material into one mesh each (the bed was ~100 draw
+ * calls of small rounded boxes). Meshes `keep` says yes to stay as they are.
+ */
+export function mergeStatic(group: THREE.Group, keep: (m: THREE.Mesh) => boolean = () => false): THREE.Group {
+  group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+  const b = new Batch();
+  const kept: THREE.Object3D[] = [];
+  const m = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+  group.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    if (keep(mesh) || Array.isArray(mesh.material)) { kept.push(mesh); return; }
+    m.multiplyMatrices(inv, mesh.matrixWorld);
+    const geo = mesh.geometry.clone();
+    // scale is baked into the geometry; Batch places it by position and rotation
+    m.decompose(pos, q, sc);
+    geo.scale(sc.x, sc.y, sc.z);
+    b.add(geo, mesh.material as THREE.Material, pos, q);
+  });
+  const out = b.build(group.name);
+  for (const k of kept) {
+    k.updateMatrixWorld(true);
+    const local = new THREE.Matrix4().multiplyMatrices(inv, k.matrixWorld);
+    k.removeFromParent();
+    local.decompose(k.position, k.quaternion, k.scale);
+    out.add(k);
+  }
+  out.matrixAutoUpdate = true;
+  return out;
+}
+
 export const rboxGeo = (w: number, h: number, d: number, r: number, seg = 3) => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4));
 
 /** a cylinder between two points */
