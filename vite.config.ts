@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
@@ -10,9 +11,13 @@ import react from '@vitejs/plugin-react';
  * the files are read on every request; in a build they are copied byte for byte into
  * dist/engine/. Nothing bundles, transpiles or minifies them.
  */
+// this file's folder: from import.meta.url, which both of Vite's config loaders support
+// (`__dirname` is not available to the native ES-module loader)
+const ROOT = fileURLToPath(new URL('.', import.meta.url));
+
 function engineFiles(): Plugin {
-  const dir = resolve(__dirname, 'js');
-  const scansDir = resolve(__dirname, 'scans');
+  const dir = resolve(ROOT, 'js');
+  const scansDir = resolve(ROOT, 'scans');
   const scanIds = () => readdirSync(scansDir).filter((d) => existsSync(join(scansDir, d, 'js')));
   return {
     name: 'ultrasound-engine-files',
@@ -45,7 +50,9 @@ function engineFiles(): Plugin {
 
 export default defineConfig({
   plugins: [react(), engineFiles()],
-  build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
+  // bundlerTimings: Rolldown's "[PLUGIN_TIMINGS] JavaScript callbacks ran for …" note on every
+  // build (Vite's own CSS and worker plugins, nothing of ours to act on)
+  build: { target: 'es2022', chunkSizeWarningLimit: 1500, rolldownOptions: { checks: { bundlerTimings: false } } },
   worker: { format: 'iife' },
   test: { environment: 'node', include: ['src/**/*.test.ts'] },
 });

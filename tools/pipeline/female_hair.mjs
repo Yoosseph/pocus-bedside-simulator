@@ -1,6 +1,8 @@
 /**
- * Hair and lips for the female body, so both bodies carry the same: head hair (long, spread on
- * the mattress), eyebrows, pubic hair and the lips' vermilion.
+ * Hair and lips for the female body, so both bodies carry the same: short head hair like the
+ * male's, eyebrows, pubic hair and the lips' vermilion. (A long-hair version, spread on the
+ * pillow round her head, was tried on 10 Oct and dropped — Yoseph: "keep it the same hair as
+ * the male"; it is in git history, commit 81d743b.)
  *
  * The male source (BodyParts3D) has these as parts (FJ2813 Hair of head, FJ2812 Eyebrow,
  * FJ2815 Pubic hair); the female source (HRA united-female) has none. They are grown here from
@@ -22,8 +24,6 @@ import { join } from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
-import * as THREE from 'three';
-import { MeshBVH } from 'three-mesh-bvh';
 
 const DIR = join(import.meta.dirname, '../../public/models/female');
 const SKIN_KEY = 'VH_F_skin';
@@ -182,99 +182,6 @@ const zones = {
   },
 };
 
-/**
- * Long hair (Yoseph, 10 Oct: "longer hair"): she lies supine, so hair longer than the scalp
- * shell falls off the back and sides of her head and spreads on the mattress round it. Built
- * as a height field seen from above (+y, anterior, is up for a supine patient): a 4 mm grid
- * round the head, each point cast down onto her skin. Where the ray finds scalp hair (the
- * shell covers it) or other skin (face, neck, shoulders: no hair on top of them) nothing is
- * made; elsewhere, inside an irregular outline round the head, the hair lies on the pillow
- * (src/engine/pillow.ts: its top is computed here with the same numbers), a few mm thick with
- * radial streaks, and rises over the last 3 cm to the head's outline. (The first version lay
- * on the sheet, 6–7 cm under the floating head: a hanging curtain. The pillow fixed both.)
- */
-function hairSpread(zone) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3));
-  g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1));
-  const bvh = new MeshBVH(g);
-  let minY = Infinity;
-  for (let i = 1; i < P.length; i += 3) minY = Math.min(minY, P[i]);
-  // the pillow's top (src/engine/pillow.ts, same numbers): 2.5 cm above the lowest point of
-  // the back of the head, rounding down to the sheet (body's lowest point + 12 mm sink + 4.5 mm
-  // sheet) over its last 7 cm; 0.31 m half-width, from 0.27 m below the crown to 0.07 m past it
-  let headMin = Infinity;
-  for (let i = 0; i < P.length; i += 3) if (P[i + 2] > zTop - 0.2 && Math.abs(P[i]) < 0.12) headMin = Math.min(headMin, P[i + 1]);
-  const sheet = minY + 0.012 + 0.0045, H = headMin + 0.025;
-  const pillowAt = (x, z) => {
-    const edge = Math.min(0.31 - Math.abs(x), z - (zTop - 0.27), zTop + 0.07 - z);
-    return sheet + (H - sheet) * (0.08 + 0.92 * Math.sqrt(smooth(0, 0.07, edge)));
-  };
-  const bedY = H;
-  const step = 0.003, x0 = hx - 0.22, x1 = hx + 0.22, z0 = zTop - 0.3, z1 = zTop + 0.07;
-  const nx = Math.round((x1 - x0) / step) + 1, nz = Math.round((z1 - z0) / step) + 1;
-  // per cell: 0 empty, 1 scalp hair (y = top of the shell there), 2 other skin
-  const kind = new Uint8Array(nx * nz), topY = new Float32Array(nx * nz);
-  const ray = new THREE.Ray(), up = new THREE.Vector3(0, -1, 0);
-  const zc = zTop - 0.075;
-  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
-    const x = x0 + i * step, z = z0 + k * step;
-    ray.set(new THREE.Vector3(x, 0.4, z), up);
-    const h = bvh.raycastFirst(ray, THREE.DoubleSide);
-    if (!h) continue;
-    const n = h.face.normal.clone();
-    if (n.y < 0) n.negate();
-    const t = zone.t(h.point.x, h.point.y, h.point.z, n.y);
-    kind[i * nz + k] = t > 0 ? 1 : 2;
-    topY[i * nz + k] = h.point.y + Math.max(0, t);
-  }
-  const pos = [], idx = new Int32Array(nx * nz).fill(-1);
-  const R = 15;
-  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
-    const x = x0 + i * step, z = z0 + k * step;
-    if (kind[i * nz + k] === 2) continue;
-    // over the scalp the field runs just under the shell, so it joins the curtain without a step
-    if (kind[i * nz + k] === 1) { idx[i * nz + k] = pos.length / 3; pos.push(x, topY[i * nz + k] - 0.0025, z); continue; }
-    // the outline: an irregular oval round the crown, longer toward the shoulders
-    const ang = Math.atan2(x - hx, z - zc);
-    const rz = z > zc ? 0.15 : 0.23, rx = 0.2;
-    const e = Math.hypot((x - hx) / rx, (z - zc) / rz) * (1 + 0.07 * Math.sin(ang * 5 + 1.3) + 0.04 * Math.sin(ang * 13));
-    if (e > 1) continue;
-    // the nearest scalp-hair cell (curtain) and the nearest skin cell (keep off the face/neck)
-    let dHair = Infinity, yHair = H, dSkin = Infinity;
-    const base = pillowAt(x, z) + 0.0004;
-    for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) {
-      const ii = i + a, kk = k + b;
-      if (ii < 0 || kk < 0 || ii >= nx || kk >= nz) continue;
-      const c = kind[ii * nz + kk];
-      if (!c) continue;
-      const d = Math.hypot(a, b) * step;
-      if (c === 1 && d < dHair) { dHair = d; yHair = topY[ii * nz + kk]; }
-      if (c === 2 && d < dSkin) dSkin = d;
-    }
-    // lying on the mattress: thicker near the head, thinning to the outline, in radial streaks
-    const streak = 1 + 0.18 * Math.sin(ang * 31 + 2.5 * Math.sin(ang * 6) + 4 * noise(x, 0, z)) * smooth(0.3, 0.8, e);
-    // thinning to the outline, whose last few mm dip into the pillow (a smooth edge)
-    let y = base + (0.001 + 0.007 * (1 - smooth(0.35, 1, e))) * streak - 0.003 * smooth(0.88, 1, e);
-    // round the head: up to the scalp's outline, falling over ~3 cm onto the pillow
-    // (not where the face, ear or neck is as near as the scalp: there it stays on the pillow)
-    if (dHair < 0.035) {
-      const rise = (1 - smooth(0.003, 0.035, dHair)) * smooth(0, 0.015, dSkin - dHair);
-      y = Math.max(y, THREE.MathUtils.lerp(y, yHair - 0.003, rise));
-    }
-    idx[i * nz + k] = pos.length / 3;
-    pos.push(x, y, z);
-  }
-  const tri = [];
-  for (let i = 0; i < nx - 1; i++) for (let k = 0; k < nz - 1; k++) {
-    const a = idx[i * nz + k], b = idx[(i + 1) * nz + k], c = idx[i * nz + k + 1], d = idx[(i + 1) * nz + k + 1];
-    if (a < 0 || b < 0 || c < 0 || d < 0) continue;
-    // facing up (+y)
-    tri.push(a, c, b, b, c, d);
-  }
-  return { pos, tri, bedY };
-}
-
 // ---------------------------------------------------------------- shells
 const parts = [];
 for (const spec of NEW) {
@@ -312,12 +219,6 @@ for (const spec of NEW) {
   const used = new Map(), P2 = [];
   const tri2 = tri.map((k) => { let m = used.get(k); if (m == null) { m = P2.length / 3; used.set(k, m); P2.push(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); } return m; });
   if (!tri2.length) throw new Error(`${spec.key}: empty zone`);
-  if (spec.key === 'VH_F_hair_head') {
-    const sp = hairSpread(zone), off = P2.length / 3;
-    P2.push(...sp.pos);
-    for (const k of sp.tri) tri2.push(k + off);
-    console.log(`long hair: ${sp.pos.length / 3} vertices on the pillow (top y ${sp.bedY.toFixed(4)})`);
-  }
   const nrm = new Float32Array(P2.length);
   for (let f = 0; f < tri2.length; f += 3) {
     const a = tri2[f] * 3, b = tri2[f + 1] * 3, c = tri2[f + 2] * 3;
