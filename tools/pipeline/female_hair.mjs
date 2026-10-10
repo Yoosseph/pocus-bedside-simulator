@@ -41,7 +41,14 @@ const io = new NodeIO()
   .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(join(DIR, 'skin.glb'));
 const root = doc.getRoot();
-for (const n of root.listNodes()) if (NEW.some((x) => x.key === n.getName())) { n.getMesh()?.dispose(); n.dispose(); }
+// a re-run replaces its own parts: their meshes, primitives and accessors (left behind, the data
+// would pile up in the file)
+for (const n of root.listNodes()) if (NEW.some((x) => x.key === n.getName())) {
+  const m = n.getMesh();
+  for (const p of m?.listPrimitives() ?? []) { for (const a of [...p.listAttributes(), p.getIndices()]) a?.dispose(); p.dispose(); }
+  m?.dispose();
+  n.dispose();
+}
 
 // ---------------------------------------------------------------- the skin, in body RAS
 const skinNode = root.listNodes().find((n) => n.getName() === SKIN_KEY);
@@ -181,9 +188,10 @@ const zones = {
  * as a height field seen from above (+y, anterior, is up for a supine patient): a 4 mm grid
  * round the head, each point cast down onto her skin. Where the ray finds scalp hair (the
  * shell covers it) or other skin (face, neck, shoulders: no hair on top of them) nothing is
- * made; elsewhere, inside an irregular outline round the head, the hair lies on the mattress
- * (the body's lowest point), a few mm thick with radial streaks, and rises toward the head's
- * outline near the scalp — a curtain from the side of the head down to the mattress.
+ * made; elsewhere, inside an irregular outline round the head, the hair lies on the pillow
+ * (src/engine/pillow.ts: its top is computed here with the same numbers), a few mm thick with
+ * radial streaks, and rises over the last 3 cm to the head's outline. (The first version lay
+ * on the sheet, 6–7 cm under the floating head: a hanging curtain. The pillow fixed both.)
  */
 function hairSpread(zone) {
   const g = new THREE.BufferGeometry();
@@ -192,10 +200,17 @@ function hairSpread(zone) {
   const bvh = new MeshBVH(g);
   let minY = Infinity;
   for (let i = 1; i < P.length; i += 3) minY = Math.min(minY, P[i]);
-  // the sheet's top: Engine.placeBody sinks the body 12 mm into the mattress, the sheet is 4.5 mm
-  // over the mattress top; the head sits 8 cm from the mattress's end (so the hair stops 7 cm
-  // past the crown)
-  const bedY = minY + 0.012 + 0.0045 + 0.0005;
+  // the pillow's top (src/engine/pillow.ts, same numbers): 2.5 cm above the lowest point of
+  // the back of the head, rounding down to the sheet (body's lowest point + 12 mm sink + 4.5 mm
+  // sheet) over its last 7 cm; 0.31 m half-width, from 0.27 m below the crown to 0.07 m past it
+  let headMin = Infinity;
+  for (let i = 0; i < P.length; i += 3) if (P[i + 2] > zTop - 0.2 && Math.abs(P[i]) < 0.12) headMin = Math.min(headMin, P[i + 1]);
+  const sheet = minY + 0.012 + 0.0045, H = headMin + 0.025;
+  const pillowAt = (x, z) => {
+    const edge = Math.min(0.31 - Math.abs(x), z - (zTop - 0.27), zTop + 0.07 - z);
+    return sheet + (H - sheet) * (0.08 + 0.92 * Math.sqrt(smooth(0, 0.07, edge)));
+  };
+  const bedY = H;
   const step = 0.003, x0 = hx - 0.22, x1 = hx + 0.22, z0 = zTop - 0.3, z1 = zTop + 0.07;
   const nx = Math.round((x1 - x0) / step) + 1, nz = Math.round((z1 - z0) / step) + 1;
   // per cell: 0 empty, 1 scalp hair (y = top of the shell there), 2 other skin
@@ -226,7 +241,8 @@ function hairSpread(zone) {
     const e = Math.hypot((x - hx) / rx, (z - zc) / rz) * (1 + 0.07 * Math.sin(ang * 5 + 1.3) + 0.04 * Math.sin(ang * 13));
     if (e > 1) continue;
     // the nearest scalp-hair cell (curtain) and the nearest skin cell (keep off the face/neck)
-    let dHair = Infinity, yHair = bedY, dSkin = Infinity;
+    let dHair = Infinity, yHair = H, dSkin = Infinity;
+    const base = pillowAt(x, z) + 0.0004;
     for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) {
       const ii = i + a, kk = k + b;
       if (ii < 0 || kk < 0 || ii >= nx || kk >= nz) continue;
@@ -237,11 +253,15 @@ function hairSpread(zone) {
       if (c === 2 && d < dSkin) dSkin = d;
     }
     // lying on the mattress: thicker near the head, thinning to the outline, in radial streaks
-    const streak = 1 + 0.35 * Math.sin(ang * 46 + 3 * Math.sin(ang * 7)) * smooth(0.3, 0.8, e);
-    // the last few mm of the outline dip under the sheet, so the edge is a smooth line
-    let y = bedY + (0.0015 + 0.009 * (1 - smooth(0.4, 1, e))) * streak - 0.004 * smooth(0.9, 1, e);
-    // the curtain: up to the scalp's outline, falling over ~4 cm
-    if (dHair < 0.045 && dHair <= dSkin) y = Math.max(y, THREE.MathUtils.lerp(yHair - 0.004, y, smooth(0.004, 0.045, dHair)));
+    const streak = 1 + 0.18 * Math.sin(ang * 31 + 2.5 * Math.sin(ang * 6) + 4 * noise(x, 0, z)) * smooth(0.3, 0.8, e);
+    // thinning to the outline, whose last few mm dip into the pillow (a smooth edge)
+    let y = base + (0.001 + 0.007 * (1 - smooth(0.35, 1, e))) * streak - 0.003 * smooth(0.88, 1, e);
+    // round the head: up to the scalp's outline, falling over ~3 cm onto the pillow
+    // (not where the face, ear or neck is as near as the scalp: there it stays on the pillow)
+    if (dHair < 0.035) {
+      const rise = (1 - smooth(0.003, 0.035, dHair)) * smooth(0, 0.015, dSkin - dHair);
+      y = Math.max(y, THREE.MathUtils.lerp(y, yHair - 0.003, rise));
+    }
     idx[i * nz + k] = pos.length / 3;
     pos.push(x, y, z);
   }
@@ -296,7 +316,7 @@ for (const spec of NEW) {
     const sp = hairSpread(zone), off = P2.length / 3;
     P2.push(...sp.pos);
     for (const k of sp.tri) tri2.push(k + off);
-    console.log(`long hair: ${sp.pos.length / 3} vertices on the mattress (y ${sp.bedY.toFixed(4)})`);
+    console.log(`long hair: ${sp.pos.length / 3} vertices on the pillow (top y ${sp.bedY.toFixed(4)})`);
   }
   const nrm = new Float32Array(P2.length);
   for (let f = 0; f < tri2.length; f += 3) {

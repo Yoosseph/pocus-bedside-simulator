@@ -50,9 +50,18 @@ review the final version.
   thickness so the edge dips into the skin, ears kept out by an ellipsoid). Same names/FMA
   ids/styles as the male parts (Hair of head, Eyebrow, Pubic hair, Lip), so colour, the gown
   rule (GENITAL hides pubic hair) and the containment exemption apply. Long hair (Yoseph, later
-  on 10 Oct): a height field cast from above round the head, lying on the sheet (body's lowest
-  point + 12 mm sink + 4.5 mm sheet, the numbers of `Engine.placeBody`) and falling from the
-  side of the head as a curtain; it is part of `Hair of head`. skin.glb 1.79 → 2.48 MB.
+  on 10 Oct): a height field cast from above round the head, lying on the pillow and rising to
+  the head's outline over its last 3 cm; part of `Hair of head`. skin.glb 1.79 → 2.06 MB.
+  First version lay on the sheet, 6–7 cm under the floating head: a hanging slab (Yoseph:
+  "lmao what is this") — fixed with the pillow. Re-runs now dispose the replaced accessors (they
+  piled up in the file before).
+- **Pillow** (`src/engine/pillow.ts`, built in `Engine.buildDrape` once the skin's BVH is in, in
+  the body's frame): the back of the head is 6–7 cm above the sheet on both bodies; the pillow's
+  top stands 2.5 cm above it and gives way under the head, hair, neck and shoulders (cast up
+  from below; only what sinks > 4 mm presses it), edges round down to the sheet. Its numbers
+  are mirrored in `female_hair.mjs` (keep both in step). The probe cable lies over it.
+- Male `External ear` (FJ2811) was styled `eye` (grey-white pinna): now `skin` in the manifest
+  and in `build_atlas.mjs` `styleOf`.
 - **Tissue** (`src/engine/anatomy.ts` `TISSUE`, `styles.ts`): MeshPhysicalMaterial with a thin
   wet clearcoat per layer, per-part shade variation (not on skin: seams), low-frequency mottling,
   stronger silhouette edge on muscle; muscle grain 0.7; hair has grain. Not measured on a GPU:
