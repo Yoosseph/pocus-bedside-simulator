@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
 import { REGIONS, REGION_BY_ID, regionForKey, type RegionId } from '../anatomy/regions';
-import { loadManifest, type LayerId, type Manifest, type Vec3 } from '../anatomy/manifest';
+import { loadManifest, type LayerId, type Manifest, type PartInfo, type Vec3 } from '../anatomy/manifest';
 import { LAYER_IDS, LOAD_ORDER } from '../anatomy/layers';
 import { actions, getState, setState, store, type AppState } from '../state/store';
 import { cutLayers, partFilter } from '../state/visibility';
@@ -49,6 +49,8 @@ const BEDSIDE = {
   portrait: new THREE.Vector3(-0.3, 0.82, 0.72).normalize(),
   radius: 0.86,
 };
+/** parts that show through the skin's openings (kept when the skin covers the rest) */
+const THROUGH_SKIN = /^(eye|eye-clear|sclera|tooth|lip|hair)$/;
 /** how far below the skin the inspection cut-away is centred, and its radius (m) */
 const CUT = { depth: 0.05, radius: 0.115 };
 
@@ -135,7 +137,9 @@ export class Engine {
     // dynamic resolution: full pixel ratio when still, about 60 % of it while anything moves
     // (a high-DPI screen otherwise shades 2.5× the pixels in every frame of a drag)
     this.dpr.full = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2);
-    this.dpr.moving = Math.max(1, Math.round(this.dpr.full * 0.6 * 4) / 4);
+    // moving frames start at ~75 % of the pixel ratio (also on 1× screens, where before they
+    // ran at full size) and adapt to the frame rate the machine manages (adaptMoving)
+    this.dpr.moving = Math.max(0.5, Math.round(this.dpr.full * 0.75 * 20) / 20);
     this.renderer.setPixelRatio(this.dpr.full);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -171,7 +175,7 @@ export class Engine {
     this.scene.add(this.hotspots.group);
     this.hotspots.only = dockRegions(getState().dockScan);
     const mobile = window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent);
-    this.pipeline = new Pipeline(this.renderer, this.scene, camera, !low && !mobile, this.dpr.moving < this.dpr.full ? this.dpr.moving : null);
+    this.pipeline = new Pipeline(this.renderer, this.scene, camera, !low && !mobile, this.dpr.moving);
     if (params.get('perf') === '1') this.perf = new PerfHud(container, this.renderer);
 
     this.tooltip = document.createElement('div');
@@ -909,7 +913,19 @@ export class Engine {
     const region = s.region ? REGION_BY_ID[s.region] : null;
     const scanG = region && region.scan !== 'renal' ? this.scanSolids.get(region.scan) : null;
     const hide = scanG?.has && region?.parts?.hide ? region.parts.hide : null;
-    a.setPartsVisible(bl ? (p) => show(p) && !bl.has(p.key) : hide ? (p) => show(p) && !hide(p) : show);
+    // with the skin on and no region open (no cut-away) the skin hides everything under it: those
+    // parts are not drawn at all. Only what shows through the skin's openings stays (eyes,
+    // teeth, the pinna). Before, the hidden layers (1.5 M triangles) were still drawn, and showed
+    // through as specks and, at the female armpits, as slivers of serratus where the arm skin
+    // presses the chest wall (Yoseph, 10 Oct)
+    const covered = s.layers.skin && !s.region;
+    const base = bl ? (p: PartInfo) => show(p) && !bl.has(p.key) : hide ? (p: PartInfo) => show(p) && !hide(p) : show;
+    const pred = covered ? (p: PartInfo) => base(p) && (p.layer === 'skin' || THROUGH_SKIN.test(p.style) || /^external ear$/i.test(p.name)) : base;
+    a.setPartsVisible(pred);
+    if (covered) {
+      const any = new Set(this.manifest.parts.filter(pred).map((p) => p.layer));
+      for (const id of LAYER_IDS) if (id !== 'skin' && !any.has(id)) a.setLayerVisible(id, false);
+    }
     if (s.region) a.setExempt(new Set(this.manifest.regions[s.region]?.targets ?? []));
     const ribSide = s.region === 'right-flank' ? 'Right' : s.region === 'left-flank' ? 'Left' : null;
     const inCut = scanG?.has && region?.parts?.hideInCut ? region.parts.hideInCut : null;
@@ -1291,7 +1307,13 @@ export class Engine {
    */
   private inFront(p: THREE.Vector3): boolean {
     const d = this.raycaster.ray.origin.distanceTo(p);
-    const near = (o: THREE.Object3D) => { const h = this.raycaster.intersectObject(o, true)[0]; return !!h && h.distance < d; };
+    const near = (o: THREE.Object3D) => {
+      // a BVH for each static mesh tested here, built on first use (the machine alone is ~50 k
+      // triangles; without it every hover pick walked them all)
+      o.traverse((m) => { const g = (m as THREE.Mesh).geometry as (THREE.BufferGeometry & { boundsTree?: unknown }) | undefined; if ((m as THREE.Mesh).isMesh && g && !g.boundsTree && m !== this.machine.cableMesh) g.computeBoundsTree(); });
+      const h = this.raycaster.intersectObject(o, true)[0];
+      return !!h && h.distance < d;
+    };
     return (this.drape.group.visible && near(this.drape.group)) || near(this.machine.group) || near(this.machine.cableMesh);
   }
 
@@ -1309,7 +1331,10 @@ export class Engine {
     const el = this.tooltip;
     if (!t) {
       if (!el.hidden) el.hidden = true;
-      if (this.hoverKey && getState().selected?.key !== this.hoverKey) this.anatomy?.setHighlight(getState().selected?.key ?? null);
+      // nothing was hovered: nothing to redraw (this ran on every pointer move over the room or
+      // the probe and forced a full-resolution frame each time — lag while moving the mouse)
+      if (!this.hoverKey) return;
+      if (getState().selected?.key !== this.hoverKey) this.anatomy?.setHighlight(getState().selected?.key ?? null);
       this.hoverKey = null;
       this.needsRender = true;
       return;
@@ -1414,11 +1439,35 @@ export class Engine {
     const drawn = this.pipeline.render(this.scene, this.rig.camera, aoNow ? 'ao' : still ? 'still' : 'moving');
     this.perf?.mark(drawn, performance.now() - t1);
     this.lowShown = drawn === 'moving';
+    if (drawn === 'moving') this.adaptMoving(t); else this.movingSince = 0;
     if (aoNow) this.aoDue = false;
     this.frames++;
     this.lastRender = performance.now();
     if (!getState().ready && getState().loaded.muscles) setState({ ready: true });
   };
+
+  /**
+   * Adaptive resolution while moving: the interval between moving frames (smoothed) says how
+   * the machine keeps up. Slower than ~45 fps → the moving frames drop to 85 % of their pixel
+   * ratio (down to 0.5); faster than ~75 fps → back up toward the full ratio. Checked at most
+   * every 0.7 s (each change reallocates the moving target).
+   */
+  private movingSince = 0;
+  private movingEma = 16;
+  private movingCheck = 0;
+  private adaptMoving(t: number) {
+    if (this.movingSince) this.movingEma += (Math.min(100, t - this.movingSince) - this.movingEma) * 0.15;
+    this.movingSince = t;
+    if (t - this.movingCheck < 700) return;
+    this.movingCheck = t;
+    const r = this.pipeline.movingPixelRatio;
+    if (r == null) return;
+    let next = r;
+    if (this.movingEma > 22) next = Math.max(0.5, r * 0.85);
+    else if (this.movingEma < 13) next = Math.min(this.dpr.full, r * 1.12);
+    next = Math.round(next * 20) / 20;
+    if (Math.abs(next - r) >= 0.05) { this.dpr.moving = next; this.pipeline.setMovingRatio(next, this.size.w, this.size.h); }
+  }
 
   /** nothing moving and nothing loading (tests wait for this) */
   get idle(): boolean {

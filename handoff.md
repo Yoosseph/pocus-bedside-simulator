@@ -74,6 +74,22 @@ review the final version.
   pill's real height (35 px, was 26: neighbours overlapped by a few px). `.checks`-style probe:
   orbiting in 41 steps, the old code flipped a label 52 px down and back; now the path is
   monotonic.
+- **Skin covers what is under it** (`Engine.applyVisibility`): with the skin on and no region
+  open, the layers under it are not drawn at all (only eyes, teeth, lips, hair and the pinna,
+  which show through openings). Fixes Yoseph's "muscles leaking out of the female body" (the
+  serratus anterior showing through at her armpits, where the lowered arm's skin overlaps the
+  chest skin — a re-push of the muscle in the pipeline was tried and dropped: the trunk and arm
+  skins overlap there, so no in/out test is reliable) and halves the triangles drawn in that
+  view (5.0 M → 2.5 M per frame on SwiftShader's count). In a region the cut-away needs them:
+  they are drawn as before.
+- **Lag pass** (10 Oct, measured on SwiftShader — CPU timings only, frame rate not measurable):
+  draw calls at the bedside 306 → 127 (the bed merged per material, `kit.ts mergeStatic`); no
+  `transmission` materials left (the catheter and the gel bottle had it: three.js then renders
+  the whole scene a second time every frame); moving frames at 75 % of the pixel ratio (also on
+  1× screens) with 2× MSAA, adapting down to 0.5 when the machine falls under ~45 fps and back up
+  over ~75 (`Engine.adaptMoving`); GTAO samples 16+16 → 12+8 (the hitch when the camera stops);
+  hovering over nothing no longer forces a full redraw on every mouse move (`setTooltip`); hover
+  picks against the machine use a BVH (pointer move 4–5 ms → 1.8 ms).
 - **Vite warnings**: `vite.config.ts` uses `import.meta.url` instead of `__dirname` (the native
   config loader's warning) and turns off Rolldown's `[PLUGIN_TIMINGS]` build note
   (`build.rolldownOptions.checks.bundlerTimings`).

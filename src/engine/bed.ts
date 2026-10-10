@@ -11,7 +11,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { Batch, barGeo, rboxGeo } from './kit';
+import { Batch, barGeo, mergeStatic, rboxGeo } from './kit';
 
 export const BED = {
   width: 0.92,
@@ -283,7 +283,9 @@ export function buildBed(): THREE.Group {
     }
   }
   g.add(bedDetails(deckY, total));
-  return g;
+  // one draw call per material instead of one per piece; the sheet's dented top stays its own
+  // (its shader displaces a dense grid)
+  return mergeStatic(g, (m) => m.name === 'sheet-top');
 }
 
 /**
@@ -382,7 +384,9 @@ export class FoleyKit {
   readonly group = new THREE.Group();
   private urine: THREE.Mesh;
   private tube: THREE.Mesh | null = null;
-  private tubeMat = new THREE.MeshPhysicalMaterial({ color: '#f3e7bd', roughness: 0.2, transmission: 0.3, transparent: true, opacity: 0.85, clearcoat: 0.6 });
+  // no `transmission`: with it three.js draws the whole scene a second time every frame (into a
+  // transmission target) while the tube is visible; transparency gives the same look here
+  private tubeMat = new THREE.MeshPhysicalMaterial({ color: '#f3e7bd', roughness: 0.2, transparent: true, opacity: 0.8, clearcoat: 0.6 });
   readonly bagPort: THREE.Vector3;
   private static readonly BAG = { w: 0.2, h: 0.27, d: 0.035 };
   /** the drainage tube's radius (m) */

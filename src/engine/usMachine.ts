@@ -131,7 +131,8 @@ export class UltrasoundMachine {
       steel: new THREE.MeshStandardMaterial({ color: '#c7ccd1', roughness: 0.28, metalness: 0.85 }),
       tire: new THREE.MeshStandardMaterial({ color: '#23272c', roughness: 0.85 }),
       ball: new THREE.MeshPhysicalMaterial({ color: '#1c2a3a', roughness: 0.15, clearcoat: 1 }),
-      gel: new THREE.MeshPhysicalMaterial({ color: '#7fb8e8', roughness: 0.2, transmission: 0.2, clearcoat: 0.5 }),
+      // (no `transmission`: it makes three.js draw the whole scene twice per frame)
+      gel: new THREE.MeshPhysicalMaterial({ color: '#7fb8e8', roughness: 0.2, transparent: true, opacity: 0.9, clearcoat: 0.5 }),
       lens: new THREE.MeshStandardMaterial({ color: '#2a2f36', roughness: 0.35 }),
       led: new THREE.MeshBasicMaterial({ color: '#7ad3ff', toneMapped: false }),
     };

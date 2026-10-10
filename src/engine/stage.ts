@@ -178,14 +178,17 @@ export class Pipeline {
     this.composer = new EffectComposer(renderer, rt);
     this.composer.addPass(new RenderPass(scene, camera));
     this.gtao = new GTAOPass(scene, camera, 1, 1);
-    this.gtao.updateGtaoMaterial({ radius: 0.22, distanceExponent: 1.4, thickness: 1, scale: 1, samples: 16 });
-    this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+    // 12 + 8 samples (were 16 + 16): the AO frame drawn once the camera stops was a visible hitch
+    this.gtao.updateGtaoMaterial({ radius: 0.22, distanceExponent: 1.4, thickness: 1, scale: 1, samples: 12 });
+    this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8 });
     this.gtao.blendIntensity = 0.85;
     if (new URLSearchParams(location.search).get('gtao') !== '0') this.composer.addPass(this.gtao);
     this.composer.addPass(new OutputPass());
     this.aoEnabled = aoEnabled;
     if (movingRatio != null) {
-      const mrt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+      // 2× MSAA while moving (4× when still): half the multisample bandwidth on the frames that
+      // must be quick
+      const mrt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 });
       this.moving = new EffectComposer(renderer, mrt);
       this.moving.addPass(new RenderPass(scene, camera));
       this.moving.addPass(new OutputPass());
@@ -212,6 +215,15 @@ export class Pipeline {
       this.moving.setSize(w, h);
     }
   }
+
+  /** the moving frames' pixel ratio (adaptive resolution, Engine.adaptMoving) */
+  setMovingRatio(r: number, w: number, h: number) {
+    if (!this.moving || r === this.movingRatio) return;
+    this.movingRatio = r;
+    this.moving.setPixelRatio(r);
+    this.moving.setSize(w, h);
+  }
+  get movingPixelRatio(): number | null { return this.movingRatio; }
 
   /** draws a frame; returns what was drawn */
   render(scene: THREE.Scene, camera: THREE.Camera, mode: 'still' | 'ao' | 'moving'): 'still' | 'ao' | 'moving' {
