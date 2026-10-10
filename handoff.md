@@ -252,7 +252,8 @@ Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`,
   Reset / Reset view put the Foley back to the current preset's (no preset: out).
 - Vercel: `vercel.json` + `middleware.ts`. Public by default; with `SITE_PASSWORD` set, HTTP
   Basic auth on every request (3 Oct: no password → open, was 503). Static files cached
-  `public`.
+  `public`. Vercel Web Analytics: script tag in `index.html` (`/_vercel/insights/script.js`);
+  needs Analytics enabled in the Vercel project (10 Oct).
 - Layout: desktop, tablet, 390 px phone; no horizontal scroll in tested states.
 - Engine untouched: `verify.js` all views pass (2 known warnings), `test-coach.js` 73/73,
   `engine-lock.js` unchanged (14 files + the scans' 24). `npm test` 22 tests (incl. the
