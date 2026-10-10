@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { Engine } from '../engine/Engine';
 import { actions, getState, store, useApp } from '../state/store';
 import { EngineContext } from './context';
@@ -49,6 +50,7 @@ export function App() {
         {region && <UltrasoundPanel key={region} />}
         <StatusToast />
       </div>
+      <Analytics />
     </EngineContext.Provider>
   );
 }
