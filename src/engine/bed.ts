@@ -6,10 +6,12 @@
  * The bed: a sectioned mattress (back, seat, thigh, foot) on an aluminium deck, a low
  * chassis on two lift columns, swivel casters, moulded head and foot boards (the foot board
  * carries a small control display) and split side rails, lowered on both sides so a probe can
- * reach either flank.
+ * reach either flank. bedDetails() adds the small fittings (pedals, rail controls, CPR release,
+ * IV pole and bag, hooks, tray, chart holder).
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { Batch, barGeo, rboxGeo } from './kit';
 
 export const BED = {
   width: 0.92,
@@ -280,7 +282,99 @@ export function buildBed(): THREE.Group {
       for (const zz of [z0 + 0.08, z1 - 0.08]) g.add(bar(new THREE.Vector3(sx * (W / 2 + 0.035), top - 0.17, zz), new THREE.Vector3(sx * (W / 2 - 0.01), deckY, zz), 0.01, MAT.alu));
     }
   }
+  g.add(bedDetails(deckY, total));
   return g;
+}
+
+/**
+ * The small things that make it read as a real ICU bed (merged per material, kit.ts Batch):
+ * the mattress's zip seam and carry handles, the rails' latch levers and the patient/nurse
+ * control pads on the head rails, the central brake/steer pedals at both ends, the red CPR
+ * release by the back section, a backrest angle scale, drainage-bag hooks along the deck, an
+ * under-deck tray, IV pole sockets at the head corners with an IV pole and a saline bag on the
+ * patient's left, and a chart holder on the foot board.
+ */
+function bedDetails(deckY: number, mattressLen: number): THREE.Group {
+  const { width: W, length: L, mattressTop: top, mattressThick: t } = BED;
+  const b = new Batch();
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const M = {
+    seam: new THREE.MeshStandardMaterial({ color: '#8ea3b5', roughness: 0.8 }),
+    strap: new THREE.MeshStandardMaterial({ color: '#7d93a6', roughness: 0.85 }),
+    red: new THREE.MeshStandardMaterial({ color: '#c8443a', roughness: 0.45 }),
+    green: new THREE.MeshStandardMaterial({ color: '#3f9a5c', roughness: 0.45 }),
+    key: new THREE.MeshStandardMaterial({ color: '#dfe3e6', roughness: 0.5 }),
+    bag: new THREE.MeshPhysicalMaterial({ color: '#eef6fb', roughness: 0.15, transparent: true, opacity: 0.55, depthWrite: false, clearcoat: 1 }),
+    fluid: new THREE.MeshPhysicalMaterial({ color: '#cfe8f6', roughness: 0.1, transparent: true, opacity: 0.6, depthWrite: false }),
+    line: new THREE.MeshStandardMaterial({ color: '#e8eef2', roughness: 0.3, transparent: true, opacity: 0.8 }),
+    paper: new THREE.MeshStandardMaterial({ color: '#f6f4ec', roughness: 0.9 }),
+  };
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, p: THREE.Vector3, r?: THREE.Euler) => b.add(geo, mat, p, r);
+  const barB = (a: THREE.Vector3, c: THREE.Vector3, r: number, mat: THREE.Material) => { const q = barGeo(a, c, r); b.add(q.geo, mat, q.pos, q.rot); };
+
+  // mattress: the zip seam round its side and two carry handles each side
+  const mid = top - t * 0.55;
+  for (const sx of [-1, 1]) {
+    add(rboxGeo(0.006, 0.006, mattressLen - 0.06, 0.002), M.seam, v(sx * (W / 2 + 0.001), mid, 0));
+    for (const zz of [-0.45, 0.45]) add(rboxGeo(0.01, 0.025, 0.16, 0.006), M.strap, v(sx * (W / 2 + 0.006), mid - 0.025, zz));
+  }
+  for (const zz of [-mattressLen / 2, mattressLen / 2]) add(rboxGeo(W - 0.06, 0.006, 0.006, 0.002), M.seam, v(0, mid, zz + Math.sign(zz) * 0.001));
+
+  // rails: latch levers under each rail, control pads on the head rails' outer faces
+  for (const sx of [-1, 1]) {
+    for (const zc of [-0.53, 0.43]) add(rboxGeo(0.02, 0.025, 0.09, 0.008), sx < 0 ? M.red : M.key, v(sx * (W / 2 + 0.045), top - 0.27, zc));
+    const pad = v(sx * (W / 2 + 0.05), top - 0.16, -0.55);
+    add(rboxGeo(0.012, 0.09, 0.16, 0.01), MAT.trim, pad);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) add(rboxGeo(0.006, 0.022, 0.026, 0.004), c === 3 && r === 0 ? M.red : M.key, pad.clone().add(v(sx * 0.008, 0.02 - r * 0.035, -0.055 + c * 0.037)));
+  }
+
+  // central brake (red) and steer (green) pedals, both ends of the chassis, both sides
+  for (const zz of [-L / 2 + 0.17, L / 2 - 0.17]) {
+    barB(v(-W / 2 + 0.06, 0.09, zz), v(W / 2 - 0.06, 0.09, zz), 0.012, MAT.alu);
+    for (const sx of [-1, 1]) {
+      add(rboxGeo(0.07, 0.022, 0.05, 0.008), M.red, v(sx * (W / 2 - 0.02), 0.09, zz + 0.03));
+      add(rboxGeo(0.07, 0.022, 0.05, 0.008), M.green, v(sx * (W / 2 - 0.02), 0.09, zz - 0.03));
+    }
+  }
+
+  // CPR release (red handle) on the patient's right by the back section, and the angle scale
+  add(rboxGeo(0.03, 0.05, 0.12, 0.012), M.red, v(-(W / 2 + 0.015), deckY + 0.01, -0.62));
+  add(rboxGeo(0.004, 0.05, 0.14, 0.003), MAT.dark, v(-(W / 2 + 0.003), deckY + 0.075, -0.3));
+  for (let k = 0; k < 7; k++) add(rboxGeo(0.0035, 0.002, 0.012, 0.0008), M.key, v(-(W / 2 + 0.006), deckY + 0.055 + k * 0.006, -0.3));
+
+  // drainage-bag hooks along the deck edge
+  for (const sx of [-1, 1]) for (const zz of [-0.2, 0.15, 0.6]) add(new THREE.TorusGeometry(0.012, 0.0025, 6, 12, Math.PI), MAT.alu, v(sx * (W / 2 + 0.008), deckY - 0.025, zz), new THREE.Euler(0, Math.PI / 2, Math.PI));
+
+  // under-deck tray (wire basket at the foot end)
+  add(rboxGeo(W - 0.22, 0.012, 0.42, 0.004), MAT.trim, v(0, 0.33, 0.62));
+  for (const sx of [-1, 1]) barB(v(sx * (W / 2 - 0.11), 0.33, 0.41), v(sx * (W / 2 - 0.11), 0.39, 0.41), 0.004, MAT.alu);
+
+  // IV pole sockets at the head corners; a pole with a saline bag in the patient's left one
+  for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.016, 0.016, 0.06, 16), MAT.dark, v(sx * (W / 2 + 0.03), deckY + 0.02, -L / 2 - 0.035));
+  const px = W / 2 + 0.03, pz = -L / 2 - 0.035;
+  barB(v(px, deckY, pz), v(px, 1.55, pz), 0.011, MAT.alu);
+  barB(v(px, 1.55, pz), v(px, 2.02, pz), 0.008, MAT.alu);
+  add(new THREE.CylinderGeometry(0.014, 0.014, 0.03, 16), MAT.dark, v(px, 1.55, pz));
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+    const tip = v(px + Math.cos(a) * 0.07, 2.0, pz + Math.sin(a) * 0.07);
+    barB(v(px, 2.0, pz), tip, 0.004, MAT.alu);
+    add(new THREE.TorusGeometry(0.012, 0.003, 6, 12, Math.PI), MAT.alu, tip.clone().add(v(0, -0.01, 0)), new THREE.Euler(0, -a, Math.PI));
+  }
+  const bagC = v(px + 0.07, 1.86, pz);
+  add(rboxGeo(0.11, 0.2, 0.035, 0.03), M.bag, bagC);
+  add(rboxGeo(0.095, 0.15, 0.026, 0.02), M.fluid, bagC.clone().add(v(0, -0.02, 0)));
+  add(rboxGeo(0.06, 0.04, 0.003, 0.002), M.paper, bagC.clone().add(v(0, 0.03, 0.019)));
+  add(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 12), M.line, bagC.clone().add(v(0, -0.13, 0)));
+  add(new THREE.CylinderGeometry(0.009, 0.006, 0.05, 12), M.bag, bagC.clone().add(v(0, -0.18, 0)));
+  // the giving set, looped and clipped to the pole (not run to the patient)
+  const set = new THREE.CatmullRomCurve3([bagC.clone().add(v(0, -0.2, 0)), v(px + 0.06, 1.45, pz + 0.02), v(px + 0.02, 1.1, pz + 0.06), v(px - 0.01, 1.25, pz + 0.03), v(px + 0.005, 1.3, pz)]);
+  b.add(new THREE.TubeGeometry(set, 60, 0.0018, 6, false), M.line);
+
+  // a chart holder on the foot board
+  add(rboxGeo(0.24, 0.3, 0.012, 0.01), MAT.trim, v(0.18, top + 0.12, L / 2 + 0.07), new THREE.Euler(-0.08, 0, 0));
+  add(rboxGeo(0.21, 0.27, 0.004, 0.002), M.paper, v(0.18, top + 0.12, L / 2 + 0.077), new THREE.Euler(-0.08, 0, 0));
+  return b.build('bed-details');
 }
 
 /** Urine drainage bag hanging from the patient's right foot rail, with the catheter to the patient. */

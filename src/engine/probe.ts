@@ -19,6 +19,11 @@ import type { ProbeKind } from '../scans/registry';
 
 const R = 0.06;
 const HALF = (32.5 * Math.PI) / 180;
+/** where the probe's own cable stub ends (local) and which way it leaves */
+const CABLE_END = new THREE.Vector3(0, 0.225, 0.008);
+const CABLE_DIR = new THREE.Vector3(0, 1, 0.3).normalize();
+/** the grip glow's opacity: idle, hover, held */
+const GLOW = [0.22, 0.5, 0.75] as const;
 
 /** the phased array (cardiac sector) and the linear array (vascular, pleura): a flat face of
  * the given width (m), the head tapering up to the same handle */
@@ -52,6 +57,8 @@ export class Probe {
   readonly scan = new THREE.Group();
   /** meshes the pointer can grab */
   readonly grab: THREE.Object3D[] = [];
+  /** the probe's solid parts (the mattress dent is sized from these, not the grab capsule) */
+  readonly solid: THREE.Object3D[] = [];
   private fan: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private fanEdge: THREE.LineLoop;
   private texture: THREE.CanvasTexture | null = null;
@@ -71,6 +78,29 @@ export class Probe {
     this.lens = lensMesh;
     const handle = new THREE.Mesh(new RoundedBoxGeometry(0.032, 0.085, 0.026, 4, 0.011), grip);
     handle.position.set(0, 0.1, 0);
+    // the grip: a ribbed rubber sleeve in the accent colour round the middle of the handle, so
+    // it is plain where the hand goes. Its glow (a back-face shell) brightens when the pointer
+    // is over the probe and while the probe is held (setGrip).
+    const sleeveMat = new THREE.MeshStandardMaterial({ color: '#1f8a9e', roughness: 0.7 });
+    const sleeve = new THREE.Mesh(new RoundedBoxGeometry(0.0345, 0.052, 0.0285, 4, 0.0115), sleeveMat);
+    sleeve.position.set(0, 0.1, 0);
+    const ribs = new THREE.Group();
+    for (let k = 0; k < 6; k++) {
+      const rib = new THREE.Mesh(new RoundedBoxGeometry(0.0362, 0.0024, 0.0302, 2, 0.001), grip);
+      rib.position.set(0, 0.0805 + k * 0.0078, 0);
+      ribs.add(rib);
+    }
+    this.glowMat = new THREE.MeshBasicMaterial({ color: '#39d0e6', transparent: true, opacity: GLOW[0], side: THREE.BackSide, depthWrite: false, toneMapped: false });
+    const glow = new THREE.Mesh(new RoundedBoxGeometry(0.046, 0.066, 0.04, 4, 0.016), this.glowMat);
+    glow.position.set(0, 0.1, 0);
+    glow.renderOrder = 2;
+    // what the pointer grabs: a generous invisible capsule round the head and handle, so a
+    // press that lands a few millimetres off the plastic still takes the probe
+    const hit = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.11, 4, 12), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.set(0, 0.075, 0);
+    hit.name = 'probe-hit';
+    this.group.add(sleeve, ribs, glow, hit);
+    sleeve.castShadow = true;
     const neck = new THREE.Mesh(new RoundedBoxGeometry(0.036, 0.02, 0.028, 3, 0.008), shell);
     neck.position.set(0, 0.062, 0);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.03, 20), shell);
@@ -81,10 +111,13 @@ export class Probe {
     ridge.rotation.z = -0.12;
     this.ridge = ridge;
     // cable: leaves the top and curves away
-    const cablePath = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.165, 0), new THREE.Vector3(0, 0.23, 0.01), new THREE.Vector3(0.02, 0.3, 0.06), new THREE.Vector3(0.06, 0.34, 0.16)]);
-    const cable = new THREE.Mesh(new THREE.TubeGeometry(cablePath, 40, 0.0045, 10, false), grip);
+    // only the strain relief's few centimetres: the rest of the cable runs to the machine
+    // (usMachine.ts cableTo, from cableEnd along cableDir)
+    const cablePath = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.165, 0), new THREE.Vector3(0, 0.2, 0.002), CABLE_END.clone()]);
+    const cable = new THREE.Mesh(new THREE.TubeGeometry(cablePath, 12, 0.0045, 10, false), grip);
     for (const m of [head, lensMesh, handle, neck, cap, ridge, cable]) { m.castShadow = true; this.group.add(m); }
-    this.grab.push(head, handle, neck, lensMesh);
+    this.grab.push(head, handle, neck, lensMesh, sleeve, hit);
+    this.solid.push(head, handle, neck, lensMesh);
 
     // scan plane
     this.fan = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({
@@ -97,6 +130,17 @@ export class Probe {
     this.scan.matrixAutoUpdate = false;
     this.group.visible = false;
     this.scan.visible = false;
+  }
+
+  private glowMat!: THREE.MeshBasicMaterial;
+  /** 0 idle, 1 the pointer is over it, 2 held */
+  private gripState = 0;
+  /** show where to hold: 0 idle, 1 hover, 2 held; true when the look changed (redraw) */
+  setGrip(state: 0 | 1 | 2): boolean {
+    if (state === this.gripState) return false;
+    this.gripState = state;
+    this.glowMat.opacity = GLOW[state];
+    return true;
   }
 
   private head!: THREE.Mesh;
@@ -135,6 +179,12 @@ export class Probe {
     const x = kind === 'curvilinear' ? R * Math.sin(HALF) + 0.0045 : kind === 'linear' ? 0.0275 : 0.0155;
     this.ridge.position.set(x, kind === 'curvilinear' ? 0.035 : 0.022, 0);
     this.ridge.rotation.z = kind === 'curvilinear' ? -0.12 : -0.2;
+  }
+
+  /** the end of the probe's cable stub and its direction, world (the machine's cable joins it) */
+  cableEnd(): { end: THREE.Vector3; dir: THREE.Vector3 } {
+    this.group.updateMatrixWorld(true);
+    return { end: CABLE_END.clone().applyMatrix4(this.group.matrixWorld), dir: CABLE_DIR.clone().transformDirection(this.group.matrixWorld) };
   }
 
   /** place the probe: contact point, beam direction (into the body) and indicator direction, world */

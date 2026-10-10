@@ -24,7 +24,7 @@ import type { BVHBuilder } from './bvhBuilder';
 
 export interface LayerEntry {
   id: LayerId;
-  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
   cut: { value: number };
   bvh: boolean;
   /** bumped by every vertex rewrite (a BVH built from an older copy is refitted) */
@@ -40,6 +40,26 @@ export interface PartHit {
 }
 
 const STATE = { VISIBLE: 0, HIGHLIGHT: 1, EXEMPT: 2, REPLACED: 3 } as const;
+
+/**
+ * How each layer's tissue reads (10 Oct 2026, "more realistic and sharper"): a thin wet
+ * clearcoat on living tissue (the sheen of a dissected muscle or a serosa), a per-part shade
+ * variation so neighbouring muscles and organs separate (none on the skin: its parts would show
+ * seams), low-frequency mottling, and the silhouette darkening (edge) that outlines each part.
+ */
+const TISSUE: Record<LayerId, { clearcoat: number; ccRough: number; vary: number; mottle: number; edge: number }> = {
+  skin: { clearcoat: 0, ccRough: 0.5, vary: 0, mottle: 0.05, edge: 0.12 },
+  muscles: { clearcoat: 0.3, ccRough: 0.4, vary: 0.16, mottle: 0.1, edge: 0.36 },
+  arteries: { clearcoat: 0.45, ccRough: 0.3, vary: 0.06, mottle: 0.05, edge: 0.3 },
+  veins: { clearcoat: 0.45, ccRough: 0.3, vary: 0.06, mottle: 0.05, edge: 0.3 },
+  nerves: { clearcoat: 0.2, ccRough: 0.45, vary: 0.05, mottle: 0.04, edge: 0.3 },
+  organs: { clearcoat: 0.5, ccRough: 0.3, vary: 0.08, mottle: 0.16, edge: 0.32 },
+  skeleton: { clearcoat: 0.05, ccRough: 0.6, vary: 0.05, mottle: 0.1, edge: 0.14 },
+};
+function tissueMaterial(layer: LayerId) {
+  const t = TISSUE[layer];
+  return new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.55, metalness: 0, side: THREE.DoubleSide, clearcoat: t.clearcoat, clearcoatRoughness: t.ccRough });
+}
 
 export class Anatomy {
   readonly root = new THREE.Group();
@@ -133,7 +153,7 @@ export class Anatomy {
   }
 
   private material(layer: LayerId, cut: { value: number }) {
-    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55, metalness: 0, side: THREE.DoubleSide });
+    const m = tissueMaterial(layer);
     const u = {
       ...this.uniforms,
       uCut: cut,
@@ -141,7 +161,9 @@ export class Anatomy {
       uStateTex: { value: this.stateTex },
       uFibreTex: { value: this.fibreTex },
       uTexW: { value: this.width },
-      uEdge: { value: layer === 'skin' ? 0.12 : layer === 'skeleton' ? 0.14 : 0.3 },
+      uEdge: { value: TISSUE[layer].edge },
+      uVary: { value: TISSUE[layer].vary },
+      uMottle: { value: TISSUE[layer].mottle },
       // no longer inflated: the pipeline keeps everything 3 mm under the skin (contain.mjs), and
       // pushing vertices along split normals opened pinholes along the female skin's seams
       uInflate: { value: 0 },
@@ -154,12 +176,17 @@ export class Anatomy {
         .replace(
           'void main() {',
           `attribute float partIndex;
-uniform sampler2D uColorTex; uniform sampler2D uStateTex; uniform sampler2D uFibreTex; uniform float uTexW; uniform float uInflate;
+uniform sampler2D uColorTex; uniform sampler2D uStateTex; uniform sampler2D uFibreTex; uniform float uTexW; uniform float uInflate; uniform float uVary;
 varying vec3 vPartColor; varying float vRough; varying vec4 vState; varying vec4 vFibre; varying vec3 vBodyPos;
 void main() {
   vec2 tuv = vec2((partIndex + 0.5) / uTexW, 0.5);
   vec4 pc = texture2D(uColorTex, tuv);
   vPartColor = pc.rgb; vRough = pc.a;
+  // each part a little lighter or darker, a little warmer or cooler, so neighbours separate
+  float ph = fract(sin(partIndex * 12.9898 + 78.233) * 43758.5453);
+  float ph2 = fract(sin(partIndex * 39.3468 + 11.135) * 24634.6345);
+  vPartColor *= 1.0 + uVary * (ph - 0.5);
+  vPartColor.r *= 1.0 + uVary * 0.5 * (ph2 - 0.5);
   vState = texture2D(uStateTex, tuv);
   vFibre = texture2D(uFibreTex, tuv);
   vBodyPos = position;`,
@@ -171,7 +198,7 @@ void main() {
       shader.fragmentShader = shader.fragmentShader
         .replace(
           'void main() {',
-          `uniform vec3 uCutCenter; uniform float uCutRadius; uniform float uCut; uniform float uEdge; uniform vec3 uHiColor;
+          `uniform vec3 uCutCenter; uniform float uCutRadius; uniform float uCut; uniform float uEdge; uniform vec3 uHiColor; uniform float uMottle;
 varying vec3 vPartColor; varying float vRough; varying vec4 vState; varying vec4 vFibre; varying vec3 vBodyPos;
 float anHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float anNoise(vec3 x) {
@@ -206,6 +233,8 @@ void main() {
     float broad = anNoise(vBodyPos * 60.0);
     diffuseColor.rgb *= 1.0 + vFibre.w * 0.55 * (n - 0.5) + 0.12 * (broad - 0.5);
   }
+  // low-frequency mottling (blood supply, fat, the serosa's sheen is not uniform)
+  diffuseColor.rgb *= 1.0 + uMottle * (anNoise(vBodyPos * 45.0) - 0.5) + uMottle * 0.5 * (anNoise(vBodyPos * 140.0) - 0.5);
   // the rim of a cut: a thin darker band where the cut-away begins
   if (cutD < 1.06) diffuseColor.rgb *= 0.72;`,
         )
@@ -441,7 +470,7 @@ void main() {
       if (this.warm.some((m) => m.userData.layer === e.id)) continue;
       const src = e.mesh.material;
       // same parameters as material() (not clone(): that deep-copies userData, textures included)
-      const m = new THREE.MeshStandardMaterial({ color: src.color, roughness: src.roughness, metalness: src.metalness, side: src.side });
+      const m = tissueMaterial(e.id);
       m.defines = { ...(src.defines ?? {}), ANATOMY_CUT: '1' };
       m.onBeforeCompile = src.onBeforeCompile;
       m.customProgramCacheKey = () => 'anatomy-tissue-cut';
