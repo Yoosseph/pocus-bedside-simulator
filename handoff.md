@@ -49,17 +49,15 @@ review the final version.
   lips (style `lip`) grown from her skin (refined triangles offset along the normal, signed
   thickness so the edge dips into the skin, ears kept out by an ellipsoid). Same names/FMA
   ids/styles as the male parts (Hair of head, Eyebrow, Pubic hair, Lip), so colour, the gown
-  rule (GENITAL hides pubic hair) and the containment exemption apply. Long hair (Yoseph, later
-  on 10 Oct): a height field cast from above round the head, lying on the pillow and rising to
-  the head's outline over its last 3 cm; part of `Hair of head`. skin.glb 1.79 → 2.06 MB.
-  First version lay on the sheet, 6–7 cm under the floating head: a hanging slab (Yoseph:
-  "lmao what is this") — fixed with the pillow. Re-runs now dispose the replaced accessors (they
-  piled up in the file before).
+  rule (GENITAL hides pubic hair) and the containment exemption apply. Short hair like the
+  male's: a long-hair version (spread on the pillow) was tried and dropped (Yoseph: "keep it
+  the same hair as the male"; it is in commit 81d743b). skin.glb 1.79 → 1.97 MB. Re-runs
+  dispose the replaced accessors (before, they piled up in the file).
 - **Pillow** (`src/engine/pillow.ts`, built in `Engine.buildDrape` once the skin's BVH is in, in
   the body's frame): the back of the head is 6–7 cm above the sheet on both bodies; the pillow's
   top stands 2.5 cm above it and gives way under the head, hair, neck and shoulders (cast up
   from below; only what sinks > 4 mm presses it), edges round down to the sheet. Its numbers
-  are mirrored in `female_hair.mjs` (keep both in step). The probe cable lies over it.
+  The probe cable lies over it.
 - Male `External ear` (FJ2811) was styled `eye` (grey-white pinna): now `skin` in the manifest
   and in `build_atlas.mjs` `styleOf`.
 - **Tissue** (`src/engine/anatomy.ts` `TISSUE`, `styles.ts`): MeshPhysicalMaterial with a thin
@@ -70,6 +68,15 @@ review the final version.
   dragging, drag continues off the trunk skin, mouse grabs within 2.5 cm (touch 7 cm),
   rotateSpeed 1, damping by frame time, minDistance 0.12 m.
 - Tests: the screenshot servers answer `/_vercel/*` (Analytics) with an empty script.
+- **Hotspot labels** (`hotspots.ts`): they shook while the camera turned — the stack was
+  re-sorted by screen y every frame and labels jumped a whole row as neighbours swapped. Now the
+  stacking order is fixed (region key) and each label eases to its lift; the row height is the
+  pill's real height (35 px, was 26: neighbours overlapped by a few px). `.checks`-style probe:
+  orbiting in 41 steps, the old code flipped a label 52 px down and back; now the path is
+  monotonic.
+- **Vite warnings**: `vite.config.ts` uses `import.meta.url` instead of `__dirname` (the native
+  config loader's warning) and turns off Rolldown's `[PLUGIN_TIMINGS]` build note
+  (`build.rolldownOptions.checks.bundlerTimings`).
 
 ## Product brief (what we are building — from Yoseph's original brief)
 A new app built on Yuriy Bronshteyn's renal-GU POCUS ultrasound engine (`js/`, proprietary,

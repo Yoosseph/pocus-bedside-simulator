@@ -17,6 +17,10 @@ interface Spot {
   point: THREE.Vector3;
   normal: THREE.Vector3;
   scale: number;
+  /** the label's lift above its marker to clear its neighbours (px), eased */
+  lift: number;
+  /** stacking order: the region's key (fixed, so labels never swap places as the view turns) */
+  order: number;
 }
 
 export class Hotspots {
@@ -60,7 +64,7 @@ export class Hotspots {
     label.addEventListener('pointerenter', () => this.onHover(id));
     label.addEventListener('pointerleave', () => this.onHover(null));
     this.labelLayer.appendChild(label);
-    this.spots.set(id, { id, group: g, ring, dot, hit, label, point: point.clone(), normal: normal.clone(), scale: 1 });
+    this.spots.set(id, { id, group: g, ring, dot, hit, label, point: point.clone(), normal: normal.clone(), scale: 1, lift: 0, order: Number(region.key) || REGIONS.indexOf(region) + 100 });
   }
 
   /** lay a marker on another surface (the gown) at a world point, or back on the skin (null) */
@@ -117,9 +121,13 @@ export class Hotspots {
       s.ring.material.opacity = op;
     }
     // labels of windows close together (the cardiac three) must not cover each other: stack
-    // them upward, nearest-first, keeping each over its marker's x
-    placed.sort((a, b) => b.y - a.y);
-    const W = 118, H = 26, done: { x: number; y: number }[] = [];
+    // them upward, keeping each over its marker's x. The stacking order is fixed (the region's
+    // key) and each label eases to its new lift: sorting by screen y each frame and jumping by
+    // a whole label made them swap and shake while the camera turned (Yoseph, 10 Oct).
+    placed.sort((a, b) => a.s.order - b.s.order);
+    // W, H: a pill's width and height with a little air (the pills are 32–34 px tall)
+    const W = 122, H = 35, done: { x: number; y: number }[] = [];
+    const ease = 1 - Math.exp(-dt * 10);
     for (const p of placed) {
       let y = p.y;
       for (let guard = 0; guard < 8; guard++) {
@@ -128,7 +136,10 @@ export class Hotspots {
         y = hit.y - H;
       }
       done.push({ x: p.x, y });
-      p.s.label.style.transform = `translate(-50%, -100%) translate(${p.x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      const target = p.y - y;
+      p.s.lift += (target - p.s.lift) * ease;
+      if (Math.abs(target - p.s.lift) > 0.5) moving = true; else p.s.lift = target;
+      p.s.label.style.transform = `translate(-50%, -100%) translate(${p.x.toFixed(1)}px, ${(p.y - p.s.lift).toFixed(1)}px)`;
     }
     return moving;
   }

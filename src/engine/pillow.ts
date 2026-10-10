@@ -2,20 +2,18 @@
  * The pillow under the patient's head, shaped to the body.
  *
  * Lying flat on the mattress, the back of the head is 6–7 cm above the sheet (the shoulders
- * and back are lower): without a pillow the head floated, and the female's long hair hung
- * from it down to the sheet like a curtain. The pillow fills that gap: a soft cushion whose top
+ * and back are lower): without a pillow the head floated. The pillow fills that gap: a soft cushion whose top
  * stands 2.5 cm above the back of the head (HEAD_SINK) and gives way under everything lying on
  * it — the head, its hair, the neck, the shoulders — read from the skin layer (BVH) by casting
  * up from below. Its edges round down to the sheet.
  *
  * Built in body RAS (it lives under the body's root, so it rolls with the patient): +x patient
- * right, +y anterior (up for a supine patient), +z superior. The female hair generator
- * (tools/pipeline/female_hair.mjs) lays her long hair on the same surface: keep PILLOW in step.
+ * right, +y anterior (up for a supine patient), +z superior.
  */
 import * as THREE from 'three';
 import { fabricTexture } from './bed';
 
-/** the pillow's numbers (metres, body RAS); female_hair.mjs uses HEAD_SINK and the sheet rule */
+/** the pillow's numbers (metres, body RAS) */
 export const PILLOW = {
   /** the pillow's top above the lowest point of the back of the head */
   HEAD_SINK: 0.025,
@@ -58,8 +56,7 @@ export function buildPillow(geo: THREE.BufferGeometry, trunk: { start: number; c
     // whatever lies on it presses it down
     ray.set(new THREE.Vector3(x, sheet - 0.05, z), upDir);
     const h = bvh.raycastFirst(ray, THREE.DoubleSide);
-    // (only what sinks in: the long hair's edge, lying a few mm on the pillow and dipping into it,
-    // must not press a groove of its own)
+    // (only what sinks in more than a few mm presses it)
     if (h && h.point.y < y - 0.004) y = Math.min(y, h.point.y - 0.0015);
     top[i * nz + k] = Math.max(sheet + 0.0015, y);
   }
