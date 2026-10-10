@@ -313,13 +313,13 @@ function locate(win: EngineWindow, point: V3, vHint: number) {
 /** the engine's own geometry, for the alignment (fit.ts, organs.ts) */
 function geometry(grid: { win: EngineWindow; u: number; v: number }[]) {
   if (SCAN === 'lung') return lungGeometry(grid);
-  const skin: { win: string; p: V3; n: V3 }[] = [];
+  const skin: { win: string; p: V3; n: V3; i: number }[] = [];
   const sample = (tag: string) => {
-    for (const g of grid) {
+    grid.forEach((g, i) => {
       const W = T.TTE.WINDOWS[g.win];
       const s = T.Body.surface(g.u, g.v, W);
-      if (s) skin.push({ win: tag ? `${g.win}:${tag}` : g.win, p: v3(s.p), n: v3(s.n) });
-    }
+      if (s) skin.push({ win: tag ? `${g.win}:${tag}` : g.win, p: v3(s.p), n: v3(s.n), i });
+    });
   };
   if (SCAN === 'dvt') {
     // both legs: the leg frame mirrors with the case's leg; one alignment serves both
@@ -637,10 +637,10 @@ function lungLocate(win: EngineWindow, point: V3) {
 }
 
 function lungGeometry(grid: { win: EngineWindow; u: number; v: number }[]) {
-  const L = T.Lung, skin: { win: string; p: V3; n: V3 }[] = [];
-  for (const g of grid) {
+  const L = T.Lung, skin: { win: string; p: V3; n: V3; i: number }[] = [];
+  for (const [i, g] of grid.entries()) {
     const p = L.pose({ theta: g.u, z: g.v, rot: 0, fan: 0, rock: 0 });
-    skin.push({ win: g.win, p: v3(L.surface(g.u, g.v)), n: v3(p.n) });
+    skin.push({ win: g.win, p: v3(L.surface(g.u, g.v)), n: v3(p.n), i });
   }
   return { skin } as any;
 }

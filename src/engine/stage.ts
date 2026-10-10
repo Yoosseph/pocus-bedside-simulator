@@ -1,7 +1,7 @@
 /**
- * The studio, after Human Atlas: a pale seamless backdrop, a matte floor with a turned platform
- * and fine rings under the bed, image-based light from RoomEnvironment plus a warm key, a cool
- * rim and a soft hemisphere fill (Human Atlas' scene numbers as a starting point). Soft contact
+ * The stage: an emergency-department bay (room.ts; it replaced the Human Atlas studio — a pale
+ * backdrop, a platform with rings — on 10 Oct 2026), image-based light from RoomEnvironment plus
+ * a warm key, a cool rim and a soft hemisphere fill (Human Atlas' scene numbers). Soft contact
  * shadows are rendered once into a blurred texture (three.js' contact-shadows technique) and
  * refreshed only when the scene changes. Ambient occlusion (GTAO) is applied once the camera is
  * still, so moving stays fast.
@@ -14,8 +14,9 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurShader.js';
 import { VerticalBlurShader } from 'three/examples/jsm/shaders/VerticalBlurShader.js';
+import { buildRoom } from './room';
 
-export const BACKDROP = '#eef0f1';
+export const BACKDROP = '#e3e7e6';
 
 /** darken a ground material by the contact-shadow texture (world x/z → texture u/v) */
 export function receiveContactShadow(mat: THREE.MeshStandardMaterial, shadow: ContactShadow) {
@@ -40,8 +41,10 @@ export function receiveContactShadow(mat: THREE.MeshStandardMaterial, shadow: Co
 }
 
 export function buildStage(scene: THREE.Scene, renderer: THREE.WebGLRenderer, shadow: ContactShadow) {
+  // seen from outside the room (an orbit past its walls) the walls vanish: the backdrop then
+  // matches the walls' tone
   scene.background = new THREE.Color(BACKDROP);
-  scene.fog = new THREE.Fog(BACKDROP, 9, 22);
+  scene.fog = new THREE.Fog(BACKDROP, 12, 26);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, 0.04).texture;
@@ -58,26 +61,12 @@ export function buildStage(scene: THREE.Scene, renderer: THREE.WebGLRenderer, sh
   fill.position.set(3, 1.2, 3);
   scene.add(key, rim, fill);
 
-  const floorMat = new THREE.MeshStandardMaterial({ color: '#dadee1', roughness: 1 });
-  receiveContactShadow(floorMat, shadow);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 96), floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.012;
-  floor.name = 'floor';
-  const platMat = new THREE.MeshStandardMaterial({ color: '#eceeed', metalness: 0.1, roughness: 0.66 });
-  receiveContactShadow(platMat, shadow);
-  const platform = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.78, 0.024, 128), platMat);
-  platform.position.y = -0.012;
-  platform.name = 'platform';
-  scene.add(floor, platform);
-  const ground: THREE.Object3D[] = [floor, platform];
-  for (const [r, op] of [[1.64, 0.4], [1.48, 0.16], [1.9, 0.12]] as const) {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.003, 160), new THREE.MeshBasicMaterial({ color: '#8c969f', transparent: true, opacity: op, side: THREE.DoubleSide }));
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.0015;
-    scene.add(ring);
-    ground.push(ring);
-  }
+  // the emergency-department bay (room.ts); its floor takes the bed's contact shadow
+  const er = buildRoom();
+  receiveContactShadow(er.floor.material as THREE.MeshStandardMaterial, shadow);
+  scene.add(er.group);
+  // hidden while the contact shadow is drawn (the room is not what casts it)
+  const ground: THREE.Object3D[] = [er.group];
   return { ground };
 }
 

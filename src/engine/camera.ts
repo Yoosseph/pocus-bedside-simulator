@@ -37,7 +37,9 @@ export class CameraRig {
     c.screenSpacePanning = true;
     c.zoomToCursor = true;
     c.minDistance = 0.12;
-    c.maxDistance = 9;
+    // the phone's portrait bedside framing needs ~5 m; past the room's walls they drop away
+    // (room.ts: inward-facing only)
+    c.maxDistance = 6.5;
     // never under the studio floor
     c.maxPolarAngle = THREE.MathUtils.degToRad(86);
     c.addEventListener('start', () => {

@@ -22,6 +22,8 @@ import { CameraRig } from './camera';
 import { Hotspots } from './hotspots';
 import { Drape } from './drape';
 import { Probe } from './probe';
+import { WindowMark } from './windowMark';
+import { UltrasoundMachine } from './usMachine';
 import { EngineSolids3D } from './solids';
 import { ContactShadow, Pipeline, buildStage } from './stage';
 import { UltrasoundController } from '../ultrasound/controller';
@@ -154,9 +156,15 @@ export class Engine {
     ({ ground: this.ground } = buildStage(this.scene, this.renderer, this.shadow));
     this.patient.name = 'patient';
     this.patient.matrixAutoUpdate = false;
-    this.patient.add(this.foley.group, this.drape.group, this.bodyRoot, this.solids.group);
+    this.patient.add(this.foley.group, this.drape.group, this.bodyRoot, this.solids.group, this.mark.group);
     for (const id of SCAN_ORDER) if (id !== 'renal') { const g = new ScanSolids3D(id); this.scanSolids.set(id, g); this.patient.add(g.group); }
     this.scene.add(this.shadow.group, buildBed(), this.patient, this.probe.group, this.probe.scan);
+    // the scanner the probe is plugged into: across the bed on the patient's left, by the head
+    // of the bed (clear of the left-sided regions' cameras), its screen turned toward the bed
+    // and the bedside view (seen behind the patient from the right-sided views)
+    this.machine.place(1.02, -1.2, -1.0);
+    this.machine.cableTo(null);
+    this.scene.add(this.machine.group, this.machine.cableMesh);
     this.bodyRoot.matrixAutoUpdate = false;
     this.hotspots = new Hotspots(labelLayer, (id) => actions.selectRegion(id), (id) => actions.setHover(id));
     this.scene.add(this.hotspots.group);
@@ -173,7 +181,7 @@ export class Engine {
     this.us = new UltrasoundController();
     this.us.onFrame = (f, img, scan) => this.onFrame(f, img, scan);
     this.us.onScanSetup = (scan) => { void this.fetchScanSolids(scan); };
-    this.us.onDrag = (clamped) => { this.dragClamped = clamped; };
+    this.us.onDrag = (clamped) => { this.dragClamped = clamped; if (this.mark.setAlert(clamped && !!this.drag)) this.needsRender = true; };
     this.us.onCase = (c) => this.applyCase(c);
 
     const el = this.renderer.domElement;
@@ -312,6 +320,7 @@ export class Engine {
     const last = this.us.lastFrame;
     if (last && getState().region && getState().scan === 'renal') this.onFrame(last, this.us.screen?.image ?? document.createElement('canvas'), 'renal');
     void this.startScans();
+    void this.updateWindowMark();
   }
 
   // ------------------------------------------------------------------ the other scans
@@ -402,6 +411,7 @@ export class Engine {
     else if (scan === 'dvt') await this.us.setScanCase('dvt', { ...st.dvtCase });
     else if (scan === 'lung') await this.us.setScanCase('lung', { case: st.lung.case }, { probe: st.lung.probe, gain: st.lung.gain });
     else await this.fetchScanSolids(scan);
+    void this.updateWindowMark();
     // a region of this scan opened before its alignment was in: its probe goes on now
     if (getState().scan === scan && getState().region) this.us.request('settled');
     this.needsRender = true;
@@ -435,6 +445,47 @@ export class Engine {
   /** a region's hotspot anchor (renal: the manifest's; the others: from their engines) */
   private anchorOf(id: RegionId): { point: Vec3; normal: Vec3 } | null {
     return this.manifest?.anchors[id] ?? this.scanAnchors.get(id) ?? null;
+  }
+
+  // ------------------------------------------------------------------ the scanning window
+  /** where the probe can go in the open region, drawn on the skin (windowMark.ts) */
+  private mark = new WindowMark();
+  /** the ultrasound machine by the bed (usMachine.ts) */
+  private machine = new UltrasoundMachine();
+  private markPending = '';
+  private async updateWindowMark() {
+    const s = getState();
+    if (!s.region) { this.mark.clear(); this.markPending = ''; this.needsRender = true; return; }
+    const scan = s.scan, sim = this.simFor(scan), client = this.us.clientFor(scan);
+    const w = this.us.infoFor(scan)?.windows[s.win];
+    if (!sim || !w || !client || !this.manifest) { this.mark.clear(); return; }
+    const leg = scan === 'dvt' ? s.dvtCase.leg : '';
+    const key = `${scan}|${w.id}|${leg}`;
+    if (key === this.mark.key || key === this.markPending) return;
+    this.markPending = key;
+    const N = 15, grid: { win: typeof w.id; u: number; v: number }[] = [];
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) grid.push({ win: w.id, u: w.u[0] + ((w.u[1] - w.u[0]) * i) / (N - 1), v: w.v[0] + ((w.v[1] - w.v[0]) * j) / (N - 1) });
+    let geo: EngineGeometry;
+    try { geo = await client.geometry(grid); } catch (e) { console.error('window mark', e); this.markPending = ''; return; }
+    if (this.disposed || this.markPending !== key) return;
+    this.markPending = '';
+    // the scan may have changed while the engine answered
+    const now = getState();
+    if (!now.region || now.scan !== scan || now.win !== w.id) return;
+    const tag = leg ? `${w.id}:${leg}` : w.id;
+    this.patient.updateMatrixWorld(true);
+    const toPatient = new THREE.Matrix4().copy(this.patient.matrixWorld).invert();
+    const pts: ({ p: THREE.Vector3; n: THREE.Vector3 } | null)[] = new Array(N * N).fill(null);
+    for (const q of geo.skin) {
+      if (q.win !== tag || q.i == null) continue;
+      const p = this.toWorld(engineToRAS(sim, q.p));
+      const inward = this.dirToWorld(engineDirToRAS(sim, q.n)).normalize();
+      const hit = this.castSkin(p.clone().addScaledVector(inward, -0.08), inward, 0.18);
+      const point = hit ? hit.point : p, normal = hit ? hit.normal : inward.clone().negate();
+      pts[q.i] = { p: point.applyMatrix4(toPatient), n: normal.transformDirection(toPatient) };
+    }
+    this.mark.build({ n: N, pts }, key);
+    this.needsRender = true;
   }
 
   // ------------------------------------------------------------------ the gown
@@ -482,9 +533,32 @@ export class Engine {
     this.showDrape(getState());
   }
 
+  /**
+   * What the probe's cable lies on where it crosses the bed (world x, z → top y, or null): the
+   * skin (arms included) and the gown, when it is on. Used for routing only (usMachine.ts).
+   */
+  private cableRay = new THREE.Raycaster();
+  private cableSurface = (x: number, z: number): number | null => {
+    const skin = this.anatomy?.layers.get('skin');
+    let y: number | null = null;
+    if (skin?.bvh) {
+      this.cableRay.set(new THREE.Vector3(x, BED.mattressTop + 1, z), new THREE.Vector3(0, -1, 0));
+      this.cableRay.far = 1.2;
+      const h = this.cableRay.intersectObject(skin.mesh, false)[0];
+      if (h) y = h.point.y;
+    }
+    if (this.drapeKey) {
+      const c = this.drape.heightAt(this.drapeKey, x, z);
+      if (c != null) y = y == null ? c : Math.max(y, c);
+    }
+    return y;
+  };
+  private drapeKey: string | null = null;
+
   private showDrape(s: AppState) {
     if (!this.drape.built) return;
     const key = s.gown ? (s.region === 'suprapubic' ? 'pubic' : s.region === 'right-leg' ? 'leg-right' : s.region === 'left-leg' ? 'leg-left' : 'belt') : null;
+    this.drapeKey = key;
     this.drape.show(key);
     // markers the gown covers sit on the cloth instead
     for (const id of [...Object.keys(this.manifest?.anchors ?? {}), ...this.scanAnchors.keys()] as RegionId[]) {
@@ -782,6 +856,7 @@ export class Engine {
     // the probe went to another window of the same region: the camera follows it there
     if (s.region && s.region === prev.region && s.win !== prev.win && !this.userMoved) this.flyToRegion(s.region, 1.1);
     if (s.dockScan !== prev.dockScan || !this.hotspots.only) this.hotspots.only = dockRegions(s.dockScan);
+    if (s.region !== prev.region || s.win !== prev.win || s.scan !== prev.scan || s.dvtCase.leg !== prev.dvtCase.leg) void this.updateWindowMark();
     if (s.region !== prev.region) {
       if (s.region) {
         const r = REGION_BY_ID[s.region];
@@ -792,6 +867,8 @@ export class Engine {
         this.flyToRegion(s.region);
       } else {
         this.probe.hide();
+        this.machine.cableTo(null);
+        this.machine.setImage(null);
         this.updateDent();
         this.frameBedside();
       }
@@ -889,6 +966,7 @@ export class Engine {
     }
     // setFrame composes the image's own pose (apex, beam, lateral axis) with the engine → world map
     this.probe.setFrame(f, image, toWorld);
+    this.machine.setImage(image);
     this.framePose = { contact: snapped, normal, beam, ind, scan: this.probe.scan.matrix.clone() };
     this.placeProbe();
   }
@@ -917,6 +995,8 @@ export class Engine {
     this.contact.copy(contact);
     this.beam.copy(beam);
     this.probe.place(contact.clone().addScaledVector(beam, press * 0.5), beam, ind);
+    const ce = this.probe.cableEnd();
+    this.machine.cableTo(ce.end, ce.dir, this.cableSurface);
     this.probe.scan.matrix.copy(scan);
     this.probe.scan.matrixWorldNeedsUpdate = true;
     this.updateDent();
@@ -939,7 +1019,7 @@ export class Engine {
     this.probe.group.updateMatrixWorld(true);
     // the probe's head and handle (not the cable, which only rests on the sheet)
     const box = this.dentBox.makeEmpty();
-    for (const m of this.probe.grab) box.expandByObject(m);
+    for (const m of this.probe.solid) box.expandByObject(m);
     const sheetTop = BED.mattressTop + 0.0045;
     const depth = sheetTop - box.min.y + 0.006;
     if (depth <= 0.006) { if (d.w) { d.w = 0; this.shadow.dirty = true; } return; }
@@ -970,6 +1050,8 @@ export class Engine {
     return { point: s.point, normal: n.clone() };
   }
   private dragNormal: THREE.Vector3 | null = null;
+  /** the pointer's offset (NDC) from the probe's contact point when it was taken */
+  private grabOffset = new THREE.Vector2();
 
   /** first hit on the skin along a ray (world), with the world normal there */
   private castSkin(origin: THREE.Vector3, dir: THREE.Vector3, far = Infinity) {
@@ -1087,10 +1169,18 @@ export class Engine {
       grab = !!s && s.point.distanceTo(this.contact) < (e.pointerType === 'mouse' ? 0.025 : 0.07);
     }
     if (grab) {
+      // held where it was taken: the pointer's offset from the probe's contact point on screen
+      // is kept for the whole drag. Without it, taking the handle (centimetres above the skin)
+      // snapped the probe to the skin point under the pointer, a jump of several centimetres
+      // from an oblique view.
+      const c = this.contact.clone().project(this.rig.camera);
+      this.grabOffset.set(c.x - this.pointer.x, c.y - this.pointer.y);
+      if (this.grabOffset.length() > 0.5) this.grabOffset.set(0, 0);
       this.drag = { pointerId: e.pointerId };
       this.rig.controls.enabled = false;
       this.capture(e.pointerId);
       this.renderer.domElement.style.cursor = 'grabbing';
+      if (this.probe.setGrip(2)) this.needsRender = true;
       this.setTooltip(null);
       e.preventDefault();
     }
@@ -1115,6 +1205,8 @@ export class Engine {
     }
     this.setPointer(e);
     if (this.drag) {
+      this.pointer.add(this.grabOffset);
+      this.raycaster.setFromCamera(this.pointer, this.rig.camera);
       const s = this.dragSkinHit();
       if (s) {
         // the probe goes under the pointer now; the engine images it there as fast as it can
@@ -1130,18 +1222,19 @@ export class Engine {
     actions.setHover(spot);
     if (getState().region && this.hitProbe()) {
       this.renderer.domElement.style.cursor = 'grab';
+      if (this.probe.setGrip(1)) this.needsRender = true;
       this.setTooltip(null);
       return;
     }
+    if (this.probe.setGrip(0)) this.needsRender = true;
     this.renderer.domElement.style.cursor = spot ? 'pointer' : '';
     // part names under the cursor (throttled)
     const now = performance.now();
     if (now - this.hoverT < 60) return;
     this.hoverT = now;
     // nothing under the gown is named (the cloth is in the way)
-    const cloth = this.drape.group.visible ? this.raycaster.intersectObject(this.drape.group, true)[0] : undefined;
     let hit = spot ? null : this.anatomy?.pick(this.raycaster) ?? null;
-    if (hit && cloth && cloth.distance < this.raycaster.ray.origin.distanceTo(hit.point)) hit = null;
+    if (hit && this.inFront(hit.point)) hit = null;
     this.setTooltip(hit ? { name: hit.part.name, system: hit.part.system, x: e.clientX, y: e.clientY, key: hit.part.key } : null);
   };
 
@@ -1164,6 +1257,8 @@ export class Engine {
       this.dragHit = null;
       this.dragClamped = false;
       this.dragNormal = null;
+      if (this.probe.setGrip(0)) this.needsRender = true;
+      if (this.mark.setAlert(false)) this.needsRender = true;
       this.rig.controls.enabled = true;
       this.renderer.domElement.style.cursor = '';
       return;
@@ -1172,11 +1267,20 @@ export class Engine {
     this.setPointer(e);
     const spot = this.pickHotspot();
     if (spot) { actions.selectRegion(spot); return; }
-    const cloth = this.drape.group.visible ? this.raycaster.intersectObject(this.drape.group, true)[0] : undefined;
     let hit = this.anatomy?.pick(this.raycaster) ?? null;
-    if (hit && cloth && cloth.distance < this.raycaster.ray.origin.distanceTo(hit.point)) hit = null;
+    if (hit && this.inFront(hit.point)) hit = null;
     actions.select(hit ? { key: hit.part.key, name: hit.part.name, system: hit.part.system } : null);
   };
+
+  /**
+   * Something is in front of a picked body point along the pointer ray: the gown (nothing under
+   * it is named), the ultrasound machine or its cable.
+   */
+  private inFront(p: THREE.Vector3): boolean {
+    const d = this.raycaster.ray.origin.distanceTo(p);
+    const near = (o: THREE.Object3D) => { const h = this.raycaster.intersectObject(o, true)[0]; return !!h && h.distance < d; };
+    return (this.drape.group.visible && near(this.drape.group)) || near(this.machine.group) || near(this.machine.cableMesh);
+  }
 
   /** wheel over the probe turns it (the indicator); elsewhere it zooms */
   private onWheel = (e: WheelEvent) => {

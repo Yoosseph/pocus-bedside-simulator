@@ -164,7 +164,8 @@ export interface InitResult {
 
 export interface EngineKidney { c: V3; eL: V3; eM: V3; eA: V3; r: V3 }
 export interface EngineGeometry {
-  skin: { win: EngineWindow; p: V3; n: V3 }[];
+  /** i: the sample's index in the request's grid */
+  skin: { win: EngineWindow; p: V3; n: V3; i?: number }[];
   kidneyRight: EngineKidney;
   kidneyLeft: EngineKidney;
   bladder: { c: V3; ax: V3; mL: number };
