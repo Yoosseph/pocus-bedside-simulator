@@ -49,3 +49,5 @@ login:
 3. Optional password: Project → Settings → Environment Variables: `SITE_PASSWORD` and `SITE_USER`
    (default `trainee`), then redeploy. With `SITE_PASSWORD` set, `middleware.ts` asks every
    request for that login (HTTP Basic auth); remove it and redeploy to make the site public again.
+4. Analytics: Project → Analytics → Enable, then redeploy. `index.html` loads Vercel Web
+   Analytics from `/_vercel/insights/script.js` (cookieless page views, no npm package).

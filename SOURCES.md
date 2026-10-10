@@ -25,3 +25,4 @@ Licensing is to be settled later (Yoseph, 1 Oct 2026); record the licence anyway
 | Inter, JetBrains Mono (`@fontsource-variable/inter`, `@fontsource/jetbrains-mono`) | npm / Fontsource | UI and ultrasound panel type | OFL 1.1 | In use |
 | Human Atlas (humanatlas.io) | Yoseph's screenshots | Visual reference only (lighting, palette, layer peeling); no code or assets | — | Reference |
 | @vercel/functions | https://www.npmjs.com/package/@vercel/functions (pattern from https://vercel.com/docs/routing-middleware/api) | `middleware.ts`: `next()` for the password gate on Vercel | Apache-2.0 | In use (deploy) |
+| Vercel Web Analytics script | https://vercel.com/docs/analytics/quickstart (HTML snippet) | `index.html`: `window.va` queue + `/_vercel/insights/script.js` | Vercel service (no code copied beyond the 1-line queue stub) | In use (deploy) |
