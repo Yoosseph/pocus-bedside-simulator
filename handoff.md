@@ -68,12 +68,13 @@ review the final version.
   dragging, drag continues off the trunk skin, mouse grabs within 2.5 cm (touch 7 cm),
   rotateSpeed 1, damping by frame time, minDistance 0.12 m.
 - Tests: the screenshot servers answer `/_vercel/*` (Analytics) with an empty script.
-- **Hotspot labels** (`hotspots.ts`): they shook while the camera turned — the stack was
-  re-sorted by screen y every frame and labels jumped a whole row as neighbours swapped. Now the
-  stacking order is fixed (region key) and each label eases to its lift; the row height is the
-  pill's real height (35 px, was 26: neighbours overlapped by a few px). `.checks`-style probe:
-  orbiting in 41 steps, the old code flipped a label 52 px down and back; now the path is
-  monotonic.
+- **Hotspot badges** (`hotspots.ts`, `app.css`): the full-name pills on every marker had to be
+  stacked (eleven markers, the chest ones a few cm apart) and the stack reshuffled as the view
+  turned (Yoseph: "they keep bouncing around"; an eased fixed-order stack still moved too much).
+  Now each marker carries a 24 px round badge with its number (legs: RL / LL), centred on it;
+  the name opens out on hover (badge, ring, or the region's row in the dock). Badges closer than
+  24 px are eased apart pairwise along the line between them (continuous, no sorting). Orbit
+  probe (41 small steps): largest badge move per step 3 px (the pills: 52 px flips).
 - **Skin covers what is under it** (`Engine.applyVisibility`): with the skin on and no region
   open, the layers under it are not drawn at all (only eyes, teeth, lips, hair and the pinna,
   which show through openings). Fixes Yoseph's "muscles leaking out of the female body" (the
