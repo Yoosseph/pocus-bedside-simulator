@@ -27,6 +27,8 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 let broken = null; // a path prefix answered with 404 (a scan engine that cannot load)
 const server = createServer(async (req, res) => {
   try {
+    // Vercel Web Analytics' script exists only on Vercel: answer it here so it is no 404
+    if (req.url.startsWith('/_vercel/')) { res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(''); return; }
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (broken && path.startsWith(broken)) { res.writeHead(404); res.end('gone'); return; }
     let p = join(root, path);
