@@ -1,6 +1,13 @@
 /**
- * Region hotspots: a ring lying on the skin over each scanning window, plus an HTML label
+ * Region hotspots: a ring lying on the skin over each scanning window, plus an HTML badge
  * placed by the engine every frame (no React per frame). Clicking one flies in.
+ *
+ * The badge is a small round number (the region's key; the legs, which have none, RL / LL)
+ * sitting on its marker; the name opens out of it on hover — over the badge, the ring, or the
+ * region's row in the dock. Until 10 Oct every marker carried a full-name pill: eleven pills on
+ * markers a few cm apart had to be stacked, and the stack reshuffled whenever the view turned
+ * (Yoseph: "they just keep bouncing around"). Badges are small enough to need no stacking, so
+ * each stays fixed on its marker.
  */
 import * as THREE from 'three';
 import { REGIONS, type RegionId } from '../anatomy/regions';
@@ -17,10 +24,6 @@ interface Spot {
   point: THREE.Vector3;
   normal: THREE.Vector3;
   scale: number;
-  /** the label's lift above its marker to clear its neighbours (px), eased */
-  lift: number;
-  /** stacking order: the region's key (fixed, so labels never swap places as the view turns) */
-  order: number;
 }
 
 export class Hotspots {
@@ -59,12 +62,14 @@ export class Hotspots {
     label.type = 'button';
     label.className = 'hotspot-label';
     label.dataset.region = id;
-    label.innerHTML = `${region.key ? `<span class="hotspot-key">${region.key}</span>` : ''}${region.label}`;
+    const badge = region.key ?? region.label.split(' ').map((w) => w[0]).join('').toUpperCase();
+    label.innerHTML = `<span class="hotspot-key">${badge}</span><span class="hotspot-name">${region.label}</span>`;
+    label.setAttribute('aria-label', region.label);
     label.addEventListener('click', () => this.onPick(id));
     label.addEventListener('pointerenter', () => this.onHover(id));
     label.addEventListener('pointerleave', () => this.onHover(null));
     this.labelLayer.appendChild(label);
-    this.spots.set(id, { id, group: g, ring, dot, hit, label, point: point.clone(), normal: normal.clone(), scale: 1, lift: 0, order: Number(region.key) || REGIONS.indexOf(region) + 100 });
+    this.spots.set(id, { id, group: g, ring, dot, hit, label, point: point.clone(), normal: normal.clone(), scale: 1 });
   }
 
   /** lay a marker on another surface (the gown) at a world point, or back on the skin (null) */
@@ -94,12 +99,14 @@ export class Hotspots {
       s.scale += (target - s.scale) * k;
       if (Math.abs(target - s.scale) > 0.002) moving = true;
       s.group.scale.setScalar(s.scale);
-      // label: above the spot on screen. Every marker's label shows from any camera position
+      s.label.style.display = show ? '' : 'none';
+      if (!show) continue;
+      // the badge sits on the marker's centre. Every badge shows from any camera position
       // (Yoseph: the user must see every region straight away): one on the far side of the body
       // is dimmed, one off screen is pinned to the edge of the view, pointing the way to it.
       camDir.copy(camera.position).sub(s.point).normalize();
       const facing = camDir.dot(s.normal);
-      this.v.copy(s.point).addScaledVector(s.normal, 0.05).project(camera);
+      this.v.copy(s.point).addScaledVector(s.normal, 0.008).project(camera);
       let x = this.v.x, y = this.v.y;
       if (this.v.z > 1) { x = -x; y = -y; } // behind the camera: the projection is mirrored
       const off = this.v.z > 1 || Math.abs(x) > 1 || Math.abs(y) > 1;
@@ -107,40 +114,33 @@ export class Hotspots {
         const m = Math.max(Math.abs(x), Math.abs(y), 1e-6);
         x /= m; y /= m;
       }
-      const visible = show;
-      s.label.style.display = visible ? '' : 'none';
-      if (visible) {
-        const mx = 70, mt = 34, mb = 8; // keep the whole pill inside the view
-        const px = Math.min(width - mx, Math.max(mx, (x * 0.5 + 0.5) * width));
-        const py = Math.min(height - mb, Math.max(mt, (-y * 0.5 + 0.5) * height - 6));
-        placed.push({ s, x: px, y: py });
-        s.label.classList.toggle('is-hover', s.id === hover);
-        s.label.classList.toggle('is-behind', facing <= 0.05 || off);
-      }
-      const op = visible && facing > 0.05 ? 0.95 : 0.6;
-      s.ring.material.opacity = op;
+      const m = 16; // keep the badge inside the view
+      const px = Math.min(width - m, Math.max(m, (x * 0.5 + 0.5) * width));
+      const py = Math.min(height - m, Math.max(m, (-y * 0.5 + 0.5) * height));
+      placed.push({ s, x: px, y: py });
+      s.label.classList.toggle('is-hover', s.id === hover);
+      s.label.classList.toggle('is-behind', facing <= 0.05 || off);
+      s.ring.material.opacity = facing > 0.05 ? 0.95 : 0.6;
     }
-    // labels of windows close together (the cardiac three) must not cover each other: stack
-    // them upward, keeping each over its marker's x. The stacking order is fixed (the region's
-    // key) and each label eases to its new lift: sorting by screen y each frame and jumping by
-    // a whole label made them swap and shake while the camera turned (Yoseph, 10 Oct).
-    placed.sort((a, b) => a.s.order - b.s.order);
-    // W, H: a pill's width and height with a little air (the pills are 32–34 px tall)
-    const W = 122, H = 35, done: { x: number; y: number }[] = [];
-    const ease = 1 - Math.exp(-dt * 10);
-    for (const p of placed) {
-      let y = p.y;
-      for (let guard = 0; guard < 8; guard++) {
-        const hit = done.find((q) => Math.abs(q.x - p.x) < W && Math.abs(q.y - y) < H);
-        if (!hit) break;
-        y = hit.y - H;
+    // badges closer than a badge's width (the cardiac windows) are eased apart along the line
+    // between them, each by half the overlap. A continuous function of where the markers are on
+    // screen — no sorting, no stacking — so the badges move with the view, never jump.
+    const D = 24;
+    for (let it = 0; it < 4; it++) {
+      for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) {
+        const a = placed[i], b = placed[j];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        if (d >= D) continue;
+        // coincident: a fixed direction (by order), so the pair parts the same way every frame
+        if (d < 0.01) { dx = 1; dy = 0; } else { dx /= d; dy /= d; }
+        const push = (D - d) / 2;
+        a.x -= dx * push; a.y -= dy * push;
+        b.x += dx * push; b.y += dy * push;
       }
-      done.push({ x: p.x, y });
-      const target = p.y - y;
-      p.s.lift += (target - p.s.lift) * ease;
-      if (Math.abs(target - p.s.lift) > 0.5) moving = true; else p.s.lift = target;
-      p.s.label.style.transform = `translate(-50%, -100%) translate(${p.x.toFixed(1)}px, ${(p.y - p.s.lift).toFixed(1)}px)`;
     }
+    // whole pixels: sub-pixel moves made the text shimmer while the camera turned
+    for (const p of placed) p.s.label.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
     return moving;
   }
 
