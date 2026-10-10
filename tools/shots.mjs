@@ -20,6 +20,8 @@ if (!existsSync(join(root, 'index.html'))) throw new Error('dist/ is missing —
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.png': 'image/png', '.wasm': 'application/wasm' };
 const server = createServer(async (req, res) => {
   try {
+    // Vercel Web Analytics' script exists only on Vercel: answer it here so it is no 404
+    if (req.url.startsWith('/_vercel/')) { res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(''); return; }
     let p = join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
     if ((await stat(p).catch(() => null))?.isDirectory()) p = join(p, 'index.html');
     const body = await readFile(p);
@@ -76,6 +78,9 @@ const STATES = [
   { name: 'case-drawer-phone', viewport: PHONE, touch: true, act: (a) => a.toggleCaseDrawer(true) },
   { name: 'suprapubic-phone', viewport: PHONE, touch: true, act: (a) => a.selectRegion('suprapubic'), us: true },
   { name: 'bedside-ao-desktop', viewport: DESKTOP, ao: true },
+  // 10 Oct: the ultrasound machine by the bed, the probe parked (no region) and in use
+  { name: 'machine-desktop', viewport: DESKTOP, then: () => { const e = window.__bedside.engine, V = e.rig.camera.position.constructor; e.rig.set(new V(-0.45, 1.55, -0.25), new V(1.02, 1.1, -1.2)); e.userMoved = true; } },
+  { name: 'machine-right-flank-desktop', viewport: DESKTOP, act: (a) => { a.selectRegion('right-flank'); }, us: true, then: () => { const e = window.__bedside.engine, V = e.rig.camera.position.constructor; e.rig.set(new V(-1.3, 1.7, 0.6), new V(0.2, 0.8, -0.7)); e.userMoved = true; } },
   // the other scans (scans/, each in its own engine): a region of each, a position, a case
   { name: 'scan-gastric-desktop', viewport: DESKTOP, act: (a) => a.selectRegion('epigastric'), us: true },
   { name: 'scan-gastric-rld-desktop', viewport: DESKTOP, act: (a) => { a.selectRegion('epigastric'); window.__bedside.engine.us.goToView('ant-sag-rld', 200); }, us: true },
@@ -92,6 +97,7 @@ const STATES = [
   // the female body (own page: ?sex=female)
   { name: 'female-bedside-desktop', viewport: DESKTOP, female: true },
   { name: 'female-bedside-skin-desktop', viewport: DESKTOP, female: true, act: (a) => a.setLayer('skin', true) },
+  { name: 'female-hair-desktop', viewport: DESKTOP, female: true, act: (a) => a.setLayer('skin', true), then: () => { const e = window.__bedside.engine, V = e.rig.camera.position.constructor; e.rig.set(new V(-0.45, 1.05, -0.95), new V(0, 0.72, -0.82)); e.userMoved = true; } },
   { name: 'female-right-flank-desktop', viewport: DESKTOP, female: true, act: (a) => a.selectRegion('right-flank'), us: true },
   { name: 'female-left-flank-desktop', viewport: DESKTOP, female: true, act: (a) => a.selectRegion('left-flank'), us: true },
   { name: 'female-suprapubic-desktop', viewport: DESKTOP, female: true, act: (a) => a.selectRegion('suprapubic'), us: true },
@@ -136,6 +142,8 @@ for (const list of groups.values()) {
       const b = window.__bedside;
       b.actions.bedside(); b.actions.applyPreset('normal'); b.actions.toggleCaseDrawer(false); b.actions.resetLayers(); b.actions.select(null);
       b.store.setState({ isolate: false, nearest: null, peelDepth: 4 });
+      // a state that placed the camera itself (`then`) leaves it taken: give it back
+      if (b.engine.userMoved && !b.getState().region) b.engine.frameBedside(0);
       if (b.getState().dockScan !== 'all' || b.getState().lung.case !== 'normal') { b.actions.setDockScan('all'); b.actions.setLung({ case: 'normal', probe: 'sector' }); b.engine.us.setPosition('gastric', 'supine'); b.engine.us.setPosition('cardiac', null); }
     });
     if (s.enter) {
@@ -147,6 +155,7 @@ for (const list of groups.values()) {
     await page.waitForFunction(() => window.__bedside.engine.idle, null, { timeout: 120_000 });
     // an inspected region: wait for the engine's settled image and its nearest-view reading
     if (s.us) await page.waitForFunction(() => { const st = window.__bedside.getState(); return st.usReady && st.nearest && window.__bedside.engine.us.lastFrame; }, null, { timeout: 180_000 });
+    if (s.then) { await page.evaluate(`(${s.then.toString()})()`); await page.waitForTimeout(300); }
     // the scene has stopped redrawing (detail passes and AO done)
     await page.waitForFunction(() => performance.now() - window.__bedside.engine.lastRender > 1500, null, { timeout: 300_000, polling: 500 });
     const file = join(outDir, `${s.name}.png`);

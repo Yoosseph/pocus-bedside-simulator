@@ -1,6 +1,6 @@
 # yoseph-renal — rules for agents
 
-A 3D bedside ultrasound trainer: an adult body supine on a hospital bed in a light studio; the
+A 3D bedside ultrasound trainer: an adult body supine on a hospital bed in an ED bay; the
 learner picks a scan (renal, gastric, cardiac, lung, DVT) and a region, the camera dives in, and a
 probe on the skin drives that scan's ultrasound engine — Yuriy's renal-GU engine, or
 one of his other four simulators stripped to what the renal engine lacks (`scans/`). Private

@@ -1,18 +1,69 @@
 # Handoff — yoseph-renal
 
-Last updated: 3–4 Oct 2026 (night): **the four other simulators fused in as scans** — gastric,
-cardiac, lung and DVT, each stripped to what the renal engine lacks (`scans/`, `scans/README.md`)
-and running on the one patient next to renal (see "The scans" below). Before that the same
-night: lag fixes for inspecting the body (see Render cost; unmeasured on a real GPU —
-`?perf=1`). 2 Oct evening: phases 1-6 done, Phase 7 polished, the Vercel deploy is on Yoseph's
-Vercel (public demo since 3 Oct). Everything is on `main`; Yoseph works on `main` only. Not yet
-measured on a real GPU (Yoseph: "a bit later"). Yoseph and Yuriy will review the final version.
+Last updated: 10 Oct 2026 (night, Yoseph asleep): **review pass on realism and probe handling**
+(see "10 Oct review pass" below): an emergency-department room replaces the white studio, an
+ultrasound machine stands by the bed with the probe's cable running to it and the live image on
+its monitor, the bed has its fittings, the female body has the male's hair parts, tissue looks
+wetter and sharper, the probe has a grip and the scanning window is drawn on the skin. Before
+that (3–4 Oct): the four other simulators fused in as scans (see "The scans"). Everything is on
+`main`; Yoseph works on `main` only. Not yet measured on a real GPU. Yoseph and Yuriy will
+review the final version.
+
+## 10 Oct review pass (reviewer: mouse "funky, glitchy, slow, too restricting"; Yoseph's list)
+- **Probe grip** (`src/engine/probe.ts`): a teal ribbed sleeve on the handle shows where to
+  hold; its glow (back-face shell) brightens on hover and while held (`Probe.setGrip`). An
+  invisible capsule round head + handle is in `probe.grab`, so a press a few mm off the plastic
+  still takes it; the mattress dent uses `probe.solid` (not the capsule). Taking the probe keeps
+  the pointer's screen offset from the contact point for the whole drag (`Engine.grabOffset`):
+  before, grabbing the handle snapped the probe to the skin point under the pointer (cm jumps
+  from oblique views — likely the "glitchy when you hold it").
+- **Scanning window on the skin** (`src/engine/windowMark.ts`, `Engine.updateWindowMark`): the
+  active window's whole (u, v) range sampled on the engine's skin (worker `geometry`, 15×15; the
+  worker now returns each sample's grid index `i`), cast onto the mesh skin, drawn as a faint
+  cyan fill and border in the patient frame (rolls with the patient). The border turns amber
+  while a drag is clamped at the edge (`onDrag(clamped)`). Rebuilt on region / window / scan /
+  DVT leg change and after each scan's alignment.
+- **Room** (`src/engine/room.ts`, helpers `src/engine/kit.ts`): ED bay 6.6 × 6.35 m, 2.85 m
+  ceiling: vinyl floor (takes the contact shadow), mint wainscot + crash rail, tiled ceiling with
+  4 LED panels, headwall (gas outlets, sockets, nurse call, O2 flowmeter, suction, sharps,
+  gloves, sanitiser, clock), vitals monitor on an arm, curtain track + half-drawn curtain, crash
+  cart with defibrillator, counter with sink and cupboards, folded exam light. Everything static
+  is merged per material (`Batch`), walls face inward only (an orbit outside sees through them),
+  nothing in it casts real-time shadows. `camera.maxDistance` 9 → 6.5 (the phone's portrait framing needs ~5 m). Removed: the Human Atlas
+  studio (platform + rings, `stage.ts` before this commit).
+- **Ultrasound machine** (`src/engine/usMachine.ts`): procedural, brand-neutral cart on the
+  patient's left at chest level (`Engine` constructor: `place(1.0, -0.5, -1.2)`): base +
+  casters, tower (vents, printer, 3 probe ports), console (trackball, Freeze, knobs, 8 TGC
+  sliders, keyboard, touch screen), parked phased and linear probes with cables to their ports,
+  gel bottle, monitor on an arm showing the **live image** (`setImage` from `onFrame`). The
+  active probe's cable runs from port 1 to the probe's stub end (`Probe.cableEnd`), lying over
+  skin/gown where it crosses the bed (`Engine.cableSurface`), sagging between bed and cart;
+  rebuilt when the probe moves ≥ 2 mm. No region open: the probe sits in the left holder.
+  Downloaded models were checked first (Yoseph: use one if more realistic): the free ones are
+  personal-use or paid licences, so procedural.
+- **Bed** (`bedDetails()` in `src/engine/bed.ts`): mattress seam + handles, rail latches and
+  control pads, brake/steer pedals, CPR release, backrest angle scale, bag hooks, under-deck
+  tray, IV pole with saline bag (patient's left head corner), chart holder.
+- **Female hair** (`tools/pipeline/female_hair.mjs`, run once; rewrites
+  `public/models/female/skin.glb` + `manifest.json`): head hair, eyebrows, pubic hair grown
+  from her skin (refined triangles offset along the normal, signed thickness so the edge dips
+  into the skin, ears kept out by an ellipsoid). Same names/FMA ids/style as the male parts, so
+  colour, the gown rule (GENITAL hides pubic hair) and the containment exemption apply. +0.15 MB.
+- **Tissue** (`src/engine/anatomy.ts` `TISSUE`, `styles.ts`): MeshPhysicalMaterial with a thin
+  wet clearcoat per layer, per-part shade variation (not on skin: seams), low-frequency mottling,
+  stronger silhouette edge on muscle; muscle grain 0.7; hair has grain. Not measured on a GPU:
+  clearcoat costs a little per fragment.
+- **Camera/drag feel** (earlier the same day): interpolated + smoothed skin normal while
+  dragging, drag continues off the trunk skin, mouse grabs within 2.5 cm (touch 7 cm),
+  rotateSpeed 1, damping by frame time, minDistance 0.12 m.
+- Tests: the screenshot servers answer `/_vercel/*` (Analytics) with an empty script.
 
 ## Product brief (what we are building — from Yoseph's original brief)
 A new app built on Yuriy's renal-GU POCUS ultrasound engine (`js/`, proprietary,
 see `LICENSE.txt`; this is a private fork and Yuriy knows and agrees — don't publish the
 engine). The product:
-- A 3D adult patient lying supine on a hospital bed in a light, Human-Atlas-style studio.
+- A 3D adult patient lying supine on a hospital bed in a light, Human-Atlas-style studio
+  (since 10 Oct: an emergency-department bay, Yoseph's request).
 - Three scanning regions: right flank, left flank, suprapubic. Choosing one ("dive-in")
   focuses the camera, isolates/peels the anatomy there and puts a probe on the skin.
 - The probe drives the engine: drag on the skin to slide, wheel/twist to rotate, a tilt pad,
@@ -261,8 +312,8 @@ Works (seen in screenshots: `docs/shots/phase-3/`, `phase-7/` (female), `gown/`,
   Reset / Reset view put the Foley back to the current preset's (no preset: out).
 - Vercel: `vercel.json` + `middleware.ts`. Public by default; with `SITE_PASSWORD` set, HTTP
   Basic auth on every request (3 Oct: no password → open, was 503). Static files cached
-  `public`. Vercel Web Analytics: script tag in `index.html` (`/_vercel/insights/script.js`);
-  needs Analytics enabled in the Vercel project (10 Oct).
+  `public`. Vercel Web Analytics: `<Analytics />` from `@vercel/analytics` in `App.tsx`
+  (Vercel's PR #1, 10 Oct; replaced my script tag); needs Analytics enabled in the project.
 - Layout: desktop, tablet, 390 px phone; no horizontal scroll in tested states.
 - Engine untouched: `verify.js` all views pass (2 known warnings), `test-coach.js` 73/73,
   `engine-lock.js` unchanged (14 files + the scans' 24). `npm test` 22 tests (incl. the
@@ -499,6 +550,10 @@ Phase 2 rework (restore from `3c3b88b`):
 5. Measure the 3D scene on a real GPU with all five engines started (five workers).
 
 ## Next, in order
+0. (10 Oct pass) Yoseph: try the probe and the camera on a real GPU and judge the room's cost
+   (`?perf=1`); look at the female hair (head, brows, pubic — generated, may want tuning in
+   `tools/pipeline/female_hair.mjs`) and the machine's place (`Engine` constructor,
+   `machine.place`). Open: should the window mark hide once the probe is well inside it?
 1. Measure the scene on a real GPU with `?perf=1` (and the Chrome performance panel): a drag
    on each flank, stop, peel, case change — the lag fixes are unmeasured. Then decide on AO
    (bake per-vertex AO in the pipeline instead of GTAO, if the AO frame is the hitch). If heavy: per-layer LOD or decimating muscles (8.9 MB),
