@@ -9,6 +9,21 @@ that (3–4 Oct): the four other simulators fused in as scans (see "The scans").
 `main`; Yoseph works on `main` only. Not yet measured on a real GPU. Yoseph and Yuriy will
 review the final version.
 
+## 11 Oct: Standard / High quality toggle (bottom left, next to Reset view)
+- `store.quality` ('standard' | 'high'), remembered in localStorage (`bedside.quality`);
+  `?quality=high` forces High. `actions.setQuality`. UI: `QualityToggle` in `src/ui/App.tsx`,
+  both buttons in `.view-bar` (phone: icon + "Std / HQ").
+- Standard = unchanged (moving 3D frames at the adaptive lower pixel ratio, no AO; coarse
+  ultrasound image while the probe moves).
+- High: the 3D loop draws moving frames like still ones (full pixel ratio, AO every frame if
+  AO is on) (`Engine.loop`); the ultrasound asks for a new Quality `'live'` while moving =
+  the settled raster without the detail ladder (`controller.moveQ`, worker `frame()` and
+  `drag()` take it; returned as 'live' so settled-only side effects don't fire). The settled
+  image + 2×/4× still follow on stop. Engine files untouched (engine-lock passes).
+- Tested (SwiftShader, `?quality=low` so AO off): orbit draws 'moving' in Standard, 'still' in
+  High; probe moves give coarse vs live frames; survives reload; 390 px fine; no console errors.
+  Not timed on a real GPU.
+
 ## 10 Oct review pass (reviewer: mouse "funky, glitchy, slow, too restricting"; Yoseph's list)
 - **Probe grip** (`src/engine/probe.ts`): a teal ribbed sleeve on the handle shows where to
   hold; its glow (back-face shell) brightens on hover and while held (`Probe.setGrip`). An

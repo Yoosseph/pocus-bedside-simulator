@@ -15,7 +15,8 @@ export interface ProbeState {
   press: number;
 }
 
-export type Quality = 'coarse' | 'settled' | 'hd2' | 'hd4';
+/** 'live': the settled image while the probe moves (High quality mode), without the detail ladder */
+export type Quality = 'coarse' | 'live' | 'settled' | 'hd2' | 'hd4';
 
 /** TTE.pose(), the parts the app uses (engine body frame: +x patient left, +y anterior, +z cranial) */
 export interface PoseInfo {
@@ -141,7 +142,7 @@ export type WorkerRequest =
   /** the engine's own solids for the 3D cut-away: ribs, bladder, Foley balloon and shaft */
   | { type: 'solids' }
   /** dragging: find the (u, v) under a skin point and image it coarse, in one round trip */
-  | { type: 'drag'; win: EngineWindow; point: V3; state: ProbeState; depth: number; lim: { u: [number, number]; v: [number, number] }; time?: number }
+  | { type: 'drag'; win: EngineWindow; point: V3; state: ProbeState; depth: number; lim: { u: [number, number]; v: [number, number] }; time?: number; quality?: 'coarse' | 'live' }
   /** a stored image's score against a view (Acquire); gastric Measure's truth */
   | { type: 'score'; view: string; win: EngineWindow; state: ProbeState; hints: number; depth: number };
 

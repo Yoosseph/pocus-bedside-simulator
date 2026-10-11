@@ -58,8 +58,8 @@ export class EngineClient {
     return this.call<{ u: number; v: number }>({ type: 'locate', win, point, v });
   }
   /** one drag step; null when a newer probe move superseded it */
-  async drag(win: EngineWindow, point: V3, state: ProbeState, depth: number, lim: { u: [number, number]; v: [number, number] }, time?: number) {
-    const r = await this.call<{ u: number; v: number; clamped: boolean; frame: FrameResult | null } | { superseded: true }>({ type: 'drag', win, point, state, depth, lim, time });
+  async drag(win: EngineWindow, point: V3, state: ProbeState, depth: number, lim: { u: [number, number]; v: [number, number] }, time?: number, quality: 'coarse' | 'live' = 'coarse') {
+    const r = await this.call<{ u: number; v: number; clamped: boolean; frame: FrameResult | null } | { superseded: true }>({ type: 'drag', win, point, state, depth, lim, time, quality });
     return 'u' in r ? r : null;
   }
   geometry(grid: { win: EngineWindow; u: number; v: number }[]) {

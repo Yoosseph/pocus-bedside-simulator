@@ -238,9 +238,16 @@ kbd {
 .app.inspecting .dock.all .dock-group:not(:has(.active)) { display: none; }
 .dock-item:focus-visible, .layer:focus-visible, .btn:focus-visible, .tbtn:focus-visible, .view-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* ---------- reset view (bottom left) ---------- */
+/* ---------- reset view + quality toggle (bottom left) ---------- */
+.view-bar { position: absolute; z-index: 3; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.quality-toggle {
+  background: var(--panel); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid var(--line); box-shadow: var(--shadow-lg);
+}
+.quality-toggle button { font-size: 12.5px; white-space: nowrap; }
+.quality-toggle .q-short { display: none; }
 .reset-view {
-  position: absolute; z-index: 3; left: 16px; bottom: 16px;
+  position: relative;
   display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px 9px 11px;
   background: var(--panel); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
   border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-lg);
@@ -402,6 +409,8 @@ kbd {
 
 /* ---------- phone: the ultrasound becomes a bottom sheet ---------- */
 @media (max-width: 680px) {
+  .quality-toggle .q-long { display: none; }
+  .quality-toggle .q-short { display: inline; }
   :root { --us-w: 0px; }
   .topbar { top: 10px; left: 10px; right: 10px; }
   .app.inspecting .topbar { right: 10px; }
@@ -446,8 +455,8 @@ kbd {
   .app.inspecting .dock .dock-group-label { display: none; }
   .app.inspecting .dock .dock-group:not(:has(.active)) { display: none; }
   .app.inspecting .dock .dock-item:not(.active) { display: none; }
-  .reset-view { bottom: 104px; left: 10px; }
-  .app.inspecting .reset-view { bottom: auto; top: 106px; }
+  .view-bar { bottom: 104px; left: 10px; }
+  .app.inspecting .view-bar { bottom: auto; top: 106px; }
   .app.inspecting .scene { right: 0; bottom: 52vh; }
   .us-panel {
     top: auto; left: 0; height: 52vh; width: auto; border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.06);

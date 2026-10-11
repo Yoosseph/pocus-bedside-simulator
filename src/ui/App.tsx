@@ -46,7 +46,10 @@ export function App() {
         <LayersPanel />
         <CaseDrawer />
         <RegionDock />
-        <ResetView />
+        <div className="view-bar">
+          <ResetView />
+          <QualityToggle />
+        </div>
         {region && <UltrasoundPanel key={region} />}
         <StatusToast />
       </div>
@@ -88,6 +91,21 @@ function ResetView() {
     <button type="button" className="reset-view" onClick={() => actions.resetView()} title="Back to the start: bedside view, default layers (H)">
       <Icon name="home" /> <span>Reset view</span> <kbd>H</kbd>
     </button>
+  );
+}
+
+/** Next to Reset view: Standard (lower resolution while moving) or High (always full; for fast machines). */
+function QualityToggle() {
+  const quality = useApp((s) => s.quality);
+  return (
+    <div className="segmented quality-toggle" role="group" aria-label="Render quality">
+      <button type="button" className={quality === 'standard' ? 'on' : ''} aria-pressed={quality === 'standard'} onClick={() => actions.setQuality('standard')} title="Standard: lower resolution while moving, sharp when still (smooth on most computers)">
+        <span className="q-long">Standard</span><span className="q-short">Std</span>
+      </button>
+      <button type="button" className={quality === 'high' ? 'on' : ''} aria-pressed={quality === 'high'} onClick={() => actions.setQuality('high')} title="High quality: full resolution while moving, no blur (needs a fast computer)">
+        <span className="q-long">High quality</span><span className="q-short">HQ</span>
+      </button>
+    </div>
   );
 }
 
