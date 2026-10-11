@@ -9,6 +9,8 @@
  * starts with the app (the alignment and the renal case need it); the other scans' engines are
  * started by the 3D engine once the renal one is aligned (Engine.startScans). The probe always
  * drives the ACTIVE scan — the one whose region is inspected (store.scan).
+ * High quality mode (store.quality): the moving images are 'live' (settled resolution) instead of
+ * coarse; the settled image and its detail ladder still follow once the probe stops.
  * The lung's images move (breathing, the lung pulse): while a lung region is open the settled
  * image is redrawn continuously with the clock.
  */
@@ -169,7 +171,7 @@ export class UltrasoundController {
     const base = win === getState().win ? getState().probe : w.home;
     const probe = clampState(w, { ...base, ...partial });
     setState({ win, probe, targetView: null });
-    this.request('coarse');
+    this.request(this.moveQ());
     if (settle) this.settleSoon();
   }
   /**
@@ -195,7 +197,7 @@ export class UltrasoundController {
     const gen = ++this.gen;
     const scan = this.scan;
     clearTimeout(this.settleTimer);
-    this.active.drag(win, point, probe, depth, { u: w.u, v: w.v }, this.clock()).then((r) => {
+    this.active.drag(win, point, probe, depth, { u: w.u, v: w.v }, this.clock(), this.moveQ() as 'coarse' | 'live').then((r) => {
       if (r && gen === this.gen && !getState().frozen && scan === this.scan) {
         setState({ probe: clampState(w, { ...getState().probe, u: r.u, v: r.v }), targetView: null });
         this.onDrag?.(r.clamped);
@@ -214,7 +216,7 @@ export class UltrasoundController {
     const w = this.window(getState().win);
     if (!w) return;
     setState({ depth: Math.max(w.depthRange[0], Math.min(w.depthRange[1], Math.round(mm / 10) * 10)) });
-    this.request('coarse');
+    this.request(this.moveQ());
     this.settleSoon();
   }
   reset() {
@@ -266,7 +268,7 @@ export class UltrasoundController {
         fan: from.fan + (to.fan - from.fan) * e, rock: from.rock + (to.rock - from.rock) * e, press: from.press + ((to.press || 0) - from.press) * e,
       };
       setState({ probe: clampState(w, s) });
-      this.request(f < 1 ? 'coarse' : 'settled');
+      this.request(f < 1 ? this.moveQ() : 'settled');
       if (f < 1) this.anim = requestAnimationFrame(step);
       else this.anim = 0;
     };
@@ -332,6 +334,9 @@ export class UltrasoundController {
   }
   clearCalipers() { if (this.screen) { this.screen.calipers = []; this.screen.draw(); } setState({ calipers: null }); }
 
+  /** the image quality while the probe moves: coarse (Standard) or the settled resolution (High) */
+  private moveQ(): Quality { return getState().quality === 'high' ? 'live' : 'coarse'; }
+
   private settleSoon() {
     clearTimeout(this.settleTimer);
     this.settleTimer = window.setTimeout(() => this.request('settled'), 150);
@@ -344,8 +349,9 @@ export class UltrasoundController {
   request(q: Quality) {
     if (!this.info || getState().frozen) return;
     if (this.inflight) {
-      // a pending settled request outranks a coarse one
-      if (!this.dirty || q !== 'coarse') this.dirty = q;
+      // a pending settled request outranks a moving (coarse / live) one
+      const moving = (x: Quality) => x === 'coarse' || x === 'live';
+      if (!this.dirty || !moving(q) || moving(this.dirty)) this.dirty = q;
       return;
     }
     this.inflight = true;

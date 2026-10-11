@@ -14,6 +14,8 @@ import type { ScanId } from '../scans/registry';
 import { DVT_NORMAL, GASTRIC_NORMAL, LUNG_CASES, type DvtCase, type GastricCase } from './scanCases';
 
 export type Sex = 'male' | 'female';
+/** render quality: 'standard' drops resolution while moving; 'high' keeps everything full while moving */
+export type RenderQuality = 'standard' | 'high';
 
 export interface AppState {
   sex: Sex;
@@ -56,6 +58,8 @@ export interface AppState {
   gown: boolean;
   /** a Foley catheter in the patient (the bag on the bed, the catheter, the balloon in the image) */
   foley: boolean;
+  /** Standard / High (the toggle by Reset view; remembered in this browser) */
+  quality: RenderQuality;
   /** bumped by "Reset view": the 3D engine reframes the bedside even if nothing else changed */
   resetSeq: number;
   /** the patient's case (kidneys, bladder); the Foley is `foley` */
@@ -84,10 +88,19 @@ export interface AppState {
 }
 
 /** ?sex=female opens on the female body */
+/** ?quality=high, else what this browser chose last */
+const savedQuality = (): RenderQuality => {
+  try {
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('quality') === 'high') return 'high';
+    return localStorage.getItem('bedside.quality') === 'high' ? 'high' : 'standard';
+  } catch { return 'standard'; }
+};
+
 const urlSex = (): Sex => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('sex') === 'female' ? 'female' : 'male');
 
 export const initialState: AppState = {
   sex: urlSex(),
+  quality: savedQuality(),
   region: null,
   hoverRegion: null,
   layers: defaultLayers(),
@@ -170,6 +183,10 @@ export const actions = {
       region: null, hoverRegion: null, isolate: false, frozen: false, selected: null, layersOpen: false,
       layers: defaultLayers(), peelDepth: initialState.peelDepth, resetSeq: getState().resetSeq + 1, foley: presetFoley(), gown: true,
     });
+  },
+  setQuality(quality: RenderQuality) {
+    setState({ quality });
+    try { localStorage.setItem('bedside.quality', quality); } catch { /* private window: this session only */ }
   },
   bedside() {
     setState({ region: null, isolate: false, frozen: false });

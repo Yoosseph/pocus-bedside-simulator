@@ -1424,7 +1424,10 @@ export class Engine {
     const spots = this.hotspots.update(this.rig.camera, this.size.w, this.size.h, s.hoverRegion, s.region, dt);
     if (animating || moved || spots) this.motion();
     const still = t - this.lastMotion > 260;
-    const aoNow = still && this.aoDue && this.pipeline.aoEnabled;
+    // High quality: moving frames are drawn like settled ones (full resolution, with AO), so
+    // nothing sharpens or shades in when the scene comes to rest
+    const high = s.quality === 'high';
+    const aoNow = this.pipeline.aoEnabled && (still ? this.aoDue : high && !this.contextLost);
     // the contact shadow (a full extra pass over the body) is redrawn once things are still
     const shadowNow = still && this.shadow.dirty;
     if (!(this.needsRender || animating || moved || spots || aoNow || shadowNow || (this.lowShown && still))) return;
@@ -1436,7 +1439,7 @@ export class Engine {
       this.perf?.mark('shadow', performance.now() - t0);
     }
     const t1 = performance.now();
-    const drawn = this.pipeline.render(this.scene, this.rig.camera, aoNow ? 'ao' : still ? 'still' : 'moving');
+    const drawn = this.pipeline.render(this.scene, this.rig.camera, aoNow ? 'ao' : still || high ? 'still' : 'moving');
     this.perf?.mark(drawn, performance.now() - t1);
     this.lowShown = drawn === 'moving';
     if (drawn === 'moving') this.adaptMoving(t); else this.movingSince = 0;

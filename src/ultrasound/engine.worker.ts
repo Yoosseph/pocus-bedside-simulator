@@ -206,6 +206,9 @@ async function frame(req: Extract<WorkerRequest, { type: 'frame' }>, gen: number
   if (!pose) return { offBody: true };
   const D = req.depth;
   let q: Quality = req.quality;
+  // 'live' is rendered as the settled image but reported as 'live' (no settled-only side effects)
+  const live = q === 'live';
+  if (live) q = 'settled';
   if ((q === 'hd2' || q === 'hd4') && !E.rasterBegin) q = 'settled';
   let r: any, rgba: Uint8ClampedArray;
   const key = JSON.stringify([req.win, req.state, D, SETUP.position]);
@@ -234,7 +237,7 @@ async function frame(req: Extract<WorkerRequest, { type: 'frame' }>, gen: number
   const labels = E.labels(r, SCAN === 'dvt' ? 0.06 : 0.8).map((l: any) => ({ name: l.name, x: l.x, y: l.y }));
   const outline = (E.outline ? E.outline(r, 40) : sectorOutline(r.R || 0, r.half || Math.PI / 4, D)).map((p: number[]) => [p[0], p[1]] as [number, number]);
   const res: FrameResult = {
-    quality: q, win: req.win, state: req.state, depth: D,
+    quality: live ? 'live' : q, win: req.win, state: req.state, depth: D,
     W: r.W, H: r.H, px: r.px, R: r.R || 0, half: r.half || Math.PI / 4, yTop: r.yTop || 0, lin: r.lin || 0,
     rgba, labels, outline, pose: poseInfo(pose), ms: Math.round(performance.now() - t0),
     inImage: q === 'settled' ? inImage(r, req.win) : undefined,
@@ -655,11 +658,11 @@ async function lungSolids(): Promise<ScanMesh[]> {
   return surfaceNets({ lo: [-150, -105, -135], hi: [150, 105, 75], h: 3 }, label, groups);
 }
 
-/** a drag step: locate the skin point, then a coarse image of the probe there */
+/** a drag step: locate the skin point, then a coarse (or, in High quality, live) image of the probe there */
 async function drag(req: Extract<WorkerRequest, { type: 'drag' }>, gen: number) {
   const { u, v } = locate(req.win, req.point, req.state.v);
   const state = { ...req.state, u: Math.max(req.lim.u[0], Math.min(req.lim.u[1], u)), v: Math.max(req.lim.v[0], Math.min(req.lim.v[1], v)) };
-  const f = await frame({ type: 'frame', win: req.win, state, depth: req.depth, quality: 'coarse', time: req.time }, gen);
+  const f = await frame({ type: 'frame', win: req.win, state, depth: req.depth, quality: req.quality ?? 'coarse', time: req.time }, gen);
   // clamped: the point lies outside the window's range, so the probe stops at its edge. Measured
   // along the skin (the depth difference between the two bodies' skins does not count): more
   // than 12 mm between the pointer's point and the nearest skin point the window can reach
