@@ -1,4 +1,4 @@
-/* © 2026 Yuriy Bronshteyn. All rights reserved. */
+/* © 2026 Yuriy Bronshteyn. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Ray-based lung teaching image. Artifacts follow the first visible interface.
    v0.6: the renderer is split into begin → rays → rows → end so the interface can build a
    higher-density frame in short time slices (the "Detail" control) without blocking the page.

@@ -1,4 +1,4 @@
-/* © 2026 Yuriy Bronshteyn. All rights reserved. */
+/* © 2026 Yuriy Bronshteyn. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Lung-specific anatomy and probe geometry. */
 (function(G){
 'use strict';

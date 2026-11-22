@@ -1,4 +1,4 @@
-/* © 2026 Yuriy Bronshteyn. All rights reserved. */
+/* © 2026 Yuriy Bronshteyn. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* anatomy.js — schematic normal adult heart as implicit 3D solids.
 
    One fixed body frame, millimetres:  +X = patient's left, +Y = anterior, +Z = cranial.

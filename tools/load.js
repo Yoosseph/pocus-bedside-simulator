@@ -1,4 +1,4 @@
-/* © 2026 Yuriy Bronshteyn. All rights reserved. */
+/* © 2026 Yuriy Bronshteyn. SPDX-License-Identifier: AGPL-3.0-or-later */
 // Loads the browser scripts into Node for headless checks.
 // load(files?, dir?) — files are script names resolved in dir (default ../js) or absolute paths.
 //

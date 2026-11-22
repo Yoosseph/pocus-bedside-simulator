@@ -1,5 +1,5 @@
 /**
- * The alignment test (CLAUDE.md): Yuriy's engine (loaded unchanged, as tools/load.js does) against
+ * The alignment test (see CONTRIBUTING.md): Yuriy's engine (loaded unchanged, as tools/load.js does) against
  * the male 3D body (the built GLBs). Fits the engine to the windows' skin, moves the kidneys and
  * bladder, and fails if anything the scan depends on is still more than 10 mm off.
  * Prints the report the handoff quotes. ~10 s (it decodes the skin and organ GLBs).

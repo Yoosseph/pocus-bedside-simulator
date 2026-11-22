@@ -1,4 +1,4 @@
-/* © 2026 Yuriy Bronshteyn. All rights reserved. */
+/* © 2026 Yuriy Bronshteyn. SPDX-License-Identifier: AGPL-3.0-or-later */
 // test-coach.js — Acquire's sentences and Measure's arithmetic (js/coach.js), headless.
 //   node tools/test-coach.js            against the master js/ files
 //   RENAL_BUNDLE=dist/js/sim.js node tools/test-coach.js   against the published bundle

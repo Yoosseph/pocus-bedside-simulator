@@ -1,5 +1,5 @@
-/* © 2026 Yuriy Bronshteyn. All rights reserved. */
-// trace.js — numeric trace of the renal-GU model BEFORE rendering anything (CLAUDE.md rule 4).
+/* © 2026 Yuriy Bronshteyn. SPDX-License-Identifier: AGPL-3.0-or-later */
+// trace.js — numeric trace of the renal-GU model BEFORE rendering anything (rule 4 of the original app).
 // Usage: node tools/trace.js [part=kidney|bladder|lines|all] [side=right|left] [grade=none,mild,moderate,severe] [extra=none|cyst|...] [length=110] [cortex=8]
 //        [volumes=empty,small,half,full,distended] [shapes=ellipsoid,...] [foley=none,balloon]
 // (1) KIDNEY: the frame, every pyramid's height, the collecting system's element count, and the

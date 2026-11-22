@@ -41,7 +41,7 @@ pressure under the probe. Nothing is drawn by hand.
 - `tools/` — Node scripts for building `dist/`, tracing, calibrating, verifying and rendering
   contact sheets. Not published.
 - `reference-points-v0.1.png`, `cases-v0.1.png`, `pressure-ladder-v0.1.png` — the contact sheets.
-- `SPEC.md`, `STATUS.md`, `DECISIONS.md`, `HANDOFF.md`, `CLAUDE.md`, `PUBLISHING.md` — the locked
+- `SPEC.md`, `STATUS.md`, `DECISIONS.md`, `HANDOFF.md`, `PUBLISHING.md` — the locked
   spec, the current state, why, how to continue, and what the public site may serve. Not published.
 
 Every new version: update the footer version number and 'Last updated: Month Year'.

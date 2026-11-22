@@ -1,5 +1,10 @@
 # Renal-GU POCUS Simulator — locked spec
 
+> **Note for this repository:** this is the clinical specification of the original standalone
+> Renal-GU simulator. Its clinical content (sections 1–6) is the reference for the renal engine in
+> `js/`. Sections 7 and 8 describe the original app's conventions and delivery process and do not
+> apply to this project.
+
 © 2026 Yuriy Bronshteyn, MD, FASE · locked 12 Sep 2026 before any code, updated the same day with what v0.1 built · built on the POCUS engine as shipped in fast-simulator-v0.1 (engine stamp 2026-09-12.3, unchanged) · ground truth: Turk, Catanese, Lefler, Sparks, Bronshteyn and Bowman, *Point-of-Care Kidney and Genitourinary Ultrasound in Adults: Image Acquisition*, J. Vis. Exp. 208, e66802 (2024)
 
 Numbers marked ⟨tune⟩ are placeholders Yuriy has not fixed yet. They are set from the first contact sheets and are never changed silently. Everything else is locked; changing it needs his word and a new entry in DECISIONS.md. Numbers inherited from the FAST package (kidney position and size, perinephric fat, rib geometry, pelvic bones) are FAST's ⟨tune⟩ placeholders and follow whatever he fixes there.
@@ -83,4 +88,4 @@ Static vanilla HTML/CSS/JS, no build step, no framework, no CDN, runs from `file
 
 ## 8. Delivery
 
-Zip `renal-simulator-vX.Y.zip`, same-named folder inside, version in the footer, starting at `renal-simulator-v0.1`; a zip at the end of every session, even a partial one; never reuse a name. Repository `renal-simulator` (GitHub account thefyuriy), one Netlify site, build command empty, **publish directory `dist/`** (never `.`), email notification on for the `view-feedback` form. **`node tools/build.js`, then the two checks of `PUBLISHING.md`, is the last step before zipping**: `dist/` is committed already built, and a stale `dist/` leaves the live site running old code. `README.md`, `CLAUDE.md`, `STATUS.md` and this file describe this app, not the FAST, gastric or cardiac one.
+Zip `renal-simulator-vX.Y.zip`, same-named folder inside, version in the footer, starting at `renal-simulator-v0.1`; a zip at the end of every session, even a partial one; never reuse a name. Repository `renal-simulator` (GitHub account thefyuriy), one Netlify site, build command empty, **publish directory `dist/`** (never `.`), email notification on for the `view-feedback` form. **`node tools/build.js`, then the two checks of `PUBLISHING.md`, is the last step before zipping**: `dist/` is committed already built, and a stale `dist/` leaves the live site running old code. `README.md`, `STATUS.md` and this file describe this app, not the FAST, gastric or cardiac one.

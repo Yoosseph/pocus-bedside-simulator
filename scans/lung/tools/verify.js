@@ -1,4 +1,4 @@
-/* © 2026 Yuriy Bronshteyn. All rights reserved. */
+/* © 2026 Yuriy Bronshteyn. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Run with Node; no dependencies. Tests geometry, rendered evidence and score exclusions. */
 const assert=require('node:assert/strict');
 {require('../../../js/vec.js');require('../js/lung.js');require('../js/basal.js');require('../js/echo.js');require('../js/phenotypes.js');}

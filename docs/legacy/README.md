@@ -37,7 +37,7 @@ Six Acquire targets: right kidney long and short axis, left kidney long and shor
 
 ## Files
 
-`js/` — the engine (`vec`, `anatomy`, `body`, `echo`, `tte`; shared with the cardiac, gastric and FAST simulators), the FAST organs (`gastric`, `abdomen`, `windows`), this app's `renal`, `views`, the interface (`torsoui`, `app`, `profile`, `feedback`), and the generated `canonical` and `bladder` tables. `tools/` — Node scripts that trace, count, calibrate and verify the model. `SPEC.md` — the locked decisions. `STATUS.md`, `DECISIONS.md`, `HANDOFF.md`, `CLAUDE.md` — the state of the work. The four `*-v0.1.png` contact sheets — what the model renders.
+`js/` — the engine (`vec`, `anatomy`, `body`, `echo`, `tte`; shared with the cardiac, gastric and FAST simulators), the FAST organs (`gastric`, `abdomen`, `windows`), this app's `renal`, `views`, the interface (`torsoui`, `app`, `profile`, `feedback`), and the generated `canonical` and `bladder` tables. `tools/` — Node scripts that trace, count, calibrate and verify the model. `SPEC.md` — the locked decisions. `STATUS.md`, `DECISIONS.md`, `HANDOFF.md` — the state of the work. The four `*-v0.1.png` contact sheets — what the model renders.
 
 ## Publishing
 

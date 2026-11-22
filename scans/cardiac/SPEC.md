@@ -1,5 +1,9 @@
 # POCUS Cardiac Simulator — locked spec
 
+> **Note for this repository:** this is the specification of the original standalone POCUS Cardiac
+> Simulator. Its clinical content is the reference for the engine in `scans/cardiac/js/`. Sections about
+> the original app's interface, conventions, publishing and delivery do not apply to this project.
+
 © 2026 Yuriy Bronshteyn, MD, FASE · locked 11 Sep 2026 · built on the TEE Probe Simulator v1.3 engine
 
 ## Locked decisions

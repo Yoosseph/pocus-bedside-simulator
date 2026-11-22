@@ -1,4 +1,4 @@
-/* © 2026 Yuriy Bronshteyn. All rights reserved. */
+/* © 2026 Yuriy Bronshteyn. SPDX-License-Identifier: AGPL-3.0-or-later */
 // aorta.js — where does the abdominal aorta appear relative to the spine, from the flank windows?
 // Usage: node tools/aorta.js [win=ruq|luq] [dir=<js folder>]
 //

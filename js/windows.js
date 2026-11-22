@@ -1,4 +1,4 @@
-/* © 2026 Yuriy Bronshteyn. All rights reserved. */
+/* © 2026 Yuriy Bronshteyn. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* windows.js — the FAST simulator's surface windows (app file; the engine's tte.js turns a
    window + state into a probe pose).
 

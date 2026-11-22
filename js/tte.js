@@ -1,4 +1,4 @@
-/* © 2026 Yuriy Bronshteyn. All rights reserved. */
+/* © 2026 Yuriy Bronshteyn. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* tte.js — probe pose generator for surface windows (ENGINE FILE, shared by the cardiac,
    gastric and FAST apps — copy verbatim, never fork; see TEE.ENGINE in vec.js).
 

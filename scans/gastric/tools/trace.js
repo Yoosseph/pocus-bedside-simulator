@@ -1,5 +1,5 @@
-/* © 2026 Yuriy Bronshteyn. All rights reserved. */
-// trace.js — numeric trace of the abdominal model BEFORE rendering anything (CLAUDE.md rule 4).
+/* © 2026 Yuriy Bronshteyn. SPDX-License-Identifier: AGPL-3.0-or-later */
+// trace.js — numeric trace of the abdominal model BEFORE rendering anything (rule 4 of the original app).
 // Usage: node tools/trace.js [vol=100] [age=40] [contents=fluid|empty|solid] [pos=supine|rld] [size=moderate]
 // Prints: (1) the stomach centre-line, sample by sample, with lumen radii, wall and the materials met
 //         on the anteroposterior ray through each sample; (2) the material sequence along a straight
