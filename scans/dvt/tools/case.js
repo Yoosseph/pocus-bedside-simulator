@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 // case.js — build the PRESSURE LADDER table and write js/ladder.js.
 //   node tools/case.js [px=0.2] [steps=10]
 // For every point and every pressure step, the PIXEL-COUNTED cross-sectional area of the vein
@@ -57,6 +57,6 @@ fs.writeFileSync(__dirname + '/../js/ladder.js',
   '   The pressure ladder: pixel-counted cross-sectional areas (cm²) of the vein (lumen and\n' +
   '   wall separately), the artery (outer) and the thrombus at each pressure step, per point,\n' +
   '   for a normal vein, an occlusive clot and a non-occlusive one.\n' +
-  '   © 2026 POCUS Bedside Simulator contributors. All rights reserved. */\n' +
+  '   © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */\n' +
   '(function (G) { G.TEE.LADDER = ' + JSON.stringify(LAD) + '; })(typeof window !== \'undefined\' ? window : globalThis);\n');
 console.log('wrote js/ladder.js —', Object.keys(LAD).length, 'points ×', VARIANTS.length, 'variants ×', N + 1, 'steps,', ((Date.now() - t0) / 1000).toFixed(0), 's');

@@ -1,8 +1,29 @@
 {
-  "name": "yoseph-renal",
+  "name": "pocus-bedside-simulator",
   "private": true,
   "version": "0.3.0",
-  "description": "Bedside ultrasound trainer: a 3D patient on a hospital bed driving Yuriy's renal-GU ultrasound engine.",
+  "description": "Open-source 3D bedside ultrasound (POCUS) trainer: a layered 3D patient on a hospital bed driving the renal, gastric, cardiac, lung and DVT ultrasound engines by Yuriy.",
+  "license": "AGPL-3.0-or-later",
+  "author": "Yoseph",
+  "contributors": [
+    "Yuriy (ultrasound engines and clinical content)"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Yoosseph/yoseph-renal.git"
+  },
+  "homepage": "https://yoseph-renal.vercel.app",
+  "bugs": {
+    "url": "https://github.com/Yoosseph/yoseph-renal/issues"
+  },
+  "keywords": [
+    "ultrasound",
+    "pocus",
+    "medical-education",
+    "simulator",
+    "threejs",
+    "anatomy"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",

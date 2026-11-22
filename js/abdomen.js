@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* abdomen.js — the FAST organs (kidneys, spleen, bladder, uterus or prostate, rectum, bowel,
    psoas), the peritoneal recesses as coats of free fluid, and the CASE model that sizes the
    coats from a case's volume.

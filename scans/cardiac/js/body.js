@@ -4,7 +4,7 @@
    The heart in anatomy.js is fixed in the body frame. The TORSO is what moves when the
    patient is rolled: in left lateral decubitus the heart falls anteriorly and to the
    patient's left, which is identical to the torso shifting posteriorly and to the right
-   around a stationary heart. That keeps ONE heart model (CLAUDE.md rule 2) and one set
+   around a stationary heart. That keeps ONE heart model (rule 2 of the original app) and one set
    of body solids; only a two-number offset changes.
 
      torso frame  = body frame + (dx, dy, 0)      dx,dy = 0 supine

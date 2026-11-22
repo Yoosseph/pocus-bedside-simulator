@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* views.js — the gastric ultrasound views, their anatomic definitions and the scoring rule.
 
    Each view has:

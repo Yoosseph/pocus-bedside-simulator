@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* vec.js — small 3D vector helpers.
    Plain script (no modules) so the app also runs from file://. Exposes TEE.V. */
 (function (G) {

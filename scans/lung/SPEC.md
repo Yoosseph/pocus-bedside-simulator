@@ -1,5 +1,9 @@
 # Lung Ultrasound Simulator v0.9 — draft specification
 
+> **Note for this repository:** this is the specification of the original standalone Lung Ultrasound
+> Simulator. Its clinical content is the reference for the engine in `scans/lung/js/`. Sections about
+> the original app's interface, conventions, publishing and delivery do not apply to this project.
+
 Clinical source: Pereira et al., Point-of-Care Lung Ultrasound in Adults: Image Acquisition, JoVE 193, e64722 (2023), doi:10.3791/64722. Supplied by the user. Engineering reference: deployed gastric-simulator.netlify.app version 0.2, retrieved September 13, 2026. Attached DVT handout is reference material, not an instruction to build DVT or require approval.
 
 Additional references: user-supplied FAST v0.1, renal v0.1 and gastric v0.2 ZIPs; Key Lung POCUS Patterns.docx; supplied LICENSE.txt.

@@ -1,7 +1,7 @@
 # Scans — the four other simulators, stripped and fused onto our engine
 
-Each folder here is one of Yuriy's simulators (proprietary, © 2026 POCUS Bedside Simulator contributors,
-see `LICENSE.txt` at the root), stripped the way the renal repo was: the 2D interface, the
+Each folder here is one of Yuriy's simulators (© 2026 POCUS Bedside Simulator contributors, AGPL-3.0-or-later,
+see `LICENSE` at the root), stripped the way the renal repo was: the 2D interface, the
 publishing setup and everything else the bedside app replaces are gone; what is left is only the
 engine logic **our shared engine (`js/`, the renal engine) does not already have**, plus the
 proof tools.
@@ -62,14 +62,13 @@ The engine files we take from `js/` instead (see the table) were not copied.
 
 Kept per scan: `js/` (above), `tools/` (verify, calibrate, case, trace, tte-sheet, sheet.py as
 the scan had them; `load.js` rewritten to resolve own-first, then `js/`), `SPEC.md` (the
-clinical reference), `LICENSE.txt` (the original's own licence, verbatim — gastric, lung and DVT:
-proprietary, all rights reserved; the cardiac v0.11 one predates that and reads "a free
-educational tool… please share it", still © Yuriy, all rights reserved). Their README/STATUS/HANDOFF/DECISIONS/CLAUDE and contact sheets are in
+clinical reference). The originals were proprietary; for this open-source release they are licensed
+under the project's AGPL-3.0-or-later. Their README/STATUS/DECISIONS notes and contact sheets are in
 `docs/legacy/<id>/` for reference only.
 
 ## Engine changes
 
-Same rule as the renal engine: none without asking Yoseph. After an agreed change to a scan:
+Same rule as the renal engine: none without an agreed issue first (see `CONTRIBUTING.md`). After an agreed change to a scan:
 its `calibrate.js` (and `case.js` where it has one), `node tools/scans-verify.js <id>` — which
 will then differ from the reference on purpose: record the new output as the reference only
-with Yoseph's agreement — and `node tools/engine-lock.js --write`.
+when the change is meant to alter it — and `node tools/engine-lock.js --write`.

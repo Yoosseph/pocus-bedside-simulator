@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* echo.js — 2D ultrasound sector: rasterise the imaging plane through the anatomy.
 
    raster(pose, depthMM, px) samples the imaging plane and returns per-pixel material codes

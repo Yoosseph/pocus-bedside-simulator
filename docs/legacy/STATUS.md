@@ -230,7 +230,7 @@ each window's home, indicator to the head.
 The live site no longer serves the repository. `netlify.toml` publishes `dist/`, a generated folder
 written by `tools/build.js` and committed already built, holding four files: `index.html` with one
 script tag, one mangled comment-free `js/sim.js`, `styles.css` and `LICENSE.txt`. The specs, the
-decision log, the handoff, `CLAUDE.md`, the whole of `tools/`, the four contact sheets and the
+decision log, the handoff, the whole of `tools/`, the four contact sheets and the
 gastric app's five interface files (89 KB this page never loads) are no longer reachable from the
 public URL. Nothing runs at deploy time.
 

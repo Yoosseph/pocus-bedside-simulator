@@ -1,5 +1,9 @@
 # DVT Compression Ultrasound Simulator — locked spec
 
+> **Note for this repository:** this is the specification of the original standalone DVT Compression Ultrasound
+> Simulator. Its clinical content is the reference for the engine in `scans/dvt/js/`. Sections about
+> the original app's interface, conventions, publishing and delivery do not apply to this project.
+
 © 2026 POCUS Bedside Simulator contributors. All rights reserved. · locked 13 Sep 2026 from the build handout of 12 Sep 2026 and Yuriy's answers of 13 Sep, updated the same day with what v0.1 built · built on the POCUS engine as shipped in `renal-simulator-v0.1` / `fast-simulator-v0.1` (engine stamp 2026-09-12.3, byte-identical in both) · clinical source: Theophanous et al., *Point-of-Care Ultrasound Screening for Proximal Lower Extremity Deep Venous Thrombosis*, J. Vis. Exp. 192, e64601 (2023)
 
 Numbers marked ⟨tune⟩ are placeholders Yuriy has not fixed yet. They are set from the first contact sheets and are never changed silently. Everything else is locked; changing it needs his word and a new entry in DECISIONS.md.

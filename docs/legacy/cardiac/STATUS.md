@@ -47,7 +47,7 @@ pixel-identically in headless Chromium.
 ### Publishing state repaired (again)
 
 The repo as received for this session had **`netlify.toml` publishing the repo root** — the
-private docs and annotated sources were live, the exact exposure claude/PUBLISHING.md says
+private docs and annotated sources were live, the exact exposure PUBLISHING.md says
 v0.10 fixed — and `tools/build.js` plus `dist/` were absent (root also held a stale v0.10
 `js/sim.js` bundle and TEE leftovers `probe.js`/`probeui.js`/`sheet-canon.js`, all removed
 from the delivery). `build.js` was rewritten: bundles + minifies + mangles locals (bun or
@@ -97,7 +97,7 @@ The first version that runs in a browser. **Explore** and **Acquire** are built 
 - `echo.js` **bug fix**: shadow pixels were never counted, so the shadow fraction was always 0 and "blocked window" could never be reported. Now counted.
 - `views.js`: shared wanted-area table; `health()` / `shown()`; hidden views skipped by the nearest-view search; scoring uses the physical plane normal so EM orientation does not break it.
 - `tte.js`: pose exposes `Nc` (physical normal), `i` (indicator) and the patient position; global position override.
-- `tools/verify.js` rewritten for TTE (was still the TEE version). `README.md`, `CLAUDE.md` rewritten. TEE-only files removed (`probe.js`, `probeui.js`, `sheet-canon.js`).
+- `tools/verify.js` rewritten for TTE (was still the TEE version). `README.md` rewritten. TEE-only files removed (`probe.js`, `probeui.js`, `sheet-canon.js`).
 
 ## Known problems, in order (anatomy phase)
 

@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* gastric.js — the stomach and its contents, the pancreas and vessels behind it, the
    pitfall structures, and the CASE model that sizes the antrum from a target volume.
 

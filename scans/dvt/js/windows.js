@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* windows.js — the DVT simulator's three surface windows on the leg (app file; the engine's
    tte.js turns a window + state into a probe pose).
 

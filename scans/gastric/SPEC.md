@@ -1,5 +1,9 @@
 # Gastric Ultrasound Simulator — locked spec
 
+> **Note for this repository:** this is the specification of the original standalone Gastric Ultrasound
+> Simulator. Its clinical content is the reference for the engine in `scans/gastric/js/`. Sections about
+> the original app's interface, conventions, publishing and delivery do not apply to this project.
+
 © 2026 POCUS Bedside Simulator contributors · locked 11 Sep 2026, updated 12 Sep 2026 with what v0.1 built · built on the POCUS Cardiac Simulator engine (pocus-simulator-v0.8)
 
 Numbers marked ⟨tune⟩ are placeholders Yuriy has not fixed yet. They are set from the first contact sheet and are never changed silently. Everything else is locked; changing it needs his word and a new entry in DECISIONS.md.
@@ -90,4 +94,4 @@ Static vanilla HTML/CSS/JS, no build step, no framework, no CDN, runs from `file
 
 ## 8. Delivery
 
-Zip `gastric-simulator-vX.Y.zip`, same-named folder inside, version in the footer, starting at `gastric-simulator-v0.1`; a zip at the end of every session, even a partial one; never reuse a name. Repository `gastric-simulator` (GitHub account thefyuriy), one Netlify site, build command empty, publish directory `.`, email notification on for the `view-feedback` form. `README.md`, `CLAUDE.md`, `STATUS.md` and this file describe this app, not the cardiac one.
+Zip `gastric-simulator-vX.Y.zip`, same-named folder inside, version in the footer, starting at `gastric-simulator-v0.1`; a zip at the end of every session, even a partial one; never reuse a name. Repository `gastric-simulator` (GitHub account thefyuriy), one Netlify site, build command empty, publish directory `.`, email notification on for the `view-feedback` form. `README.md`, `STATUS.md` and this file describe this app, not the cardiac one.

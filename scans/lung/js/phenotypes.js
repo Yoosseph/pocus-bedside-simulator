@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* Clinical pattern descriptions supplied by Yuriy in Key Lung POCUS Patterns.docx.
    Five phenotypes, plus inadequate imaging as a separate quality outcome. */
 (function(G){'use strict';

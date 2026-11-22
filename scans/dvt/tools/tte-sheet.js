@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 // tte-sheet.js — render probe poses to a JSON contact sheet (then tools/sheet.py).
 // Usage:
 //   node tools/tte-sheet.js out.json --points [case options]      the six points, rest then compressed

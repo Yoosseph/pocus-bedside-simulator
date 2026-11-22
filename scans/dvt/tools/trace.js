@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 // trace.js — NUMBERS BEFORE PICTURES. Prints the leg model without rendering it.
 //   node tools/trace.js                       the vessel table, the six points, the rays
 //   node tools/trace.js part=ladder pt=p1     the pressure ladder at one point

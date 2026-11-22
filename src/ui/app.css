@@ -121,6 +121,7 @@ kbd {
 .case-btn strong { font-weight: 650; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .case-btn:hover, .case-btn.on { border-color: var(--accent); }
 .case-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.source-link { text-decoration: none; flex: none; }
 .panel.case-drawer {
   top: 68px; right: 14px; width: 360px; max-height: calc(100% - 150px); z-index: 5;
   display: flex; flex-direction: column; padding: 12px 12px 8px; background: var(--panel-solid);

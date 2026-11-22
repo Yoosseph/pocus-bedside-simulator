@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* leg.js — the thigh and knee: limb, femur, muscles, the proximal venous tree and its
    compliance under pressure, the clots and the mimics.
 

@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 // verify.js — headless checks of the view library, the renal case model, scoring and speed. Exit code 1 on failure.
 // Usage: node tools/verify.js [quick]
 //

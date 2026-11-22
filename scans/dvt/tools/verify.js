@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 // verify.js — the health check. Run it after ANY change; it must end with "all views pass".
 //   node tools/verify.js [--quick]
 // Every quantity the learner's feedback depends on has a test here (handout §8.9): the

@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* coach.js — the words and the arithmetic of Acquire and Measure. No page, no DOM: everything
    here is a pure function of the model (views.js scoring, renal.js case), so tools/test-coach.js
    can run it headlessly against the source and against the published bundle.

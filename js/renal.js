@@ -1,4 +1,4 @@
-/* © 2026 POCUS Bedside Simulator contributors. All rights reserved. */
+/* © 2026 POCUS Bedside Simulator contributors. SPDX-License-Identifier: AGPL-3.0-or-later */
 /* renal.js — the renal-GU module's anatomy on top of the FAST organs: the kidney interior
    (medullary pyramids, the collecting system that dilates with the hydronephrosis grade, the
    hilum with its vein, cysts, a mass, a stone, an extra-renal pelvis), the kidney case
