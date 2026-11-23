@@ -12,15 +12,8 @@ import { actions, useApp } from '../state/store';
 import { useEngine } from './context';
 import { GASTRIC_VOLUMES, LUNG_CASES, perlasVolume } from '../state/scanCases';
 import { PressSlider } from './ProbeControls';
+import { Segmented as Seg } from './Segmented';
 import type { ScanId } from '../scans/registry';
-
-function Seg({ options, value, onChange, label }: { options: [string, string][]; value: string; onChange: (v: string) => void; label: string }) {
-  return (
-    <div className="scan-seg" role="group" aria-label={label}>
-      {options.map(([v, l]) => <button key={v} type="button" className={value === v ? 'on' : ''} aria-pressed={value === v} onClick={() => onChange(v)}>{l}</button>)}
-    </div>
-  );
-}
 
 export function ScanControls({ scan }: { scan: ScanId }) {
   if (scan === 'gastric') return <GastricControls />;
