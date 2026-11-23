@@ -308,14 +308,10 @@ export class Engine {
     const rough = this.sim;
     this.geometry = await this.us.client.geometry(skinGrid(info.windows, ['ruq', 'luq', 'pelvis']));
     if (this.disposed) return;
-    const cast = (o: Vec3, d: Vec3, far: number): Vec3 | null => {
-      const h = this.castSkin(this.toWorld(o), this.dirToWorld(d).normalize(), far);
-      return h ? this.toRAS(h.point) : null;
-    };
     const fit = fitToSkin(rough, this.geometry.skin, [
       { key: 'xiphoidTip', engine: el.xiphoidTip, body: lm.xiphoidTip, w: 0.25 },
       { key: 'symphysisTop', engine: el.symphysisTop, body: lm.symphysisTop, w: 0.25 },
-    ], cast);
+    ], this.castSkinRAS);
     this.sim = fit.sim;
     this.alignment = { fit, organs: {} };
     this.aligning = false;
@@ -368,10 +364,6 @@ export class Engine {
     const rough = scan === 'lung' ? offsetSimilarity(rough0, [-12, -12, 0]) : rough0;
     const wins = Object.keys(info.windows);
     const geo = await client.geometry(skinGrid(info.windows, wins, 6));
-    const cast = (o: Vec3, d: Vec3, far: number): Vec3 | null => {
-      const h = this.castSkin(this.toWorld(o), this.dirToWorld(d).normalize(), far);
-      return h ? this.toRAS(h.point) : null;
-    };
     const lm = m.landmarks, el = info.landmarks as Partial<Record<string, V3>>, renal = this.us.renalInfo?.landmarks;
     const marks: { key: string; engine: V3; body: Vec3; w: number }[] = [];
     if (el.xiphoidTip) marks.push({ key: 'xiphoidTip', engine: el.xiphoidTip, body: lm.xiphoidTip, w: scan === 'lung' ? 0.1 : 0.25 });
@@ -381,7 +373,7 @@ export class Engine {
     // only measures their windows' skin. The lung's chest and the DVT legs are their own
     // shapes: fitted the same way as the renal torso (fit.ts).
     const shared = scan === 'gastric' || scan === 'cardiac';
-    const fit = fitToSkin(rough, geo.skin, marks, cast, shared ? 0 : 8);
+    const fit = fitToSkin(rough, geo.skin, marks, this.castSkinRAS, shared ? 0 : 8);
     this.scanFit.set(scan, { sim: fit.sim, fit });
     this.scanReport[scan] = { scale: +fit.sim.s.toFixed(3), skin: Object.fromEntries(Object.entries(fit.skin).map(([w, f]) => [w, { meanMm: f.meanMm, sdMm: f.sdMm, rmsMm: f.rmsMm, hits: f.hits, samples: f.samples }])), landmarksMm: fit.landmarksMm };
     console.info(`${scan} engine → body alignment: scale`, fit.sim.s.toFixed(3), 'skin', JSON.stringify(this.scanReport[scan].skin), 'landmarks mm', fit.landmarksMm);
@@ -1083,6 +1075,11 @@ export class Engine {
   private grabOffset = new THREE.Vector2();
 
   /** first hit on the skin along a ray (world), with the world normal there */
+  /** castSkin in body RAS (origin and direction in, the hit point out): what fitToSkin measures with */
+  private castSkinRAS = (o: Vec3, d: Vec3, far: number): Vec3 | null => {
+    const h = this.castSkin(this.toWorld(o), this.dirToWorld(d).normalize(), far);
+    return h ? this.toRAS(h.point) : null;
+  };
   private castSkin(origin: THREE.Vector3, dir: THREE.Vector3, far = Infinity) {
     const rc = this.skinRay;
     rc.set(origin, dir);
@@ -1166,6 +1163,11 @@ export class Engine {
     return hits.length ? (hits[0].object.userData.region as RegionId) : null;
   }
 
+  /** the probe grip's highlight (0 off, 1 hover, 2 held); redraw when it changed */
+  private setGrip(level: 0 | 1 | 2) {
+    if (this.probe.setGrip(level)) this.needsRender = true;
+  }
+
   /** pointer capture (throws for a pointer the browser does not know, e.g. a synthetic one) */
   private capture(id: number) {
     try { this.renderer.domElement.setPointerCapture(id); } catch { /* not a live pointer */ }
@@ -1209,7 +1211,7 @@ export class Engine {
       this.rig.controls.enabled = false;
       this.capture(e.pointerId);
       this.renderer.domElement.style.cursor = 'grabbing';
-      if (this.probe.setGrip(2)) this.needsRender = true;
+      this.setGrip(2);
       this.setTooltip(null);
       e.preventDefault();
     }
@@ -1251,19 +1253,18 @@ export class Engine {
     actions.setHover(spot);
     if (getState().region && this.hitProbe()) {
       this.renderer.domElement.style.cursor = 'grab';
-      if (this.probe.setGrip(1)) this.needsRender = true;
+      this.setGrip(1);
       this.setTooltip(null);
       return;
     }
-    if (this.probe.setGrip(0)) this.needsRender = true;
+    this.setGrip(0);
     this.renderer.domElement.style.cursor = spot ? 'pointer' : '';
     // part names under the cursor (throttled)
     const now = performance.now();
     if (now - this.hoverT < 60) return;
     this.hoverT = now;
     // nothing under the gown is named (the cloth is in the way)
-    let hit = spot ? null : this.anatomy?.pick(this.raycaster) ?? null;
-    if (hit && this.inFront(hit.point)) hit = null;
+    const hit = spot ? null : this.pickVisiblePart();
     this.setTooltip(hit ? { name: hit.part.name, system: hit.part.system, x: e.clientX, y: e.clientY, key: hit.part.key } : null);
   };
 
@@ -1286,7 +1287,7 @@ export class Engine {
       this.dragHit = null;
       this.dragClamped = false;
       this.dragNormal = null;
-      if (this.probe.setGrip(0)) this.needsRender = true;
+      this.setGrip(0);
       if (this.mark.setAlert(false)) this.needsRender = true;
       this.rig.controls.enabled = true;
       this.renderer.domElement.style.cursor = '';
@@ -1296,10 +1297,15 @@ export class Engine {
     this.setPointer(e);
     const spot = this.pickHotspot();
     if (spot) { actions.selectRegion(spot); return; }
-    let hit = this.anatomy?.pick(this.raycaster) ?? null;
-    if (hit && this.inFront(hit.point)) hit = null;
+    const hit = this.pickVisiblePart();
     actions.select(hit ? { key: hit.part.key, name: hit.part.name, system: hit.part.system } : null);
   };
+
+  /** the body part under the pointer ray, unless the gown or the machine is in front of it */
+  private pickVisiblePart() {
+    const hit = this.anatomy?.pick(this.raycaster) ?? null;
+    return hit && !this.inFront(hit.point) ? hit : null;
+  }
 
   /**
    * Something is in front of a picked body point along the pointer ray: the gown (nothing under
