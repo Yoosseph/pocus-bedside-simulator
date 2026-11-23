@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import type { ScanMesh } from '../ultrasound/types';
 import type { ScanId } from '../scans/registry';
+import { clipToSphere, setClip } from './clipSphere';
 
 const STYLE: Record<string, { color: string; opacity: number; roughness: number }> = {
   stomach: { color: '#d98f7e', opacity: 0.62, roughness: 0.45 },
@@ -31,21 +32,6 @@ const STYLE: Record<string, { color: string; opacity: number; roughness: number 
   fluid: { color: '#5fa8d8', opacity: 0.55, roughness: 0.2 },
   clot: { color: '#5a1f1f', opacity: 1, roughness: 0.7 },
 };
-
-/** fragments outside the world sphere uClip (xyz centre, w radius; w ≤ 0: no clip) are dropped */
-function clipped(m: THREE.Material, clip: { value: THREE.Vector4 }, key: string) {
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uClip = clip;
-    sh.vertexShader = sh.vertexShader
-      .replace('void main() {', 'varying vec3 vClipW;\nvoid main() {')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vClipW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform vec4 uClip;
-varying vec3 vClipW;
-void main() {
-  if (uClip.w > 0.0 && distance(vClipW, uClip.xyz) > uClip.w) discard;`);
-  };
-  m.customProgramCacheKey = () => key;
-}
 
 export class ScanSolids3D {
   readonly group = new THREE.Group();
@@ -73,7 +59,7 @@ export class ScanSolids3D {
       color: st.color, roughness: st.roughness, side: THREE.DoubleSide, clearcoat: 0.3,
       transparent: see, opacity: st.opacity, depthWrite: !see,
     });
-    if (this.inCut) clipped(m, this.clip, `scan-solid-${this.scan}-${style}`);
+    if (this.inCut) clipToSphere(m, this.clip, `scan-solid-${this.scan}-${style}`);
     this.mats.set(style, m);
     return m;
   }
@@ -99,7 +85,6 @@ export class ScanSolids3D {
   /** shown while one of the scan's regions is inspected; `cut` the world cut-away sphere */
   show(on: boolean, cut: { center: THREE.Vector3; radius: number } | null) {
     this.group.visible = on && this.has && (!this.inCut || !!cut);
-    if (cut) this.clip.value.set(cut.center.x, cut.center.y, cut.center.z, cut.radius);
-    else this.clip.value.w = 0;
+    setClip(this.clip, cut);
   }
 }

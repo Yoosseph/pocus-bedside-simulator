@@ -16,21 +16,7 @@
 import * as THREE from 'three';
 import type { EngineSolids } from '../ultrasound/types';
 import { styleFor } from './styles';
-
-/** fragments outside the world sphere uClip (xyz centre, w radius; w ≤ 0: no clip) are dropped */
-function clipToSphere(m: THREE.Material, clip: { value: THREE.Vector4 }, key: string) {
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uClip = clip;
-    sh.vertexShader = sh.vertexShader
-      .replace('void main() {', 'varying vec3 vClipW;\nvoid main() {')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vClipW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform vec4 uClip;
-varying vec3 vClipW;
-void main() {
-  if (uClip.w > 0.0 && distance(vClipW, uClip.xyz) > uClip.w) discard;`);
-  };
-  m.customProgramCacheKey = () => key;
-}
+import { clipToSphere, setClip } from './clipSphere';
 
 function gridMesh(pts: number[], rows: number, cols: number, mat: THREE.Material) {
   const idx: number[] = [];
@@ -145,7 +131,6 @@ export class EngineSolids3D {
     this.bladder.visible = o.bladder;
     this.foley.visible = o.bladder && o.foley;
     if (this.link) this.link.visible = this.foley.visible;
-    if (o.cut) this.clip.value.set(o.cut.center.x, o.cut.center.y, o.cut.center.z, o.cut.radius);
-    else this.clip.value.w = 0;
+    setClip(this.clip, o.cut);
   }
 }
