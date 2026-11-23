@@ -11,6 +11,7 @@ import { DVT_MIMICS, DVT_PRESETS, DVT_THROMBUS, GASTRIC_PRESETS, GASTRIC_VOLUMES
 import { SCANS, type ScanId } from '../scans/registry';
 import type { KidneyCase } from '../ultrasound/types';
 import { Icon } from './icons';
+import { Segmented, type SegmentedProps } from './Segmented';
 
 const GROUPS = [...new Set(PRESETS.map((p) => p.group))];
 const HYDRO: Hydro[] = ['none', 'mild', 'moderate', 'severe'];
@@ -51,14 +52,7 @@ function RenalCaseDrawer() {
   const [tab, setTab] = useState<'presets' | 'right' | 'left' | 'bladder'>('presets');
   const preset = presetId ? PRESETS.find((p) => p.id === presetId) : null;
   return (
-    <section className="panel case-drawer" aria-label="Patient case">
-      <div className="case-head">
-        <div>
-          <h2 className="panel-title">Patient case</h2>
-          <p className="case-now">{preset ? preset.finding : 'Edited: the image follows every change.'}</p>
-        </div>
-        <button type="button" className="icon-btn" onClick={() => actions.toggleCaseDrawer(false)} aria-label="Close"><Icon name="close" /></button>
-      </div>
+    <DrawerShell title="Patient case" note={preset ? preset.finding : 'Edited: the image follows every change.'}>
       <div className="case-tabs" role="tablist">
         {(['presets', 'right', 'left', 'bladder'] as const).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
@@ -111,7 +105,7 @@ function RenalCaseDrawer() {
       <div className="case-foot">
         <button type="button" className="btn ghost" onClick={() => actions.applyPreset('normal')}>Back to normal</button>
       </div>
-    </section>
+    </DrawerShell>
   );
 }
 
@@ -150,32 +144,37 @@ function Field({ label, value, children }: { label: string; value?: string; chil
   );
 }
 
-function Seg({ options, value, onChange }: { options: string[][]; value: string; onChange: (v: string) => void }) {
+function Seg(props: Omit<SegmentedProps, 'className' | 'label'>) {
+  return <Segmented className="chips seg" {...props} />;
+}
+
+/** the drawer's frame: title, a line under it, the close button, then the body */
+function DrawerShell({ title, note, children }: { title: string; note: string; children: React.ReactNode }) {
   return (
-    <div className="chips seg">
-      {options.map(([v, l]) => <button key={v} type="button" className={value === v ? 'on' : ''} aria-pressed={value === v} onClick={() => onChange(v)}>{l}</button>)}
-    </div>
+    <section className="panel case-drawer" aria-label="Patient case">
+      <div className="case-head">
+        <div>
+          <h2 className="panel-title">{title}</h2>
+          <p className="case-now">{note}</p>
+        </div>
+        <button type="button" className="icon-btn" onClick={() => actions.toggleCaseDrawer(false)} aria-label="Close"><Icon name="close" /></button>
+      </div>
+      {children}
+    </section>
   );
 }
 
 // ---------------------------------------------------------------------------- the other scans
 function ScanCaseDrawer({ scan }: { scan: ScanId }) {
   return (
-    <section className="panel case-drawer" aria-label="Patient case">
-      <div className="case-head">
-        <div>
-          <h2 className="panel-title">Patient case · {SCANS[scan].label}</h2>
-          <p className="case-now">From {SCANS[scan].source}. The image follows every change.</p>
-        </div>
-        <button type="button" className="icon-btn" onClick={() => actions.toggleCaseDrawer(false)} aria-label="Close"><Icon name="close" /></button>
-      </div>
+    <DrawerShell title={`Patient case · ${SCANS[scan].label}`} note={`From ${SCANS[scan].source}. The image follows every change.`}>
       <div className="case-body">
         {scan === 'gastric' && <GastricCaseBody />}
         {scan === 'dvt' && <DvtCaseBody />}
         {scan === 'lung' && <LungCaseBody />}
         {scan === 'cardiac' && <p className="case-now">The cardiac engine has no case parameters: a normal adult heart. Change the patient’s position in the ultrasound panel.</p>}
       </div>
-    </section>
+    </DrawerShell>
   );
 }
 
