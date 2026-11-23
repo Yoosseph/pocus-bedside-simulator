@@ -352,27 +352,9 @@ void main() {
    * part's original vertices: moving again replaces the move, null restores the part.
    */
   movePart(key: string, m: THREE.Matrix4 | null) {
-    const part = this.part(key), e = part && this.layers.get(part.layer);
-    const r = e?.ranges.get(key);
-    if (!e || !r) return false;
-    const g = e.mesh.geometry, pos = g.getAttribute('position') as THREE.BufferAttribute, nor = g.getAttribute('normal') as THREE.BufferAttribute;
-    let o = this.original.get(key);
-    if (!o) {
-      o = { p: (pos.array as Float32Array).slice(r.start * 3, (r.start + r.count) * 3), n: (nor.array as Float32Array).slice(r.start * 3, (r.start + r.count) * 3) };
-      this.original.set(key, o);
-    }
-    const nm = new THREE.Matrix3().getNormalMatrix(m ?? new THREE.Matrix4());
-    const v = new THREE.Vector3();
-    for (let i = 0; i < r.count; i++) {
-      v.fromArray(o.p, i * 3);
-      if (m) v.applyMatrix4(m);
-      v.toArray(pos.array as Float32Array, (r.start + i) * 3);
-      v.fromArray(o.n, i * 3);
-      if (m) v.applyMatrix3(nm).normalize();
-      v.toArray(nor.array as Float32Array, (r.start + i) * 3);
-    }
-    this.rewritten(e, r);
-    return true;
+    if (!m) return this.warpPart(key, null);
+    const nm = new THREE.Matrix3().getNormalMatrix(m);
+    return this.warpPart(key, (p, n) => { p.applyMatrix4(m); n.applyMatrix3(nm).normalize(); });
   }
 
   /**
