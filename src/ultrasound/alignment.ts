@@ -11,6 +11,7 @@
  */
 import type { Vec3 } from '../anatomy/manifest';
 import type { V3 } from './types';
+import { eigenvector, jacobiEigen } from './eigen';
 
 export interface Similarity {
   /** row-major 3×3 rotation */
@@ -28,34 +29,10 @@ function sub(a: number[], b: number[]) { return [a[0] - b[0], a[1] - b[1], a[2] 
 
 /** largest eigenvector of a symmetric 4×4 (Jacobi rotations) */
 function maxEigen4(A: number[][]): number[] {
-  const a = A.map((r) => r.slice());
-  const V = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
-  for (let sweep = 0; sweep < 60; sweep++) {
-    let off = 0;
-    for (let p = 0; p < 4; p++) for (let q = p + 1; q < 4; q++) off += a[p][q] * a[p][q];
-    if (off < 1e-20) break;
-    for (let p = 0; p < 4; p++) for (let q = p + 1; q < 4; q++) {
-      if (Math.abs(a[p][q]) < 1e-18) continue;
-      const th = (a[q][q] - a[p][p]) / (2 * a[p][q]);
-      const t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
-      const c = 1 / Math.sqrt(t * t + 1), s = t * c;
-      for (let k = 0; k < 4; k++) {
-        const akp = a[k][p], akq = a[k][q];
-        a[k][p] = c * akp - s * akq; a[k][q] = s * akp + c * akq;
-      }
-      for (let k = 0; k < 4; k++) {
-        const apk = a[p][k], aqk = a[q][k];
-        a[p][k] = c * apk - s * aqk; a[q][k] = s * apk + c * aqk;
-      }
-      for (let k = 0; k < 4; k++) {
-        const vkp = V[k][p], vkq = V[k][q];
-        V[k][p] = c * vkp - s * vkq; V[k][q] = s * vkp + c * vkq;
-      }
-    }
-  }
+  const { values, V } = jacobiEigen(A, { sweeps: 60, offTol: 1e-20, skipTol: 1e-18 });
   let best = 0;
-  for (let i = 1; i < 4; i++) if (a[i][i] > a[best][best]) best = i;
-  return [V[0][best], V[1][best], V[2][best], V[3][best]];
+  for (let i = 1; i < 4; i++) if (values[i] > values[best]) best = i;
+  return eigenvector(V, best);
 }
 
 /** a weighted correspondence for the fit: dst ≈ s·R·src + t */

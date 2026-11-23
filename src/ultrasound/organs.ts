@@ -11,6 +11,7 @@
  * the report lists every offset either way.
  */
 import type { Vec3 } from '../anatomy/manifest';
+import { eigenvector, jacobiEigen } from './eigen';
 
 export interface OrganShape { c: Vec3; axes: [Vec3, Vec3, Vec3]; half: Vec3 }
 export interface OrganMove {
@@ -32,23 +33,8 @@ const scale = (a: number[], k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
 
 /** symmetric 3×3 eigenvectors (Jacobi), sorted by eigenvalue, largest first */
 function eigen3(A: number[][]): Vec3[] {
-  const a = A.map((r) => r.slice());
-  const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-  for (let sweep = 0; sweep < 50; sweep++) {
-    let off = 0;
-    for (let p = 0; p < 3; p++) for (let q = p + 1; q < 3; q++) off += a[p][q] * a[p][q];
-    if (off < 1e-24) break;
-    for (let p = 0; p < 3; p++) for (let q = p + 1; q < 3; q++) {
-      if (Math.abs(a[p][q]) < 1e-30) continue;
-      const th = (a[q][q] - a[p][p]) / (2 * a[p][q]);
-      const t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
-      const c = 1 / Math.sqrt(t * t + 1), s = t * c;
-      for (let k = 0; k < 3; k++) { const x = a[k][p], y = a[k][q]; a[k][p] = c * x - s * y; a[k][q] = s * x + c * y; }
-      for (let k = 0; k < 3; k++) { const x = a[p][k], y = a[q][k]; a[p][k] = c * x - s * y; a[q][k] = s * x + c * y; }
-      for (let k = 0; k < 3; k++) { const x = V[k][p], y = V[k][q]; V[k][p] = c * x - s * y; V[k][q] = s * x + c * y; }
-    }
-  }
-  return [0, 1, 2].sort((i, j) => a[j][j] - a[i][i]).map((i) => [V[0][i], V[1][i], V[2][i]] as Vec3);
+  const { values, V } = jacobiEigen(A, { sweeps: 50, offTol: 1e-24, skipTol: 1e-30 });
+  return [0, 1, 2].sort((i, j) => values[j] - values[i]).map((i) => eigenvector(V, i) as Vec3);
 }
 
 /** centre (box middle along the principal axes), principal axes and half extents of a point set */
