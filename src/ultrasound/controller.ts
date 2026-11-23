@@ -19,6 +19,7 @@ import type { EngineCase, EngineWindow, FrameResult, InitResult, ProbeState, Qua
 import { UltrasoundScreen } from './screen';
 import { getState, setState, store } from '../state/store';
 import { SCANS, type ScanId } from '../scans/registry';
+import { stars } from './stars';
 
 const wrap180 = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
 
@@ -34,7 +35,6 @@ export function clampState(w: WindowInfo, s: ProbeState): ProbeState {
   };
 }
 
-const stars = (n: number) => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
 
 /** which way the indicator points, in words (the original app's TorsoUI.indicatorSay, short form) */
 export function indicatorSay(i: [number, number, number]): string {

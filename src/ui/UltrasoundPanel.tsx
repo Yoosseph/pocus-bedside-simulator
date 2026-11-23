@@ -14,10 +14,10 @@ import { Icon } from './icons';
 import { TiltPad, RotateKnob, PressSlider } from './ProbeControls';
 import { ScanControls } from './ScanControls';
 import type { ProbeKind } from '../scans/registry';
+import { stars } from '../ultrasound/stars';
 
 const fmtRot = (f: number) => (Math.abs(f) < 0.5 ? '0°' : `${f > 0 ? '↺' : '↻'} ${Math.abs(f).toFixed(0)}°`);
 const fmtTilt = (f: number, pos: string, neg: string) => (Math.abs(f) < 0.5 ? '0°' : `${f > 0 ? pos : neg} ${Math.abs(f).toFixed(0)}°`);
-const stars = (n: number) => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
 const PROBE_LABEL: Record<ProbeKind, string> = { curvilinear: 'curvilinear 2–5 MHz', phased: 'phased array 1–5 MHz', linear: 'linear 5–13 MHz' };
 
 export function UltrasoundPanel() {
