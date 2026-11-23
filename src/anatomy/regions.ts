@@ -142,7 +142,3 @@ export const REGION_BY_ID: Record<RegionId, Region> = Object.fromEntries(REGIONS
 export function regionForKey(key: string): Region | undefined {
   return REGIONS.find((r) => r.key === key);
 }
-
-export function regionsOf(scan: ScanId): Region[] {
-  return REGIONS.filter((r) => r.scan === scan);
-}

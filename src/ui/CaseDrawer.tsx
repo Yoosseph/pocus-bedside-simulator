@@ -45,12 +45,10 @@ export function CaseDrawer() {
 }
 
 function RenalCaseDrawer() {
-  const open = useApp((s) => s.caseOpen);
   const presetId = useApp((s) => s.presetId);
   const c = useApp((s) => s.patientCase);
   const foley = useApp((s) => s.foley);
   const [tab, setTab] = useState<'presets' | 'right' | 'left' | 'bladder'>('presets');
-  if (!open) return null;
   const preset = presetId ? PRESETS.find((p) => p.id === presetId) : null;
   return (
     <section className="panel case-drawer" aria-label="Patient case">
