@@ -41,10 +41,6 @@ Source for motion context: Boussuges et al., Characteristics of the paralysed di
 
 Adjusted the physical rib cross-sections so centered sector interspaces include both cranial and caudal rib margins and posterior acoustic shadows. Basal rib spacing now uses adjacent ribs 28 mm apart. Rays hitting bone remain blocked at all deeper depths; the central interspace remains open. Geometry changes also apply when sampled with other probes. All 194 checks pass, including both rib margins at all six sector windows and at ±2 mm translations. Basal landmarks and hemidiaphragm cases remain covered. Reference images regenerated; live R1 browser view inspected without console errors. License unchanged.
 
-## Publishing in v0.5
-
-No clinical or interaction change. Version metadata is bumped. The app initializer gains only a non-browser guard so the full generated bundle can be loaded by Node verification. Browser execution is unchanged. See README.md and VERIFICATION.md for the generated publishing boundary and mandatory release procedure.
-
 ## v0.6: phone as probe and progressive image detail
 
 No clinical, anatomical or scoring change. Two display/input features from the cardiac POCUS module (v0.11–v0.20, field-approved 21–22 Sep 2026):

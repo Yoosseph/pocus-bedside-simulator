@@ -44,18 +44,6 @@ pixel-identically in headless Chromium.
   and nothing else breaks); no TURN server, so if a direct channel can't form the link runs
   on relay latency; iOS asks for motion permission on the link button's gesture.
 
-### Publishing state repaired (again)
-
-The repo as received for this session had **`netlify.toml` publishing the repo root** — the
-private docs and annotated sources were live, the exact exposure PUBLISHING.md says
-v0.10 fixed — and `tools/build.js` plus `dist/` were absent (root also held a stale v0.10
-`js/sim.js` bundle and TEE leftovers `probe.js`/`probeui.js`/`sheet-canon.js`, all removed
-from the delivery). `build.js` was rewritten: bundles + minifies + mangles locals (bun or
-esbuild; property names and localStorage keys never touched), packs CANON to base64, renames
-the global TEE → PCS, rewrites the two HTML pages, and **fails the build if anything
-unexpected lands in dist/ or the Netlify form is missing**. `netlify.toml` publishes `dist/`.
-`POCUS_BUNDLE=dist/js/sim.js node tools/verify.js` matches plain verify line for line.
-
 ### New checks (all green, none change verify.js's output)
 
 `tools/test-motion.js` (decomposition vs tte.js), `tools/test-link.js` (+`mini-broker.js`:

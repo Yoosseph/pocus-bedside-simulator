@@ -2,8 +2,8 @@
 
 > **Note for this repository:** this is the clinical specification of the original standalone
 > Renal-GU simulator. Its clinical content (sections 1–6) is the reference for the renal engine in
-> `js/`. Sections 7 and 8 describe the original app's conventions and delivery process and do not
-> apply to this project.
+> `js/`. Section 7 describes the original app's conventions and does not apply to this
+> project.
 
 © 2026 POCUS Bedside Simulator contributors · locked 12 Sep 2026 before any code, updated the same day with what v0.1 built · built on the POCUS engine as shipped in fast-simulator-v0.1 (engine stamp 2026-09-12.3, unchanged) · ground truth: Turk et al., *Point-of-Care Kidney and Genitourinary Ultrasound in Adults: Image Acquisition*, J. Vis. Exp. 208, e66802 (2024)
 
@@ -85,7 +85,3 @@ Acquire is route-independent: the learner's physical plane is compared with the 
 ## 7. Standing conventions (unchanged from Yuriy's other apps)
 
 Static vanilla HTML/CSS/JS, no build step, no framework, no CDN, runs from `file://`. Per-item feedback via Netlify Forms (`view-feedback`). Light email sign-in with progress in localStorage (keys `renalsim.*`; switch user, export, erase). Footer "© 2026 POCUS Bedside Simulator contributors" plus the version and a teaching-tool disclaimer that names the algorithm a heuristic. Light and dark mode. No horizontal scroll at 390 px. As much of the screen clickable as possible; keyboard shortcuts in addition to, never instead of, clickable controls.
-
-## 8. Delivery
-
-Zip `renal-simulator-vX.Y.zip`, same-named folder inside, version in the footer, starting at `renal-simulator-v0.1`; a zip at the end of every session, even a partial one; never reuse a name. Repository `renal-simulator` (GitHub account thefyuriy), one Netlify site, build command empty, **publish directory `dist/`** (never `.`), email notification on for the `view-feedback` form. **`node tools/build.js`, then the two checks of `PUBLISHING.md`, is the last step before zipping**: `dist/` is committed already built, and a stale `dist/` leaves the live site running old code. `README.md`, `STATUS.md` and this file describe this app, not the FAST, gastric or cardiac one.

@@ -225,25 +225,6 @@ each window's home, indicator to the head.
 # Previous status — 13 Sep 2026 (v0.2)
 
 
-## New in v0.2 — the published build
-
-The live site no longer serves the repository. `netlify.toml` publishes `dist/`, a generated folder
-written by `tools/build.js` and committed already built, holding four files: `index.html` with one
-script tag, one mangled comment-free `js/sim.js`, `styles.css` and `LICENSE.txt`. The specs, the
-decision log, the handoff, the whole of `tools/`, the four contact sheets and the
-gastric app's five interface files (89 KB this page never loads) are no longer reachable from the
-public URL. Nothing runs at deploy time.
-
-The app itself did not change. `verify.js` against the published bundle matched the master run
-**81 of 81 lines**, both exit 0; `tools/compare.js` drove both copies through 64 states in a
-browser and found **130 of 130 comparisons identical**, both full-page screenshots byte for byte,
-no console errors. 415 of 1384 identifiers renamed, 969 kept; 193 KB of source → a 135 KB bundle.
-The one deliberate data change is the engine stamp's `since` string, which named the sibling
-simulators and which nothing reads. What this does and does not protect: `PUBLISHING.md`.
-
-**Rebuilding `dist/` is the last step before zipping any delivery.** `verify.js` prints
-`STALE PUBLISH` when it is older than any source.
-
 ## What this version is
 
 The first version of the Renal-GU POCUS Simulator: the **engine** (Phase A of the handout) on top of the FAST package — the kidney interior (twelve medullary pyramids, the collecting system that dilates with the hydronephrosis grade, the hilum with its vein, cysts, a mass, a stone, an extra-renal pelvis), the kidney case (length, cortex, echogenicity), the bladder in the paper's four shapes with counted volumes, a Foley balloon with its shaft and a lumen echodensity — with the six Acquire targets calibrated (right and left kidney in long and short axis, bladder transverse and sagittal) and a **browser preview** (`index.html`) that shows any of the six planes on any case with a small sweep and the readouts the feedback will use. The probe controls, the torso drawings, Acquire in the interface, Measure and Read are later versions: **the FAST interface (Phase B) is built first, in its own session, and this app's interface adapts it** (SPEC §1 decision 13).
