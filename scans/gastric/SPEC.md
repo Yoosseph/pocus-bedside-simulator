@@ -91,7 +91,3 @@ Acquire is route-independent: the learner's physical plane is compared with the 
 ## 7. Standing conventions (unchanged from Yuriy's other apps)
 
 Static vanilla HTML/CSS/JS, no build step, no framework, no CDN, runs from `file://`. Per-item feedback via Netlify Forms (`view-feedback`). Light email sign-in with progress in localStorage (switch user, export, erase). Footer (since 29 Sep 2026): the teaching-tool disclaimer, the credits line, "v[version] · Last updated: [Month Year] · © 2026 Yuriy Bronshteyn. All rights reserved.", the proprietary-software notice, and "For teaching only; not medical advice and not a diagnostic device." Light and dark mode. No horizontal scroll at 390 px. As much of the screen clickable as possible, simulating the physical actions; keyboard shortcuts in addition to, never instead of, clickable controls.
-
-## 8. Delivery
-
-Zip `gastric-simulator-vX.Y.zip`, same-named folder inside, version in the footer, starting at `gastric-simulator-v0.1`; a zip at the end of every session, even a partial one; never reuse a name. Repository `gastric-simulator` (GitHub account thefyuriy), one Netlify site, build command empty, publish directory `.`, email notification on for the `view-feedback` form. `README.md`, `STATUS.md` and this file describe this app, not the cardiac one.

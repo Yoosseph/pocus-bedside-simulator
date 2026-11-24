@@ -76,9 +76,3 @@ Not changed from the cardiac engine: the heart model, the rib / lung / diaphragm
 - Across different networks with no direct path the link stays on relay latency (internet round trip). Nothing personal transits — probe angles, a window name.
 - Compression stays on the phone's slider: a phone cannot sense downward force. Position (supine / right lateral) does not re-zero the phone.
 
-
-## Before zipping any delivery
-
-`node tools/build.js` then `node tools/verify.js` — in that order, every time. A stale `dist/`
-means the live site quietly keeps the old code, and verify.js prints `STALE PUBLISH` when it
-spots one. `PUBLISHING.md` has the full routine.

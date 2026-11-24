@@ -103,7 +103,3 @@ Read scores the call, not the eye: compressible, non-compressible or inadequate;
 ## 8. Standing conventions
 
 Static vanilla HTML/CSS/JS, no build step, no framework, no CDN, runs from `file://`. Per-item feedback via Netlify Forms (`view-feedback`). Light email sign-in with progress in localStorage (`dvtsim.*`; switch user, export, erase). Footer (updated 29 Sep 2026): the teaching-tool disclaimer and protocol citation, then `v[version] · Last updated: Month Year · © 2026 Yuriy Bronshteyn. All rights reserved.`, the proprietary-software notice and "For teaching only; not medical advice and not a diagnostic device." `LICENSE.txt` is the proprietary licence. Light and dark mode. No horizontal scroll at 390 px. As much of the screen clickable as possible, simulating the physical actions — here above all the compression; keyboard shortcuts in addition to, never instead of, clickable controls.
-
-## 9. Delivery
-
-Zip `dvt-simulator-vX.Y.zip`, same-named folder inside, version in the footer, starting at `dvt-simulator-v0.1`; a zip at the end of every session, even a partial one; never reuse a name. Repository `dvt-simulator` (GitHub account thefyuriy), one Netlify site, build command empty, publish directory `.`, email notification on for the `view-feedback` form.
