@@ -1,0 +1,38 @@
+name: Bug report
+description: Something doesn't work or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open https://yoseph-renal.vercel.app/?sex=female
+        2. Click "Right flank"
+        3. Drag the probe toward the head
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Chrome 131 on Windows 11, RTX 3060 / Safari on iPad Air
+    validations:
+      required: true
+  - type: dropdown
+    id: scan
+    attributes:
+      label: Scan
+      options: [Bedside / not scan-specific, Renal / bladder, Gastric, Cardiac, Lung, DVT]
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or recording
+      description: Drag images or a short video here. Console errors (F12) help too.

@@ -1,0 +1,27 @@
+name: Clinical accuracy
+description: An image, view, case or threshold that looks clinically wrong
+labels: [clinical]
+body:
+  - type: dropdown
+    id: scan
+    attributes:
+      label: Scan
+      options: [Renal / bladder, Gastric, Cardiac, Lung, DVT]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong?
+      description: Which view or case, what the simulator shows, and what it should show.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: A guideline, paper, textbook or reference image that supports the correction.
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshot
