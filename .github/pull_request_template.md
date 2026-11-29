@@ -9,7 +9,7 @@
 - [ ] `npm run build`
 - [ ] `npm run engine:verify` / `npm run scans:verify` (if `js/`, `scans/` or `tools/` changed)
 - [ ] Desktop, tablet and 390 px phone; touch input (for UI changes)
-- [ ] `SOURCES.md` updated (if a new asset, repo or snippet was used)
+- [ ] `docs/SOURCES.md` updated (if a new asset, repo or snippet was used)
 
 ## Screenshots
 

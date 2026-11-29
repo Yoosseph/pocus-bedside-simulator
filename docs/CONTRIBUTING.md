@@ -6,7 +6,7 @@ interface improvements are all welcome.
 ## Before you start
 
 - **Clinical content** (anatomy, views, cases, thresholds) comes from the ultrasound engines and
-  `SPEC.md`. If something looks clinically wrong, open an issue first and cite a source; changes
+  [`renal-spec.md`](renal-spec.md) and `scans/*/SPEC.md`. If something looks clinically wrong, open an issue first and cite a source; changes
   there are reviewed by Yuriy Bronshteyn.
 - **Bigger changes:** open an issue describing the idea before writing a lot of code, so we can
   agree on the approach.
@@ -20,7 +20,7 @@ npm install
 npm run dev     # http://localhost:5173
 ```
 
-Node.js 22+. Read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) first.
+Node.js 22+. Read [`ARCHITECTURE.md`](ARCHITECTURE.md) first.
 
 ## Rules of the codebase
 
@@ -48,7 +48,7 @@ A scan's reference output is only re-recorded when the change is meant to alter 
   (`tools/pipeline/contain.mjs`) must report 0 vertices outside. Equipment (catheter) stays on
   the skin and under the gown.
 - Abdominal screen convention: indicator marker on screen left (cardiac: right).
-- Log every external repository, asset and code snippet, with its licence, in `SOURCES.md`.
+- Log every external repository, asset and code snippet, with its licence, in [`SOURCES.md`](SOURCES.md).
   Only use assets whose licence allows redistribution under the AGPL (CC0, CC BY, MIT, etc.).
 
 ### Code
