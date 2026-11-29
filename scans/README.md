@@ -68,7 +68,7 @@ under the project's AGPL-3.0-or-later. Their README/STATUS/DECISIONS notes and c
 
 ## Engine changes
 
-Same rule as the renal engine: none without an agreed issue first (see `CONTRIBUTING.md`). After an agreed change to a scan:
+Same rule as the renal engine: none without an agreed issue first (see `docs/CONTRIBUTING.md`). After an agreed change to a scan:
 its `calibrate.js` (and `case.js` where it has one), `node tools/scans-verify.js <id>` — which
 will then differ from the reference on purpose: record the new output as the reference only
 when the change is meant to alter it — and `node tools/engine-lock.js --write`.

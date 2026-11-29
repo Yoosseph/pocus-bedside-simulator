@@ -4,12 +4,12 @@ POCUS Bedside Simulator
 Copyright © 2026 the POCUS Bedside Simulator contributors
 
 - Ultrasound engines, clinical models, cases, views and scoring (`js/`, `scans/`, `tools/` engine
-  tools, `SPEC.md`, `scans/*/SPEC.md`): © 2026 POCUS Bedside Simulator contributors.
+  tools, `docs/renal-spec.md`, `scans/*/SPEC.md`): © 2026 POCUS Bedside Simulator contributors.
 - 3D application, bedside scene, alignment and asset pipeline (`src/`, `tools/pipeline/` and the
   rest of the repository): © 2026 POCUS Bedside Simulator contributors.
 
 Licensed under the GNU Affero General Public License, version 3 or (at your option) any later
-version. See `LICENSE`.
+version. See `LICENSE` at the repository root.
 
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
 even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. It is a teaching
@@ -41,5 +41,5 @@ aligned and, for the female body, combined and warped; see `tools/pipeline/`.
   **@vercel/analytics** (MPL-2.0), **@vercel/functions** (Apache-2.0).
 - Fonts: **Inter** and **JetBrains Mono** via Fontsource, SIL Open Font License 1.1.
 
-The full list, with what each source is used for, is in `SOURCES.md`. npm dependencies carry their
+The full list, with what each source is used for, is in `docs/SOURCES.md`. npm dependencies carry their
 own licence files in `node_modules/`.

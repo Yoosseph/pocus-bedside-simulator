@@ -1,12 +1,12 @@
 # Sources
 
 Every external repo, asset and snippet used in this app: what, where from, what for.
-The project is licensed AGPL-3.0-or-later (`LICENSE`); attributions are collected in `NOTICE.md`.
+The project is licensed AGPL-3.0-or-later (`LICENSE`); attributions are collected in `docs/NOTICE.md`.
 Only add sources whose licence allows redistribution under the AGPL.
 
 | What | Where from | For | Licence | Status |
 |---|---|---|---|---|
-| Renal-GU POCUS Simulator engine (`js/`, `tools/`, `SPEC.md`) | Yuriy, original repo (this fork's history up to `bfdf5bf`) | The ultrasound engine, case model, six views, scoring | AGPL-3.0-or-later (© 2026 POCUS Bedside Simulator contributors; relicensed from proprietary for this release) | In use |
+| Renal-GU POCUS Simulator engine (`js/`, `tools/`, `docs/renal-spec.md`) | Yuriy, original repo (this fork's history up to `bfdf5bf`) | The ultrasound engine, case model, six views, scoring | AGPL-3.0-or-later (© 2026 POCUS Bedside Simulator contributors; relicensed from proprietary for this release) | In use |
 | Gastric Ultrasound Simulator v0.7 (`scans/gastric/`: anatomy, body, gastric, views, canonical, cases + tools; `windows.js` is ours, its table copied from the app's `tte.js`) | Yuriy, https://github.com/thefyuriy/gastric-simulator (private), commit a3f084e, zip given by Yoseph 3 Oct 2026 | Gastric scan: epigastric window, antrum views, the case model (Perlas), RLD | AGPL-3.0-or-later (© 2026 POCUS Bedside Simulator contributors; originally proprietary) | In use (scan) |
 | POCUS Cardiac Simulator v0.11 (`scans/cardiac/`: anatomy, body, echo, tte, views, canonical + tools) | Yuriy, https://github.com/thefyuriy/pocus-simulator (private), commit 5fb42cd, zip given by Yoseph 3 Oct 2026 | Cardiac scan: parasternal, apical, subcostal windows, 18 views (13 shown) | AGPL-3.0-or-later (© 2026 POCUS Bedside Simulator contributors; originally proprietary) | In use (scan) |
 | Lung Ultrasound Simulator v0.10 (`scans/lung/`: lung, basal, echo, phenotypes + verify, render-reference) | Yuriy, https://github.com/thefyuriy/lung-POCUS (private), commit a23615c, zip given by Yoseph 3 Oct 2026; protocol after Pereira et al., JoVE 193, e64722 (2023) | Lung scan: six zones, three probes, animated artifacts, 15 cases | AGPL-3.0-or-later (© 2026 POCUS Bedside Simulator contributors; originally proprietary) | In use (scan) |
