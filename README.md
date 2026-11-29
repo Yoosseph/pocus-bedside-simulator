@@ -108,8 +108,8 @@ source code (see below). The top bar's Source link is there for that: point `SOU
 
 | | Contributor | Contribution |
 |---|---|---|
-| <img src="https://github.com/thefyuriy.png" width="48" alt=""> | **Yuriy, MD, FASE** ([@thefyuriy](https://github.com/thefyuriy)) | The five ultrasound engines and all of their clinical content: anatomy model, acoustic rendering, views, cases and scoring (`js/`, `scans/`, the clinical specs) |
-| <img src="https://github.com/Yoosseph.png" width="48" alt=""> | **Yoseph** ([@Yoosseph](https://github.com/Yoosseph)) | The 3D bedside app: the layered patient, the scene, the probe, the body ↔ engine alignment, the interface and the asset pipeline (`src/`, `tools/pipeline/`) |
+| <img src="https://github.com/thefyuriy.png" width="48" alt=""> | **Yuriy, MD, FASE** ([@thefyuriy](https://github.com/thefyuriy))<br>Associate Professor of Anesthesiology, Duke University School of Medicine | The domain knowledge behind the simulator. An intensivist and anesthesiologist with board certification in critical care echocardiography and advanced perioperative TEE, he wrote the five ultrasound engines and all of their clinical content: the anatomy model, the acoustic rendering, the views, the cases and the scoring (`js/`, `scans/`, the clinical specs). |
+| <img src="https://github.com/Yoosseph.png" width="48" alt=""> | **Yoseph** ([@Yoosseph](https://github.com/Yoosseph))<br>Computer engineer | Pieced the app together around Yuriy's engines: the layered 3D patient, the bedside scene, the probe, the alignment between the 3D body and the engines, the interface and the asset pipeline (`src/`, `tools/pipeline/`). |
 
 **Co-creators of the original simulators** (credited in those apps): Ben Smith, MD; Ryan Martin;
 Nitin Mehdiratta, MD (renal-GU) · Dr. Sundar Krishnan; Dr. Omar Al-Qudsi (cardiac) ·
@@ -126,7 +126,7 @@ Want to be on this list? See [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md).
 
 ## Licence
 
-Copyright © 2026 the POCUS Bedside Simulator contributors.
+Copyright © 2026 the POCUS Bedside Simulator contributors (see [Contributors](#contributors)).
 
 The code is licensed under the **GNU Affero General Public License v3.0 or later**
 ([`LICENSE`](LICENSE)). You may use, study, change and share it, including commercially, as long

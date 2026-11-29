@@ -4,9 +4,9 @@ POCUS Bedside Simulator
 Copyright © 2026 the POCUS Bedside Simulator contributors
 
 - Ultrasound engines, clinical models, cases, views and scoring (`js/`, `scans/`, `tools/` engine
-  tools, `docs/renal-spec.md`, `scans/*/SPEC.md`): © 2026 POCUS Bedside Simulator contributors.
+  tools, `docs/renal-spec.md`, `scans/*/SPEC.md`): Yuriy ([@thefyuriy](https://github.com/thefyuriy)).
 - 3D application, bedside scene, alignment and asset pipeline (`src/`, `tools/pipeline/` and the
-  rest of the repository): © 2026 POCUS Bedside Simulator contributors.
+  rest of the repository): Yoseph ([@Yoosseph](https://github.com/Yoosseph)).
 
 Licensed under the GNU Affero General Public License, version 3 or (at your option) any later
 version. See `LICENSE` at the repository root.
