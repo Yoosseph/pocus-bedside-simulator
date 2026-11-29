@@ -1,5 +1,13 @@
 # POCUS Bedside Simulator
 
+[![Live demo](https://img.shields.io/badge/demo-live-2ea44f)](https://yoseph-renal.vercel.app)
+[![CI](https://github.com/Yoosseph/yoseph-renal/actions/workflows/ci.yml/badge.svg)](https://github.com/Yoosseph/yoseph-renal/actions/workflows/ci.yml)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Three.js](https://img.shields.io/badge/Three.js-r186-000000?logo=threedotjs&logoColor=white)](https://threejs.org/)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](docs/CONTRIBUTING.md)
+
 An open-source, browser-based point-of-care ultrasound (POCUS) trainer. A layered 3D adult
 patient (skin, muscles, vessels, nerves, organs, skeleton) lies on a hospital bed in an emergency
 department bay. Pick a scan and a region: the camera dives in, peels the layers over the
@@ -8,7 +16,7 @@ ultrasound image.
 
 **Live demo:** https://yoseph-renal.vercel.app
 
-![Bedside view](docs/shots/phase-3/bedside-desktop.png)
+![The bedside view: a layered 3D patient on a hospital bed with scan regions marked](docs/screenshots/bedside.png)
 
 | Scan | Windows | What you can practise |
 |---|---|---|
@@ -22,13 +30,7 @@ ultrasound image.
 > and not a diagnostic device. The images are simulated from a schematic model, not from patient
 > data.
 
-## Who made it
-
-- **Yuriy, MD** (Duke University) wrote the ultrasound engines and all of their
-  clinical content: the anatomy model, the acoustic rendering, the views, the cases and the
-  scoring (`js/`, `scans/`, `SPEC.md`, `scans/*/SPEC.md`).
-- **Yoseph** built this app around them: the 3D patient, the bedside scene, the probe,
-  the alignment between the 3D body and the engines, and the interface (`src/`, `tools/pipeline/`).
+![Scanning the right flank: the probe on the 3D body drives the live ultrasound image of the right kidney](docs/screenshots/right-flank.png)
 
 ## Quick start
 
@@ -76,10 +78,15 @@ npm run assets:fetch && npm run assets:build      # rebuild public/models/male
 node tools/pipeline/build_atlas.mjs sex=female    # rebuild public/models/female
 ```
 
-How the code is organised: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-How to contribute: [`CONTRIBUTING.md`](CONTRIBUTING.md).
-Clinical reference for the renal engine: [`SPEC.md`](SPEC.md).
-Every external source and its licence: [`SOURCES.md`](SOURCES.md).
+## Documentation
+
+| | |
+|---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | How the code is organised |
+| [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) | How to contribute |
+| [`docs/renal-spec.md`](docs/renal-spec.md), `scans/*/SPEC.md` | Clinical reference for each engine |
+| [`docs/SOURCES.md`](docs/SOURCES.md) | Every external source and its licence |
+| [`docs/SECURITY.md`](docs/SECURITY.md) · [`docs/CODE_OF_CONDUCT.md`](docs/CODE_OF_CONDUCT.md) | Reporting problems, community rules |
 
 ## Deploying
 
@@ -97,6 +104,26 @@ If you host a modified version for others to use, the AGPL requires you to offer
 source code (see below). The top bar's Source link is there for that: point `SOURCE_URL` in
 `src/meta/project.ts` at your fork.
 
+## Contributors
+
+| | Contributor | Contribution |
+|---|---|---|
+| <img src="https://github.com/thefyuriy.png" width="48" alt=""> | **Yuriy, MD, FASE** ([@thefyuriy](https://github.com/thefyuriy)) | The five ultrasound engines and all of their clinical content: anatomy model, acoustic rendering, views, cases and scoring (`js/`, `scans/`, the clinical specs) |
+| <img src="https://github.com/Yoosseph.png" width="48" alt=""> | **Yoseph** ([@Yoosseph](https://github.com/Yoosseph)) | The 3D bedside app: the layered patient, the scene, the probe, the body ↔ engine alignment, the interface and the asset pipeline (`src/`, `tools/pipeline/`) |
+
+**Co-creators of the original simulators** (credited in those apps): Ben Smith, MD; Ryan Martin;
+Nitin Mehdiratta, MD (renal-GU) · Dr. Sundar Krishnan; Dr. Omar Al-Qudsi (cardiac) ·
+Dr. Anahi Perlas; Dr. Stephen Haskins (gastric).
+
+**Clinical protocols:** gastric ultrasound after Perlas et al.; DVT compression after
+Theophanous et al., J. Vis. Exp. 192, e64601 (2023); lung ultrasound after Pereira et al.,
+J. Vis. Exp. 193, e64722 (2023).
+
+**Anatomy data:** BodyParts3D (The Database Center for Life Science), the HRA united-female
+model (HuBMAP) and its processed copy in [female-atlas](https://github.com/JFFTokki/female-atlas).
+
+Want to be on this list? See [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md).
+
 ## Licence
 
 Copyright © 2026 the POCUS Bedside Simulator contributors.
@@ -107,5 +134,5 @@ as everything you distribute or run as a network service for others is also rele
 AGPL with its source code. For any other licence terms, contact the authors.
 
 The 3D anatomy is derived from BodyParts3D (© The Database Center for Life Science) and the HRA
-united-female model (HuBMAP), both under **CC BY 4.0**. See [`NOTICE.md`](NOTICE.md) for the
+united-female model (HuBMAP), both under **CC BY 4.0**. See [`docs/NOTICE.md`](docs/NOTICE.md) for the
 full attributions and the third-party code this project uses.
