@@ -1,7 +1,7 @@
 # POCUS Bedside Simulator
 
 [![Live demo](https://img.shields.io/badge/demo-live-2ea44f)](https://yoseph-renal.vercel.app)
-[![CI](https://github.com/Yoosseph/yoseph-renal/actions/workflows/ci.yml/badge.svg)](https://github.com/Yoosseph/yoseph-renal/actions/workflows/ci.yml)
+[![CI](https://github.com/Yoosseph/pocus-bedside-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/Yoosseph/pocus-bedside-simulator/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
@@ -38,8 +38,8 @@ Requirements: Node.js 22 or newer and git. The built 3D models (`public/models/`
 are committed, so the app runs without the asset pipeline.
 
 ```sh
-git clone https://github.com/Yoosseph/yoseph-renal.git
-cd yoseph-renal
+git clone https://github.com/Yoosseph/pocus-bedside-simulator.git
+cd pocus-bedside-simulator
 npm install
 npm run dev          # http://localhost:5173
 ```

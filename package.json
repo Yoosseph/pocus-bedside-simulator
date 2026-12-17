@@ -10,11 +10,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Yoosseph/yoseph-renal.git"
+    "url": "git+https://github.com/Yoosseph/pocus-bedside-simulator.git"
   },
   "homepage": "https://yoseph-renal.vercel.app",
   "bugs": {
-    "url": "https://github.com/Yoosseph/yoseph-renal/issues"
+    "url": "https://github.com/Yoosseph/pocus-bedside-simulator/issues"
   },
   "keywords": [
     "ultrasound",
