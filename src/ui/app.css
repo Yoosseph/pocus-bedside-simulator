@@ -122,6 +122,42 @@ kbd {
 .case-btn:hover, .case-btn.on { border-color: var(--accent); }
 .case-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .source-link { text-decoration: none; flex: none; }
+.contact-btn { flex: none; }
+
+/* ---------- contact dialog (posts to api/contact.ts) ---------- */
+.contact-dialog {
+  width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 18px 18px 14px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-solid); color: var(--ink);
+  box-shadow: var(--shadow-lg); overflow-y: auto;
+}
+.contact-dialog::backdrop { background: rgba(17, 24, 39, 0.28); backdrop-filter: blur(2px); }
+.contact-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.contact-head h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.015em; }
+.contact-intro { margin: 6px 0 14px; font-size: 13px; color: var(--ink-2); }
+.contact-form { display: flex; flex-direction: column; gap: 11px; }
+.contact-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.contact-form input:not([type='radio']), .contact-form textarea {
+  font: 14px/1.4 var(--font); color: var(--ink); padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 10px; background: #fff;
+}
+.contact-form textarea { resize: vertical; min-height: 110px; }
+.contact-form input:focus-visible, .contact-form textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.contact-topics { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+.contact-topics legend { padding: 0; margin-bottom: 5px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.contact-form .contact-topics label { flex-direction: row; gap: 0; font-size: 12.5px; }
+.contact-topics input { position: absolute; opacity: 0; pointer-events: none; }
+.contact-topics span { padding: 5px 11px; border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; color: var(--ink-2); }
+.contact-topics input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+.contact-topics input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.contact-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.contact-error { margin: 0; font-size: 12.5px; color: #b42318; }
+.contact-submit {
+  align-self: flex-start; border: 0; border-radius: 999px; padding: 9px 18px; cursor: pointer;
+  background: var(--accent); color: #fff; font-weight: 650;
+}
+.contact-submit:hover { background: var(--accent-ink); }
+.contact-submit:disabled { opacity: 0.6; cursor: progress; }
+.contact-sent { display: block; padding: 12px; border-radius: 10px; background: var(--accent-soft); font-size: 13.5px; }
+.contact-issue { display: inline-block; margin-top: 12px; font-size: 12.5px; color: var(--accent-ink); }
 .panel.case-drawer {
   top: 68px; right: 14px; width: 360px; max-height: calc(100% - 150px); z-index: 5;
   display: flex; flex-direction: column; padding: 12px 12px 8px; background: var(--panel-solid);

@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "types": ["vite/client", "node"], "tsBuildInfoFile": "node_modules/.tmp/tsconfig.node.tsbuildinfo" },
-  "include": ["src/**/*.node.test.ts"],
+  "include": ["src/**/*.node.test.ts", "api/**/*.ts"],
   "exclude": []
 }

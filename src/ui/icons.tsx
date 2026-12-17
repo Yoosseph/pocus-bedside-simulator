@@ -20,6 +20,7 @@ const PATHS: Record<string, string> = {
   back: 'M15 5l-7 7 7 7',
   home: 'M3 11.5 12 4l9 7.5 M5.5 9.5V20h5v-5.5h3V20h5V9.5',
   case: 'M9 4h6v3H9V4Z M7 5.5H5.5v15h13v-15H17 M8.5 11h7 M8.5 14.5h7 M8.5 18h4',
+  mail: 'M3.5 6h17v12h-17V6Z M3.5 6.5 12 13l8.5-6.5',
 };
 
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {

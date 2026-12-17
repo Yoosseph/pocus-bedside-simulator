@@ -104,6 +104,24 @@ If you host a modified version for others to use, the AGPL requires you to offer
 source code (see below). The top bar's Source link is there for that: point `SOURCE_URL` in
 `src/meta/project.ts` at your fork.
 
+## Contact form
+
+The Contact button in the top bar opens a form that posts to `api/contact.ts`, a Vercel Function
+that forwards the message through [Resend](https://resend.com). No key or address is stored in
+this repository; they are read from environment variables in the Vercel project
+(Settings → Environment Variables):
+
+| Variable | Required | Value |
+|---|---|---|
+| `RESEND_API_KEY` | yes | A Resend API key. "Sending access" is enough. |
+| `CONTACT_TO_EMAIL` | yes | The inbox that receives the messages. Several addresses can be separated by commas. |
+| `CONTACT_FROM_EMAIL` | no | The sender, on a domain verified with Resend. Without it the function sends from `onboarding@resend.dev`, which only delivers to the address the Resend account was registered with. |
+
+Never give these a `VITE_` prefix: Vite copies every `VITE_` variable into the public JavaScript.
+Without them the site still builds and runs; the form says it is not set up and points to the
+GitHub issues instead. `npm run dev` does not serve the function, so use `vercel dev` to try the
+form locally.
+
 ## Contributors
 
 | | Contributor | Contribution |
