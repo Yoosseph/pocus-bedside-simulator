@@ -92,8 +92,15 @@ export function ContactButton() {
       <dialog ref={ref} className="contact-dialog" aria-labelledby="contact-title"
         // keys typed here are not the simulator's shortcuts (Esc would also leave the region)
         onKeyDown={(e) => e.stopPropagation()}
-        // a click on the backdrop closes it
-        onClick={(e) => { if (e.target === e.currentTarget) ref.current?.close(); }}>
+        // a click on the backdrop closes it. The dialog's own padding is also the dialog element,
+        // so the target alone can't tell them apart: check the click is outside its box.
+        onClick={(e) => {
+          if (e.target !== e.currentTarget) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+          // keyboard "clicks" (Enter/Space on a button) report 0,0: never treat those as outside
+          if (!inside && (e.clientX !== 0 || e.clientY !== 0)) ref.current?.close();
+        }}>
         <div className="contact-head">
           <h2 id="contact-title">Get in touch</h2>
           <button type="button" className="icon-btn" aria-label="Close" onClick={() => ref.current?.close()}>
