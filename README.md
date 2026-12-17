@@ -1,6 +1,6 @@
 # POCUS Bedside Simulator
 
-[![Live demo](https://img.shields.io/badge/demo-live-2ea44f)](https://yoseph-renal.vercel.app)
+[![Live demo](https://img.shields.io/badge/demo-live-2ea44f)](https://pocus-bedside-simulator.vercel.app)
 [![CI](https://github.com/Yoosseph/pocus-bedside-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/Yoosseph/pocus-bedside-simulator/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -14,7 +14,7 @@ department bay. Pick a scan and a region: the camera dives in, peels the layers 
 acoustic window and puts a probe on the skin. Moving that probe drives a real-time simulated
 ultrasound image.
 
-**Live demo:** https://yoseph-renal.vercel.app
+**Live demo:** https://pocus-bedside-simulator.vercel.app
 
 ![The bedside view: a layered 3D patient on a hospital bed with scan regions marked](docs/screenshots/bedside.png)
 

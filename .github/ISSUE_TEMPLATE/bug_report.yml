@@ -14,7 +14,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open https://yoseph-renal.vercel.app/?sex=female
+        1. Open https://pocus-bedside-simulator.vercel.app/?sex=female
         2. Click "Right flank"
         3. Drag the probe toward the head
     validations:
