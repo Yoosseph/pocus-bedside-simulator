@@ -18,6 +18,7 @@ const TOPICS = [
   { id: 'feedback', label: 'Feedback' },
   { id: 'mistake', label: 'Something looks wrong' },
   { id: 'collaborate', label: 'Collaborate' },
+  { id: 'expertise', label: 'POCUS expertise' },
   { id: 'other', label: 'Other' },
 ] as const;
 
@@ -85,9 +86,9 @@ export function ContactButton() {
 
   return (
     <>
-      <button type="button" className="case-btn contact-btn" onClick={() => ref.current?.showModal()}
-        title="Feedback, a mistake you spotted, or a collaboration">
-        <Icon name="mail" /> <span className="case-label">Contact</span>
+      <button type="button" className="nav-btn" onClick={() => ref.current?.showModal()}
+        title="Feedback, a mistake you spotted, a collaboration, or POCUS expertise">
+        <Icon name="mail" /> <span className="nav-label">Contact</span>
       </button>
       <dialog ref={ref} className="contact-dialog" aria-labelledby="contact-title"
         // keys typed here are not the simulator's shortcuts (Esc would also leave the region)
@@ -109,7 +110,8 @@ export function ContactButton() {
         </div>
         <p className="contact-intro">
           Feedback, something that looks clinically or anatomically wrong, or an idea to work on
-          together. The message goes straight to our inbox.
+          together. The physician behind the simulator is also open to POCUS teaching, consulting
+          and clinical roles: choose POCUS expertise. The message goes straight to our inbox.
         </p>
         {status === 'sent' ? (
           <output className="contact-sent">

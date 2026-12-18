@@ -20,6 +20,7 @@ export const TOPICS: Record<string, string> = {
   feedback: 'Feedback',
   mistake: 'Something looks wrong',
   collaborate: 'Collaboration',
+  expertise: 'POCUS expertise enquiry',
   other: 'Message',
 };
 

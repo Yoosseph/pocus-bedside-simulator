@@ -31,8 +31,9 @@ export function CaseButton() {
       : scan === 'dvt' ? (d.thrombus === 'none' && !d.gsvJunction ? (d.mimic === 'none' ? 'Normal veins' : DVT_MIMICS.find((m) => m.id === d.mimic)?.label) : `Thrombus · ${DVT_THROMBUS.find((t) => t.id === d.thrombus)?.label ?? 'saphenous'}`)
         : scan === 'lung' ? l.caseName : 'Normal heart';
   return (
-    <button type="button" className={`case-btn ${open ? 'on' : ''}`} onClick={() => actions.toggleCaseDrawer()} aria-expanded={open} title="Choose or edit the patient's case">
-      <Icon name="case" /> <span className="case-label">Case</span> <strong>{name}</strong>
+    <button type="button" className={`nav-btn nav-case ${open ? 'on' : ''}`} onClick={() => actions.toggleCaseDrawer()} aria-expanded={open} title="Choose or edit the patient's case">
+      <Icon name="case" /> <span className="nav-label">Case</span> <strong>{name}</strong>
+      <svg className="nav-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
     </button>
   );
 }
