@@ -67,10 +67,6 @@ function TopBar() {
   return (
     <header className="topbar">
       <div className="brand">
-        <svg className="brand-mark" viewBox="0 0 24 24" aria-hidden>
-          <path d="M12 3c-4.6 0-8.4 3.3-9 7.7h18C20.4 6.3 16.6 3 12 3Z" fill="currentColor" opacity=".9" />
-          <path d="M5 12.6 12 21l7-8.4H5Z" fill="currentColor" opacity=".45" />
-        </svg>
         <div className="brand-text">
           <span className="brand-name">{PROJECT_NAME}</span>
           {!allScans && <span className="brand-sub">{scan === 'renal' ? 'Renal · bladder POCUS' : `${SCANS[scan].label} POCUS · ${SCANS[scan].sub.toLowerCase()}`}</span>}
