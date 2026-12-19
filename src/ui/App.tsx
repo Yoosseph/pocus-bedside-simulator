@@ -97,17 +97,54 @@ function ResetView() {
   );
 }
 
-/** Next to Reset view: Standard (lower resolution while moving) or High (always full; for fast machines). */
+const TIP_KEY = 'bedside.qualityTip';
+
+/** Show the Performance tip once per browser, after the body has loaded. Not in test runs (?quality=). */
+function useQualityTip() {
+  const loading = useApp((s) => s.loading);
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (loading) return;
+    try {
+      if (new URLSearchParams(location.search).has('quality') || localStorage.getItem(TIP_KEY)) return;
+    } catch { return; }
+    // wait until the scene has been idle a moment, so the tip doesn't appear between loading steps
+    const t = setTimeout(() => setShow(true), 4000);
+    return () => clearTimeout(t);
+  }, [loading]);
+  const dismiss = () => {
+    setShow(false);
+    try { localStorage.setItem(TIP_KEY, '1'); } catch { /* private window: this session only */ }
+  };
+  return [show, dismiss] as const;
+}
+
+/** Next to Reset view: Quality (full resolution while moving, the default) or Performance
+    (lower resolution while moving, for slower computers). */
 function QualityToggle() {
   const quality = useApp((s) => s.quality);
+  const [tip, dismissTip] = useQualityTip();
+  const choose = (q: 'standard' | 'high') => { actions.setQuality(q); dismissTip(); };
   return (
-    <div className="segmented quality-toggle" role="group" aria-label="Render quality">
-      <button type="button" className={quality === 'standard' ? 'on' : ''} aria-pressed={quality === 'standard'} onClick={() => actions.setQuality('standard')} title="Standard: lower resolution while moving, sharp when still (smooth on most computers)">
-        <span className="q-long">Standard</span><span className="q-short">Std</span>
-      </button>
-      <button type="button" className={quality === 'high' ? 'on' : ''} aria-pressed={quality === 'high'} onClick={() => actions.setQuality('high')} title="High quality: full resolution while moving, no blur (needs a fast computer)">
-        <span className="q-long">High quality</span><span className="q-short">HQ</span>
-      </button>
+    <div className="quality-wrap">
+      {tip && (
+        <div className="quality-tip" role="status">
+          <p>Experiencing lag? Switch to <strong>Performance</strong> for smoother movement.</p>
+          <div className="quality-tip-actions">
+            <button type="button" className="quality-tip-primary" onClick={() => choose('standard')}>Use Performance</button>
+            <button type="button" className="quality-tip-dismiss" onClick={dismissTip}>Got it</button>
+          </div>
+        </div>
+      )}
+      <div className="segmented quality-toggle" role="group" aria-label="Graphics">
+        <span className="quality-label" aria-hidden>Graphics</span>
+        <button type="button" className={quality === 'high' ? 'on' : ''} aria-pressed={quality === 'high'} onClick={() => choose('high')} title="Quality: full resolution all the time (best on fast computers)">
+          Quality
+        </button>
+        <button type="button" className={quality === 'standard' ? 'on' : ''} aria-pressed={quality === 'standard'} onClick={() => choose('standard')} title="Performance: lower resolution while moving, sharp when still (smoother on slower computers)">
+          Performance
+        </button>
+      </div>
     </div>
   );
 }

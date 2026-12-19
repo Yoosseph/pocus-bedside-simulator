@@ -284,8 +284,25 @@ kbd {
   background: var(--panel); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
   border: 1px solid var(--line); box-shadow: var(--shadow-lg);
 }
-.quality-toggle button { font-size: 12.5px; white-space: nowrap; }
-.quality-toggle .q-short { display: none; }
+.quality-toggle { align-items: center; }
+.quality-toggle button { font-size: 13px; white-space: nowrap; padding: 7px 15px; }
+.quality-toggle button.on { background: var(--accent); color: #fff; }
+.quality-label { padding: 0 8px 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.quality-wrap { position: relative; }
+.quality-tip {
+  position: absolute; left: 0; bottom: calc(100% + 10px); width: 270px; padding: 12px 14px;
+  background: var(--ink); color: #fff; border-radius: 12px; box-shadow: var(--shadow-lg);
+  font-size: 13px; line-height: 1.45; animation: tipIn 0.25s ease-out;
+}
+.quality-tip::after { content: ''; position: absolute; left: 204px; bottom: -6px; width: 12px; height: 12px; background: var(--ink); transform: rotate(45deg); border-radius: 2px; }
+.quality-tip p { margin: 0 0 10px; }
+.quality-tip-actions { display: flex; gap: 8px; }
+.quality-tip-actions button { border: 0; border-radius: 8px; padding: 6px 11px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.quality-tip-primary { background: var(--accent); color: #fff; }
+.quality-tip-primary:hover { background: var(--accent-ink); }
+.quality-tip-dismiss { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.quality-tip-dismiss:hover { background: rgba(255, 255, 255, 0.2); }
+@keyframes tipIn { from { opacity: 0; transform: translateY(6px); } }
 .reset-view {
   position: relative;
   display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px 9px 11px;
@@ -449,8 +466,10 @@ kbd {
 
 /* ---------- phone: the ultrasound becomes a bottom sheet ---------- */
 @media (max-width: 680px) {
-  .quality-toggle .q-long { display: none; }
-  .quality-toggle .q-short { display: inline; }
+  .quality-label { display: none; }
+  .quality-toggle button { padding: 6px 11px; font-size: 12.5px; }
+  .quality-tip { width: 240px; }
+  .quality-tip::after { left: 120px; }
   :root { --us-w: 0px; }
   :root { --nav-h: 52px; }
   .topbar { padding: 0 8px; gap: 6px; }

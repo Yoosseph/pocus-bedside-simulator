@@ -88,12 +88,14 @@ export interface AppState {
 }
 
 /** ?sex=female opens on the female body */
-/** ?quality=high, else what this browser chose last */
+/** ?quality=high or ?quality=low (Performance), else what this browser chose last, else high */
 const savedQuality = (): RenderQuality => {
   try {
-    if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('quality') === 'high') return 'high';
-    return localStorage.getItem('bedside.quality') === 'high' ? 'high' : 'standard';
-  } catch { return 'standard'; }
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('quality') : null;
+    if (q === 'high') return 'high';
+    if (q) return 'standard';
+    return localStorage.getItem('bedside.quality') === 'standard' ? 'standard' : 'high';
+  } catch { return 'high'; }
 };
 
 const urlSex = (): Sex => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('sex') === 'female' ? 'female' : 'male');

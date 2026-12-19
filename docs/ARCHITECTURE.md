@@ -111,7 +111,7 @@ scale 0.932; skin mean / spread ruq +7.0 / 4.0 mm, luq +8.8 / 4.2 mm, pelvis −
 - Hidden parts are dropped in the vertex shader (keeps early depth test); only layers being cut
   compile the cut-away `discard` (`ANATOMY_CUT`, warmed at load).
 - Moving frames render at a lower, adaptive pixel ratio into their own MSAA target; still frames
-  at full resolution with GTAO. The Standard / High toggle changes that trade-off.
+  at full resolution with GTAO. The Performance / Quality toggle (Quality is the default) changes that trade-off.
 - With the skin on and no region open, layers under the skin are not drawn at all.
 - Performance has only been measured on SwiftShader (CPU timings), not on a real GPU.
 
