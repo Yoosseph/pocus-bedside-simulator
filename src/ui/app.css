@@ -13,6 +13,15 @@
   --dock-ink: #1f2833;
   --dock-ink-2: #36414e;
   --amber: #f2ae2e;
+  /* a chosen pill or row (dark on light), and the popover tip */
+  --strong: #141b24;
+  --on-strong: #ffffff;
+  --tip: #141b24;
+  /* surfaces that are plain white in the light theme */
+  --bar: rgba(255, 255, 255, 0.9);
+  --field: #ffffff;
+  --hover: rgba(17, 24, 39, 0.05);
+  --track: rgba(17, 24, 39, 0.05);
   --radius: 16px;
   --shadow: 0 1px 2px rgba(17, 24, 39, 0.05), 0 10px 32px rgba(17, 24, 39, 0.09);
   --shadow-lg: 0 2px 6px rgba(17, 24, 39, 0.08), 0 24px 60px rgba(17, 24, 39, 0.14);
@@ -91,7 +100,7 @@ kbd {
 .topbar {
   position: absolute; top: 0; left: 0; right: 0; height: var(--nav-h); z-index: 5;
   display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 20px;
-  background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  background: var(--bar); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
   border-bottom: 1px solid var(--line-2); box-shadow: 0 1px 3px rgba(17, 24, 39, 0.04);
 }
 .brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; white-space: nowrap; }
@@ -104,7 +113,7 @@ kbd {
   font: inherit; font-size: 13.5px; font-weight: 550; color: var(--ink-2); transition: background 0.12s, color 0.12s;
 }
 .nav-btn svg { flex: none; }
-.nav-btn:hover { background: rgba(17, 24, 39, 0.05); color: var(--ink); }
+.nav-btn:hover { background: var(--hover); color: var(--ink); }
 .nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .nav-case { flex: 0 1 auto; min-width: 0; max-width: 320px; margin-right: 6px; border: 1px solid var(--line-2); padding: 0 10px 0 11px; }
 .nav-case .nav-label { color: var(--ink-3); font-weight: 500; }
@@ -113,17 +122,28 @@ kbd {
 .nav-chevron { color: var(--ink-3); transition: transform 0.15s; }
 .nav-case.on .nav-chevron { transform: rotate(180deg); }
 .nav-sep { width: 1px; height: 22px; margin: 0 10px; background: var(--line-2); flex: none; }
-.nav-patient.segmented { padding: 2px; background: rgba(17, 24, 39, 0.05); border: 0; border-radius: 9px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.nav-patient.segmented { padding: 2px; background: var(--track); border: 0; border-radius: 9px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .nav-patient.segmented button { padding: 5px 13px; border-radius: 7px; font-size: 13px; }
-.nav-patient.segmented button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(17, 24, 39, 0.12); }
+.nav-patient.segmented button.on { background: var(--panel-solid); color: var(--ink); box-shadow: 0 1px 2px rgba(17, 24, 39, 0.12); }
 .segmented {
   display: inline-flex; padding: 3px;
   background: var(--panel); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow);
 }
 .segmented button { border: 0; background: transparent; padding: 6px 15px; border-radius: 999px; cursor: pointer; font-weight: 600; color: var(--ink-2); }
-.segmented button.on { background: var(--ink); color: #fff; }
+.segmented button.on { background: var(--strong); color: var(--on-strong); }
 .segmented button:disabled { color: var(--ink-3); cursor: not-allowed; }
+
+/* ---------- theme toggle (left of the name) ---------- */
+.topbar-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.theme-toggle {
+  display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0;
+  border: 1px solid var(--line-2); border-radius: 9px; background: transparent; color: var(--ink-2);
+  cursor: pointer; perspective: 120px; transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.theme-toggle:hover { background: var(--hover); color: var(--ink); }
+.theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.theme-icon { display: grid; place-items: center; transform-style: preserve-3d; will-change: transform; }
 
 /* ---------- case drawer ---------- */
 
@@ -140,7 +160,7 @@ kbd {
 .contact-form { display: flex; flex-direction: column; gap: 11px; }
 .contact-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .contact-form input:not([type='radio']), .contact-form textarea {
-  font: 14px/1.4 var(--font); color: var(--ink); padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 10px; background: #fff;
+  font: 14px/1.4 var(--font); color: var(--ink); padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--field);
 }
 .contact-form textarea { resize: vertical; min-height: 110px; }
 .contact-form input:focus-visible, .contact-form textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
@@ -149,7 +169,7 @@ kbd {
 .contact-form .contact-topics label { flex-direction: row; gap: 0; font-size: 12.5px; }
 .contact-topics input { position: absolute; opacity: 0; pointer-events: none; }
 .contact-topics span { padding: 5px 11px; border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; color: var(--ink-2); }
-.contact-topics input:checked + span { background: var(--ink); border-color: var(--ink); color: #fff; }
+.contact-topics input:checked + span { background: var(--strong); border-color: var(--strong); color: var(--on-strong); }
 .contact-topics input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .contact-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .contact-error { margin: 0; font-size: 12.5px; color: #b42318; }
@@ -180,7 +200,7 @@ kbd {
   font-size: 12.5px; font-weight: 560; cursor: pointer; color: var(--ink-2); transition: border-color 0.12s, background 0.12s, color 0.12s;
 }
 .preset:hover, .chips button:hover { border-color: var(--accent); color: var(--accent-ink); }
-.preset.on, .chips button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.preset.on, .chips button.on { background: var(--strong); border-color: var(--strong); color: var(--on-strong); }
 .case-form { display: flex; flex-direction: column; gap: 12px; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field-head { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; }
@@ -254,11 +274,11 @@ kbd {
 .dock-item svg { flex: none; opacity: 0.7; }
 .dock-item kbd { margin-left: auto; }
 .dock-item:hover, .dock-item.hover { background: rgba(17, 24, 39, 0.08); color: var(--ink); }
-.dock-item.active { background: var(--ink); color: #fff; }
+.dock-item.active { background: var(--strong); color: var(--on-strong); }
 .dock-item.active svg { opacity: 1; }
 .dock-item.active kbd { background: rgba(255, 255, 255, 0.14); border-color: transparent; color: #fff; }
 .dock-bed { padding: 9px 10px; border: 1px solid var(--line-2); }
-.dock-bed.active { border-color: var(--ink); }
+.dock-bed.active { border-color: var(--strong); }
 /* the scan filter: a 3 × 2 grid of pills in a grey track; the chosen one solid accent
    (regions use the dark pill, so the two never look alike) */
 .dock-scans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; background: rgba(17, 24, 39, 0.07); border-radius: 12px; }
@@ -291,10 +311,10 @@ kbd {
 .quality-wrap { position: relative; }
 .quality-tip {
   position: absolute; left: 0; bottom: calc(100% + 10px); width: 270px; padding: 12px 14px;
-  background: var(--ink); color: #fff; border-radius: 12px; box-shadow: var(--shadow-lg);
+  background: var(--tip); color: #fff; border-radius: 12px; box-shadow: var(--shadow-lg);
   font-size: 13px; line-height: 1.45; animation: tipIn 0.25s ease-out;
 }
-.quality-tip::after { content: ''; position: absolute; left: 204px; bottom: -6px; width: 12px; height: 12px; background: var(--ink); transform: rotate(45deg); border-radius: 2px; }
+.quality-tip::after { content: ''; position: absolute; left: 204px; bottom: -6px; width: 12px; height: 12px; background: var(--tip); transform: rotate(45deg); border-radius: 2px; }
 .quality-tip p { margin: 0 0 10px; }
 .quality-tip-actions { display: flex; gap: 8px; }
 .quality-tip-actions button { border: 0; border-radius: 8px; padding: 6px 11px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
@@ -445,6 +465,58 @@ kbd {
 @keyframes spin { to { transform: rotate(360deg); } }
 .bar { display: inline-block; width: 90px; height: 4px; border-radius: 2px; background: rgba(17, 24, 39, 0.08); overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--accent); transition: width 0.2s; }
+
+/* ---------- dark theme: the interface chrome only (the 3D scene and the ultrasound panel keep their look) ---------- */
+:root[data-theme='dark'] {
+  --bg: #14191f;
+  --panel: rgba(24, 30, 38, 0.86);
+  --panel-solid: #1b222b;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-2: rgba(255, 255, 255, 0.12);
+  --ink: #e9eef3;
+  --ink-2: #aab5c1;
+  --ink-3: #75818e;
+  --accent-ink: #8fb0ff;
+  --accent-soft: rgba(91, 135, 255, 0.16);
+  --dock-ink: #d4dbe3;
+  --dock-ink-2: #a3aebb;
+  --strong: #343e4b;
+  --on-strong: #ffffff;
+  --tip: #262f3a;
+  --bar: rgba(22, 28, 35, 0.92);
+  --field: #141a21;
+  --hover: rgba(255, 255, 255, 0.06);
+  --track: rgba(255, 255, 255, 0.06);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 32px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.3), 0 24px 60px rgba(0, 0, 0, 0.42);
+  color-scheme: dark;
+}
+:root[data-theme='dark'] .topbar { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
+:root[data-theme='dark'] kbd { background: rgba(255, 255, 255, 0.06); }
+:root[data-theme='dark'] .nav-patient.segmented button.on { background: var(--strong); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+:root[data-theme='dark'] .layer:hover,
+:root[data-theme='dark'] .icon-btn:hover { background: var(--hover); }
+:root[data-theme='dark'] .dock-item:hover, :root[data-theme='dark'] .dock-item.hover { background: rgba(255, 255, 255, 0.07); }
+:root[data-theme='dark'] .dock-item.active { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+:root[data-theme='dark'] .dock-scans { background: rgba(255, 255, 255, 0.05); }
+:root[data-theme='dark'] .dock-scan:hover { background: rgba(255, 255, 255, 0.08); }
+:root[data-theme='dark'] .dock-group { background: rgba(255, 255, 255, 0.035); }
+:root[data-theme='dark'] .case-tabs { background: var(--track); }
+:root[data-theme='dark'] .case-tabs button.on { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); background: var(--strong); }
+:root[data-theme='dark'] .reset-view:hover { background: var(--panel-solid); }
+:root[data-theme='dark'] .selected-card { border-color: rgba(110, 150, 255, 0.28); }
+:root[data-theme='dark'] .layer .swatch { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+:root[data-theme='dark'] .contact-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+:root[data-theme='dark'] .contact-error, :root[data-theme='dark'] .toast.error { color: #ff8a8d; }
+:root[data-theme='dark'] .bar { background: rgba(255, 255, 255, 0.1); }
+:root[data-theme='dark'] .field select { color: var(--ink); }
+/* while switching, colours ease over instead of snapping (theme.ts adds and removes the class) */
+:root.theme-anim *, :root.theme-anim *::before, :root.theme-anim *::after {
+  transition: background-color 0.28s ease, border-color 0.28s ease, color 0.28s ease, box-shadow 0.28s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root.theme-anim *, :root.theme-anim *::before, :root.theme-anim *::after { transition: none !important; }
+}
 
 /* ---------- tablet ---------- */
 @media (max-width: 1180px) {
