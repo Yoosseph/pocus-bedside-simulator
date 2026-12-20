@@ -11,6 +11,7 @@ import { CaseButton, CaseDrawer } from './CaseDrawer';
 import { ContactButton } from './ContactDialog';
 import { SCANS } from '../scans/registry';
 import { PROJECT_NAME, SOURCE_URL } from '../meta/project';
+import { useTheme } from './theme';
 
 declare global {
   interface Window {
@@ -66,9 +67,12 @@ function TopBar() {
   const allScans = useApp((s) => !s.region && s.dockScan === 'all');
   return (
     <header className="topbar">
-      <div className="brand">
-        <span className="brand-name">{PROJECT_NAME}</span>
-        {!allScans && <span className="brand-sub">{scan === 'renal' ? 'Renal · bladder POCUS' : `${SCANS[scan].label} POCUS · ${SCANS[scan].sub.toLowerCase()}`}</span>}
+      <div className="topbar-start">
+        <ThemeToggle />
+        <div className="brand">
+          <span className="brand-name">{PROJECT_NAME}</span>
+          {!allScans && <span className="brand-sub">{scan === 'renal' ? 'Renal · bladder POCUS' : `${SCANS[scan].label} POCUS · ${SCANS[scan].sub.toLowerCase()}`}</span>}
+        </div>
       </div>
       <nav className="topbar-nav" aria-label="Main">
         <CaseButton />
@@ -85,6 +89,18 @@ function TopBar() {
         </div>
       </nav>
     </header>
+  );
+}
+
+/** Left of the name: sun in the light theme, moon in the dark one. */
+function ThemeToggle() {
+  const { theme, toggle, iconRef } = useTheme();
+  const dark = theme === 'dark';
+  return (
+    <button type="button" className="theme-toggle" onClick={toggle} aria-pressed={dark}
+      aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} title={dark ? 'Light theme' : 'Dark theme'}>
+      <span className="theme-icon" ref={iconRef}><Icon name={dark ? 'moon' : 'sun'} size={17} /></span>
+    </button>
   );
 }
 

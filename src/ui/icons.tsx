@@ -21,6 +21,8 @@ const PATHS: Record<string, string> = {
   home: 'M3 11.5 12 4l9 7.5 M5.5 9.5V20h5v-5.5h3V20h5V9.5',
   case: 'M9 4h6v3H9V4Z M7 5.5H5.5v15h13v-15H17 M8.5 11h7 M8.5 14.5h7 M8.5 18h4',
   mail: 'M3.5 6h17v12h-17V6Z M3.5 6.5 12 13l8.5-6.5',
+  sun: 'M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z M12 2.5v2 M12 19.5v2 M2.5 12h2 M19.5 12h2 M5.3 5.3l1.4 1.4 M17.3 17.3l1.4 1.4 M5.3 18.7l1.4-1.4 M17.3 6.7l1.4-1.4',
+  moon: 'M20 14.2A8 8 0 0 1 9.8 4 8 8 0 1 0 20 14.2Z',
 };
 
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
