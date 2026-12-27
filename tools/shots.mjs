@@ -126,6 +126,8 @@ for (const s of STATES) {
 for (const list of groups.values()) {
   const g = list[0];
   const ctx = await browser.newContext({ viewport: g.viewport, deviceScaleFactor: 1, hasTouch: !!g.touch, isMobile: g.viewport.width < 500, reducedMotion: 'reduce' });
+  // the Umami tag's script comes from the network: answer it here so the shots work offline
+  await ctx.route('https://cloud.umami.is/**', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   const page = await ctx.newPage();
   let errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));

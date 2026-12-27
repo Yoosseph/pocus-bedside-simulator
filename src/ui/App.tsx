@@ -46,6 +46,7 @@ export function App() {
           <div className="label-layer" ref={labelsRef} />
         </div>
         <TopBar />
+        <PhoneIntro />
         <LayersPanel />
         <CaseDrawer />
         <RegionDock />
@@ -89,6 +90,23 @@ function TopBar() {
         </div>
       </nav>
     </header>
+  );
+}
+
+/** Phones only (app.css): the top bar has no room for the name, so it sits over the scene with
+    what to do first; gone once a region is open. */
+function PhoneIntro() {
+  const region = useApp((s) => s.region);
+  if (region) return null;
+  return (
+    <div className="phone-intro">
+      <h1>{PROJECT_NAME}</h1>
+      <p>Tap a numbered spot to scan</p>
+      <p className="phone-note">
+        <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="1.75" y="2.5" width="12.5" height="8.5" rx="1.5" /><path d="M5.5 14h5M8 11v3" /></svg>
+        Works best on a computer
+      </p>
+    </div>
   );
 }
 
