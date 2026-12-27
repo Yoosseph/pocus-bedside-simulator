@@ -149,12 +149,11 @@ function useQualityTip() {
   return [show, dismiss] as const;
 }
 
-/** Next to Reset view: Quality (full resolution while moving, the default on computers) or
-    Performance (lower resolution while moving, the default on phones). */
+/** Next to Reset view: Quality (full resolution while moving, the default) or Performance
+    (lower resolution while moving, for slower computers). */
 function QualityToggle() {
   const quality = useApp((s) => s.quality);
-  const [offerTip, dismissTip] = useQualityTip();
-  const tip = offerTip && quality === 'high'; // nothing to suggest when Performance is on already
+  const [tip, dismissTip] = useQualityTip();
   const choose = (q: 'standard' | 'high') => { actions.setQuality(q); dismissTip(); };
   return (
     <div className="quality-wrap">

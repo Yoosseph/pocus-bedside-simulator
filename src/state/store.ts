@@ -87,23 +87,17 @@ export interface AppState {
   calipers: { a: [number, number]; b: [number, number] }[] | null;
 }
 
-/** phones and Android tablets: they start in Performance */
-const onMobile = () => typeof navigator !== 'undefined' && /Mobi|Android/i.test(navigator.userAgent);
-
-/** ?quality=high or ?quality=low (Performance), else what this browser chose last, else
-    Performance on a phone and Quality on a computer */
+/** ?sex=female opens on the female body */
+/** ?quality=high or ?quality=low (Performance), else what this browser chose last, else high */
 const savedQuality = (): RenderQuality => {
   try {
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('quality') : null;
     if (q === 'high') return 'high';
     if (q) return 'standard';
-    const saved = localStorage.getItem('bedside.quality');
-    if (saved === 'high' || saved === 'standard') return saved;
-  } catch { /* storage blocked: the device's default */ }
-  return onMobile() ? 'standard' : 'high';
+    return localStorage.getItem('bedside.quality') === 'standard' ? 'standard' : 'high';
+  } catch { return 'high'; }
 };
 
-/** ?sex=female opens on the female body */
 const urlSex = (): Sex => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('sex') === 'female' ? 'female' : 'male');
 
 export const initialState: AppState = {
