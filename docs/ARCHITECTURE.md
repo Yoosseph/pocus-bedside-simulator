@@ -38,6 +38,7 @@ pipeline.
 | `src/engine/Engine.ts` | The scene: camera, render loop, layers, probe placement, regions, the cut-away, the patient turn |
 | `src/engine/anatomy.ts`, `styles.ts` | Merged per-layer meshes, the tissue shader (per-part data textures), colours |
 | `src/engine/{room,bed,kit,pillow,drape,usMachine,probe,windowMark}.ts` | Procedural ED room, bed, gown, ultrasound machine, probe, the scanning window on the skin |
+| `src/engine/dim.ts` | The dimmed room (a little less in the light theme): scales the colours of the room, bed, machine and cloth, not the lights |
 | `src/engine/{solids,scanSolids}.ts` | Geometry generated from the engines (ribs, bladder, Foley balloon, stomach, heart, lung, leg vessels) |
 | `src/engine/hotspots.ts`, `perf.ts`, `bvh.worker.ts` | Region markers, the `?perf=1` overlay, BVH building off the main thread |
 | `src/anatomy/layers.ts`, `regions.ts` | Layer order and peel order; regions = engine windows |

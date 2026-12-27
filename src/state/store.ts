@@ -16,6 +16,8 @@ import { DVT_NORMAL, GASTRIC_NORMAL, LUNG_CASES, type DvtCase, type GastricCase 
 export type Sex = 'male' | 'female';
 /** render quality: 'standard' drops resolution while moving; 'high' keeps everything full while moving */
 export type RenderQuality = 'standard' | 'high';
+/** the interface chrome (src/ui/theme.ts); the room is dimmed a little less in light (src/engine/dim.ts) */
+export type Theme = 'light' | 'dark';
 
 export interface AppState {
   sex: Sex;
@@ -60,6 +62,7 @@ export interface AppState {
   foley: boolean;
   /** Standard / High (the toggle by Reset view; remembered in this browser) */
   quality: RenderQuality;
+  theme: Theme;
   /** bumped by "Reset view": the 3D engine reframes the bedside even if nothing else changed */
   resetSeq: number;
   /** the patient's case (kidneys, bladder); the Foley is `foley` */
@@ -103,6 +106,8 @@ const urlSex = (): Sex => (typeof location !== 'undefined' && new URLSearchParam
 export const initialState: AppState = {
   sex: urlSex(),
   quality: savedQuality(),
+  // index.html has put the saved choice on the page by now
+  theme: typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
   region: null,
   hoverRegion: null,
   layers: defaultLayers(),
