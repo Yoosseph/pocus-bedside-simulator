@@ -134,6 +134,9 @@ kbd {
 .segmented button.on { background: var(--strong); color: var(--on-strong); }
 .segmented button:disabled { color: var(--ink-3); cursor: not-allowed; }
 
+/* ---------- name and first step over the scene (phones only) ---------- */
+.phone-intro { display: none; }
+
 /* ---------- theme toggle (left of the name) ---------- */
 .topbar-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .theme-toggle {
@@ -546,6 +549,15 @@ kbd {
   :root { --nav-h: 52px; }
   .topbar { padding: 0 8px; gap: 6px; }
   .brand { display: none; }
+  .phone-intro {
+    display: block; position: absolute; z-index: 2; top: calc(var(--nav-h) + 10px); left: 10px; max-width: calc(100% - 128px);
+    padding: 7px 12px 8px; pointer-events: none;
+    background: var(--panel); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  }
+  .phone-intro h1 { margin: 0; font-size: 14px; line-height: 1.3; font-weight: 700; letter-spacing: -0.015em; }
+  .phone-intro p { margin: 1px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+  .app:not(.inspecting) .toast { top: calc(var(--nav-h) + 74px); }
   .topbar-nav { flex: 1; }
   .nav-btn .nav-label { display: none; }
   .nav-btn { padding: 0 9px; }
@@ -590,14 +602,16 @@ kbd {
   .app.inspecting .dock .dock-item:not(.active) { display: none; }
   .view-bar { bottom: 104px; left: 10px; }
   .app.inspecting .view-bar { bottom: auto; top: calc(var(--nav-h) + 58px); }
-  .app.inspecting .scene { right: 0; bottom: 52vh; }
+  .app.inspecting .scene { right: 0; bottom: 58vh; }
   .us-panel {
-    top: auto; left: 0; height: 52vh; width: auto; border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.06);
+    top: auto; left: 0; height: 58vh; width: auto; border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 18px 18px 0 0; padding: 10px 12px; gap: 10px; animation-name: sheetIn;
   }
   @keyframes sheetIn { from { transform: translateY(30px); opacity: 0; } }
   .us-head .eyebrow { display: none; }
-  .us-screen { aspect-ratio: 1.35; }
+  /* the image stays in sight while the controls scroll under it; the ring in the panel's colour
+     hides them around its rounded corners */
+  .us-screen { position: sticky; top: 0; z-index: 1; aspect-ratio: 1.75; box-shadow: 0 0 0 10px #111720; }
   .us-controls { grid-template-columns: 100px 1fr; }
   .tilt-pad { width: 100px; height: 100px; }
   .knob-wrap { display: none; }

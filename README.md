@@ -99,6 +99,9 @@ Vercel: import the repository, choose the Vite framework and deploy.
 - Analytics: the app includes Vercel Web Analytics (cookieless page views). It only reports on
   Vercel, and only once Analytics is enabled in the project. Remove `<Analytics />` from
   `src/ui/App.tsx` if you host it elsewhere or don't want it.
+- Umami: `index.html` also loads the project's own Umami counter (cookieless page views). It only
+  counts on the addresses in `data-domains`; to use yours, change that list and the website ID, or
+  remove the tag.
 
 If you host a modified version for others to use, the AGPL requires you to offer them its
 source code (see below). The top bar's Source link is there for that: point `SOURCE_URL` in

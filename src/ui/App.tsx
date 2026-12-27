@@ -46,6 +46,7 @@ export function App() {
           <div className="label-layer" ref={labelsRef} />
         </div>
         <TopBar />
+        <PhoneIntro />
         <LayersPanel />
         <CaseDrawer />
         <RegionDock />
@@ -92,6 +93,19 @@ function TopBar() {
   );
 }
 
+/** Phones only (app.css): the top bar has no room for the name, so it sits over the scene with
+    what to do first; gone once a region is open. */
+function PhoneIntro() {
+  const region = useApp((s) => s.region);
+  if (region) return null;
+  return (
+    <div className="phone-intro">
+      <h1>{PROJECT_NAME}</h1>
+      <p>Tap a numbered spot to scan</p>
+    </div>
+  );
+}
+
 /** Left of the name: sun in the light theme, moon in the dark one. */
 function ThemeToggle() {
   const { theme, toggle, iconRef } = useTheme();
@@ -135,11 +149,12 @@ function useQualityTip() {
   return [show, dismiss] as const;
 }
 
-/** Next to Reset view: Quality (full resolution while moving, the default) or Performance
-    (lower resolution while moving, for slower computers). */
+/** Next to Reset view: Quality (full resolution while moving, the default on computers) or
+    Performance (lower resolution while moving, the default on phones). */
 function QualityToggle() {
   const quality = useApp((s) => s.quality);
-  const [tip, dismissTip] = useQualityTip();
+  const [offerTip, dismissTip] = useQualityTip();
+  const tip = offerTip && quality === 'high'; // nothing to suggest when Performance is on already
   const choose = (q: 'standard' | 'high') => { actions.setQuality(q); dismissTip(); };
   return (
     <div className="quality-wrap">
