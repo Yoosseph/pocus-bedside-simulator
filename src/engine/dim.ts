@@ -8,7 +8,7 @@ import * as THREE from 'three';
 /** how much of its colour (linear) each surrounding keeps when fully dimmed */
 export const DIM = { room: 0.16, bed: 0.32, machine: 0.28, cloth: 0.36 } as const;
 /** how far each interface theme goes toward that (0 = as lit, 1 = fully dimmed) */
-export const DIM_AMOUNT = { light: 0.88, dark: 1 } as const;
+export const DIM_AMOUNT = { light: 0.75, dark: 1 } as const;
 
 type Tinted = THREE.Material & { color: THREE.Color };
 /** a material's colour before any dimming; shared, as the gown's material outlives an engine */
