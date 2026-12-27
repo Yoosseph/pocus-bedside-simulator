@@ -27,7 +27,7 @@ import { buildPillow } from './pillow';
 import { UltrasoundMachine } from './usMachine';
 import { EngineSolids3D } from './solids';
 import { ContactShadow, Pipeline, buildStage } from './stage';
-import { DIM, RoomDimmer } from './dim';
+import { DIM, DIM_AMOUNT, RoomDimmer } from './dim';
 import { UltrasoundController } from '../ultrasound/controller';
 import { engineDirToRAS, engineToRAS, fitSimilarity, rasToEngine, engineAxesToRAS, type Similarity } from '../ultrasound/alignment';
 import { fitToSkin, skinGrid, type FitResult } from '../ultrasound/fit';
@@ -173,14 +173,14 @@ export class Engine {
     this.machine.place(1.02, -1.2, -1.0);
     this.machine.cableTo(null);
     this.scene.add(this.machine.group, this.machine.cableMesh);
-    // the dark theme dims what surrounds the patient (dim.ts); the gown and pillow join in buildDrape
+    // what surrounds the patient is dimmed, a little less in the light theme (dim.ts); the gown and pillow join in buildDrape
     this.dimmer = new RoomDimmer(this.scene);
     for (const g of this.ground) this.dimmer.add(g, DIM.room, false);
     this.dimmer.add(bed, DIM.bed);
     this.dimmer.add(this.machine.group, DIM.machine);
     this.dimmer.add(this.drape.group, DIM.cloth);
-    this.dimmer.set(getState().theme === 'dark' ? 1 : 0);
-    this.unsub.push(store.subscribe((st, prev) => { if (st.theme !== prev.theme) this.dimRoom(st.theme === 'dark'); }));
+    this.dimmer.set(DIM_AMOUNT[getState().theme]);
+    this.unsub.push(store.subscribe((st, prev) => { if (st.theme !== prev.theme) this.dimRoom(DIM_AMOUNT[st.theme]); }));
     this.bodyRoot.matrixAutoUpdate = false;
     this.hotspots = new Hotspots(labelLayer, (id) => actions.selectRegion(id), (id) => actions.setHover(id));
     this.scene.add(this.hotspots.group);
@@ -216,8 +216,8 @@ export class Engine {
     this.frameBedside(0);
   }
 
-  private dimRoom(dark: boolean) {
-    const from = this.dimmer.amount, to = dark ? 1 : 0;
+  private dimRoom(to: number) {
+    const from = this.dimmer.amount;
     this.animator.run('dim', 0.35, (k) => { this.dimmer.set(from + (to - from) * k); this.needsRender = true; });
   }
 

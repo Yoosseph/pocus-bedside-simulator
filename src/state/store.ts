@@ -16,7 +16,7 @@ import { DVT_NORMAL, GASTRIC_NORMAL, LUNG_CASES, type DvtCase, type GastricCase 
 export type Sex = 'male' | 'female';
 /** render quality: 'standard' drops resolution while moving; 'high' keeps everything full while moving */
 export type RenderQuality = 'standard' | 'high';
-/** the interface chrome (src/ui/theme.ts); dark also dims the room (src/engine/dim.ts) */
+/** the interface chrome (src/ui/theme.ts); the room is dimmed a little less in light (src/engine/dim.ts) */
 export type Theme = 'light' | 'dark';
 
 export interface AppState {

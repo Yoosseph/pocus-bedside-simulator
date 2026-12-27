@@ -1,8 +1,8 @@
 import { useRef } from 'react';
 import { setState, useApp, type Theme } from '../state/store';
 
-/** Light or dark interface chrome (top bar, panels, dock). In the dark theme the 3D room
-    is dimmed too (src/engine/dim.ts); the patient and the screens are not.
+/** Light or dark interface chrome (top bar, panels, dock). The 3D room is dimmed in
+    both, a little less in light (src/engine/dim.ts); the patient and the screens are not.
     Light is the default; the choice is kept per browser. index.html applies the saved
     choice before the first paint, so a dark page never flashes light on load. */
 
