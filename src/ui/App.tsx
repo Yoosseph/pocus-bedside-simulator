@@ -157,10 +157,14 @@ function useQualityTip() {
     (lower resolution while moving, for slower computers). */
 function QualityToggle() {
   const quality = useApp((s) => s.quality);
+  const region = useApp((s) => s.region);
+  // phones, with a region open: folded into one button (app.css), so it doesn't cover the body
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [region]);
   const [tip, dismissTip] = useQualityTip();
-  const choose = (q: 'standard' | 'high') => { actions.setQuality(q); dismissTip(); };
+  const choose = (q: 'standard' | 'high') => { actions.setQuality(q); dismissTip(); setOpen(false); };
   return (
-    <div className="quality-wrap">
+    <div className={`quality-wrap ${open ? 'open' : ''}`}>
       {tip && (
         <div className="quality-tip" role="status">
           <p>Experiencing lag? Switch to <strong>Performance</strong> for smoother movement.</p>
@@ -170,6 +174,9 @@ function QualityToggle() {
           </div>
         </div>
       )}
+      <button type="button" className="quality-fold" aria-expanded={open} aria-label="Graphics quality" onClick={() => setOpen(!open)}>
+        <Icon name={open ? 'close' : 'sliders'} />
+      </button>
       <div className="segmented quality-toggle" role="group" aria-label="Graphics">
         <span className="quality-label" aria-hidden>Graphics</span>
         <button type="button" className={quality === 'high' ? 'on' : ''} aria-pressed={quality === 'high'} onClick={() => choose('high')} title="Quality: full resolution all the time (best on fast computers)">

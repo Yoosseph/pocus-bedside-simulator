@@ -312,6 +312,7 @@ kbd {
 .quality-toggle button.on { background: var(--accent); color: #fff; }
 .quality-label { padding: 0 8px 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
 .quality-wrap { position: relative; }
+.quality-fold { display: none; }
 .quality-tip {
   position: absolute; left: 0; bottom: calc(100% + 10px); width: 270px; padding: 12px 14px;
   background: var(--tip); color: #fff; border-radius: 12px; box-shadow: var(--shadow-lg);
@@ -603,6 +604,15 @@ kbd {
   .app.inspecting .dock .dock-item:not(.active) { display: none; }
   .view-bar { bottom: 104px; left: 10px; }
   .app.inspecting .view-bar { bottom: auto; top: calc(var(--nav-h) + 58px); }
+  /* a region is open: Quality / Performance fold into one round button beside Home */
+  .app.inspecting .quality-wrap { display: flex; align-items: center; gap: 8px; }
+  .app.inspecting .quality-fold {
+    display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; cursor: pointer;
+    background: var(--panel); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-lg); color: var(--ink-2);
+  }
+  .app.inspecting .quality-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .app.inspecting .quality-wrap:not(.open) .quality-toggle, .app.inspecting .quality-tip { display: none; }
   .app.inspecting .scene { right: 0; bottom: 58vh; }
   .us-panel {
     top: auto; left: 0; height: 58vh; width: auto; border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.06);
