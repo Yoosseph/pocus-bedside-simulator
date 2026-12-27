@@ -27,6 +27,7 @@ import { buildPillow } from './pillow';
 import { UltrasoundMachine } from './usMachine';
 import { EngineSolids3D } from './solids';
 import { ContactShadow, Pipeline, buildStage } from './stage';
+import { DIM, RoomDimmer } from './dim';
 import { UltrasoundController } from '../ultrasound/controller';
 import { engineDirToRAS, engineToRAS, fitSimilarity, rasToEngine, engineAxesToRAS, type Similarity } from '../ultrasound/alignment';
 import { fitToSkin, skinGrid, type FitResult } from '../ultrasound/fit';
@@ -113,6 +114,7 @@ export class Engine {
   private lowShown = false;
   private bvh = new BVHBuilder();
   private perf: PerfHud | null = null;
+  private dimmer: RoomDimmer;
   private disposed = false;
   private reduceMotionQuery: MediaQueryList | null = null;
   private onReduceMotion = (e: MediaQueryListEvent) => { this.animator.reducedMotion = e.matches; };
@@ -163,13 +165,22 @@ export class Engine {
     this.patient.matrixAutoUpdate = false;
     this.patient.add(this.foley.group, this.drape.group, this.bodyRoot, this.solids.group, this.mark.group);
     for (const id of SCAN_ORDER) if (id !== 'renal') { const g = new ScanSolids3D(id); this.scanSolids.set(id, g); this.patient.add(g.group); }
-    this.scene.add(this.shadow.group, buildBed(), this.patient, this.probe.group, this.probe.scan);
+    const bed = buildBed();
+    this.scene.add(this.shadow.group, bed, this.patient, this.probe.group, this.probe.scan);
     // the scanner the probe is plugged into: across the bed on the patient's left, by the head
     // of the bed (clear of the left-sided regions' cameras), its screen turned toward the bed
     // and the bedside view (seen behind the patient from the right-sided views)
     this.machine.place(1.02, -1.2, -1.0);
     this.machine.cableTo(null);
     this.scene.add(this.machine.group, this.machine.cableMesh);
+    // the dark theme dims what surrounds the patient (dim.ts); the gown and pillow join in buildDrape
+    this.dimmer = new RoomDimmer(this.scene);
+    for (const g of this.ground) this.dimmer.add(g, DIM.room, false);
+    this.dimmer.add(bed, DIM.bed);
+    this.dimmer.add(this.machine.group, DIM.machine);
+    this.dimmer.add(this.drape.group, DIM.cloth);
+    this.dimmer.set(getState().theme === 'dark' ? 1 : 0);
+    this.unsub.push(store.subscribe((st, prev) => { if (st.theme !== prev.theme) this.dimRoom(st.theme === 'dark'); }));
     this.bodyRoot.matrixAutoUpdate = false;
     this.hotspots = new Hotspots(labelLayer, (id) => actions.selectRegion(id), (id) => actions.setHover(id));
     this.scene.add(this.hotspots.group);
@@ -203,6 +214,11 @@ export class Engine {
     this.resizeObs.observe(container);
     this.resize();
     this.frameBedside(0);
+  }
+
+  private dimRoom(dark: boolean) {
+    const from = this.dimmer.amount, to = dark ? 1 : 0;
+    this.animator.run('dim', 0.35, (k) => { this.dimmer.set(from + (to - from) * k); this.needsRender = true; });
   }
 
   // ------------------------------------------------------------------ start-up
@@ -498,7 +514,7 @@ export class Engine {
     const trunkRange = trunkPart ? skin.ranges.get(trunkPart.key) : undefined;
     if (trunkPart && trunkRange && !this.pillow) {
       this.pillow = buildPillow(skin.mesh.geometry, trunkRange, trunkPart.bounds[0][1]);
-      if (this.pillow) { this.bodyRoot.add(this.pillow); this.shadow.dirty = true; }
+      if (this.pillow) { this.bodyRoot.add(this.pillow); this.dimmer.add(this.pillow, DIM.cloth); this.shadow.dirty = true; }
     }
     const attr = skin.mesh.geometry.getAttribute('partIndex');
     const arm = new Set(m.parts.map((p, i) => (p.arm ? i : -1)).filter((i) => i >= 0));
@@ -534,6 +550,7 @@ export class Engine {
       }
       return lo;
     });
+    this.dimmer.set(this.dimmer.amount);
     this.showDrape(getState());
   }
 
